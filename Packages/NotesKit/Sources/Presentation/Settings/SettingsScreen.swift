@@ -182,7 +182,8 @@ struct SettingsScreen: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            Text(verbatim: "\(SettingsStrings.colorSheetTitle), \(SettingsStrings.colorSheetDescription)")
+            // Clave "%@, %@" ya existente en `Localizable.xcstrings`.
+            Text("\(SettingsStrings.colorSheetTitle), \(SettingsStrings.colorSheetDescription)", bundle: .module)
         )
         .accessibilityValue(Text(state.defaultColor.localizedName))
         .accessibilityAddTraits(.isButton)
