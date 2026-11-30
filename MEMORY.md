@@ -3,7 +3,7 @@
 > Registro breve (máx. ~50 líneas) del estado y las decisiones. Las reglas permanentes van en `CLAUDE.md`.
 > No confundir con la memoria automática de Claude Code (`~/.claude/projects/.../memory/`).
 
-_Última actualización: 2026-11-27_
+_Última actualización: 2026-11-30_
 
 ## Estado actual
 
@@ -14,6 +14,7 @@ _Última actualización: 2026-11-27_
 - **Spec 002 aprobada (2026-11-11):** `docs/specs/002-crear-editar-nota/`. Decisiones: color de nota nueva aguamarina, notas de ejemplo sin categoría.
 - **Spec 003 (eliminar notas) implementada y fusionada en `main`** (PR #2, 2026-11-27): 201 pruebas unitarias + 31 de UI, `architecture-reviewer` sin violaciones y demo manual hecha. También se quitó el `catch` genérico del guardado automático del editor (spec 002). Pendiente: las pruebas de UI de "Deshacer" fallan a veces en ejecución paralela (el aviso de 5 s caduca antes del toque); propuesta: argumento de lanzamiento que alargue el aviso solo en pruebas de UI.
 - **Spec 004 (buscar notas) terminada (2026-11-27)** en `feat/004-search-notes`: 293 pruebas unitarias + 41 de UI, `architecture-reviewer` sin violaciones y demo manual hecha. Basada en la spec de Android; los filtros siguen sin función. RF-30/RF-31 (restaurar la búsqueda con `@SceneStorage`) solo se comprueban a mano.
+- **Spec 005 (color de las notas y predeterminado) aprobada (2026-11-30):** `docs/specs/005-color-predeterminado/spec.md`, basada en la de Android. Incluye Ajustes del Figma (solo "Color predeterminado" funciona), paleta de 8 colores (aguamarina → Cielo; nuevos "Sin color" y "Arena") y la hoja de color en el editor. Cambiar el color cuenta como edición. Pendiente: plan.
 - **Pendiente de crear:** `docs/constitution.md`.
 
 ## Decisiones
