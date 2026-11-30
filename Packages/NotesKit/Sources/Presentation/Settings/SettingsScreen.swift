@@ -200,19 +200,24 @@ struct SettingsScreen: View {
         }
     }
 
-    /// Interruptor siempre activado y sin función (RF-14).
+    /// Interruptor siempre activado y sin función (RF-14). Va dentro de `disabledRow` como las demás
+    /// filas atenuadas: combinar el elemento de accesibilidad tras `.disabled` lo exponía habilitado (RF-64).
+    /// El interruptor es solo visual, así que se oculta a VoiceOver.
     private var autosaveRow: some View {
-        rowContent(icon: "square.and.arrow.down", title: "Guardado automático", subtitle: "Guarda mientras escribes") {
-            Toggle(isOn: .constant(true)) {
-                Text("Guardado automático", bundle: .module)
+        disabledRow(id: SettingsAccessibilityID.autosaveRow) {
+            rowContent(
+                icon: "square.and.arrow.down",
+                title: "Guardado automático",
+                subtitle: "Guarda mientras escribes"
+            ) {
+                Toggle(isOn: .constant(true)) {
+                    Text("Guardado automático", bundle: .module)
+                }
+                .labelsHidden()
+                .tint(Palette.accent)
+                .accessibilityHidden(true)
             }
-            .labelsHidden()
-            .tint(Palette.accent)
         }
-        .disabled(true)
-        .opacity(Self.disabledOpacity)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(SettingsAccessibilityID.autosaveRow)
     }
 
     private var exportRow: some View {
