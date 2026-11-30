@@ -10,16 +10,19 @@ import Testing
 struct NoteEditorViewModelTests {
     private let clock = ManualClock()
     private let repository = FakeNoteRepository()
+    /// Sin predeterminado guardado: las notas nuevas usan Cielo (`GetDefaultNoteColorUseCase.fallback`).
+    private let settings = FakeSettingsRepository()
     /// Fecha que `SaveNoteUseCase` pone a lo que guarda; distinta de la apertura del editor (`Date.fixture`).
     private let savedAt = Date.fixture.addingTimeInterval(120)
     /// Fecha que `DeleteNoteUseCase` pone a la copia de una nota que nunca se guardó.
     private let deletedAt = Date.fixture.addingTimeInterval(300)
 
-    private func makeViewModel(_ destination: NotesDestination = .newNote) -> NoteEditorViewModel {
+    private func makeViewModel(_ destination: NoteEditorTarget = .newNote) -> NoteEditorViewModel {
         NoteEditorViewModel(
             destination: destination,
             saveNote: SaveNoteUseCase(repository: repository, dateProvider: FixedDateProvider(savedAt)),
             deleteNote: DeleteNoteUseCase(repository: repository, dateProvider: FixedDateProvider(deletedAt)),
+            getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settings),
             clock: clock,
             dateProvider: FixedDateProvider(.fixture)
         )
@@ -354,6 +357,7 @@ struct NoteEditorViewModelTests {
             destination: .newNote,
             saveNote: SaveNoteUseCase(repository: repository, dateProvider: FixedDateProvider(savedAt)),
             deleteNote: DeleteNoteUseCase(repository: repository, dateProvider: FixedDateProvider(deletedAt)),
+            getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settings),
             clock: clock,
             dateProvider: FixedDateProvider(.fixture)
         )
