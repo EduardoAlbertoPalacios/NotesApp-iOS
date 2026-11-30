@@ -11,7 +11,7 @@ public struct NoteEditorRoute: View {
     /// - Parameter getDefaultNoteColor: color con el que empieza una nota nueva (spec 005).
     /// - Parameter onDeleted: recibe la copia de la nota eliminada, para ofrecer "Deshacer" en "Mis notas" (spec 003).
     public init(
-        destination: NotesDestination,
+        destination: NoteEditorTarget,
         saveNote: SaveNoteUseCase,
         deleteNote: DeleteNoteUseCase,
         getDefaultNoteColor: GetDefaultNoteColorUseCase,

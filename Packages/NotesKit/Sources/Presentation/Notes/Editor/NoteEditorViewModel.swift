@@ -28,7 +28,7 @@ final class NoteEditorViewModel {
     private let clock: any Clock<Duration>
 
     init(
-        destination: NotesDestination,
+        destination: NoteEditorTarget,
         saveNote: SaveNoteUseCase,
         deleteNote: DeleteNoteUseCase,
         getDefaultNoteColor: GetDefaultNoteColorUseCase,

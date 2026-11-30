@@ -373,7 +373,7 @@ private enum EditorPreviewData {
     static let now = Date(timeIntervalSince1970: 1_793_354_280)
     static let samples = SampleNotes.make(now: now)
 
-    static func state(_ destination: NotesDestination) -> NoteEditorState {
+    static func state(_ destination: NoteEditorTarget) -> NoteEditorState {
         .initial(for: destination, now: now, defaultColor: .aqua)
     }
 

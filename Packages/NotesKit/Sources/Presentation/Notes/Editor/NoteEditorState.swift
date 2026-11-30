@@ -41,7 +41,7 @@ enum NoteEditorSaveStatus: Equatable, Sendable {
 extension NoteEditorState {
     /// Estado inicial del editor para un destino. `now` es la fecha de cabecera y `defaultColor`
     /// el color de una nota nueva (spec 005, D-7); una nota existente conserva el suyo.
-    static func initial(for destination: NotesDestination, now: Date, defaultColor: NoteColor) -> NoteEditorState {
+    static func initial(for destination: NoteEditorTarget, now: Date, defaultColor: NoteColor) -> NoteEditorState {
         switch destination {
         case .newNote:
             return NoteEditorState(
