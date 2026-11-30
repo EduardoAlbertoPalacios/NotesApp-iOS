@@ -78,6 +78,10 @@ final class NoteListViewModel {
         case .clearSearchTapped:
             guard !state.searchText.isEmpty else { return }
             setSearchText("")
+        case .settingsTapped:
+            // Como "Nueva nota": abrir otra pantalla deja la eliminación como definitiva (spec 003, RF-20).
+            hideBanner()
+            emit(.open(.settings))
         }
     }
 

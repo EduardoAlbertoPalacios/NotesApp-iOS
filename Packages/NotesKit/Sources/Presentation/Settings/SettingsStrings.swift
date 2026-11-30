@@ -1,0 +1,11 @@
+import Foundation
+
+/// Textos de "Ajustes" que se pasan ya localizados a otras vistas (la hoja de color recibe `String`).
+enum SettingsStrings {
+    /// Título de la hoja (RF-22).
+    static var colorSheetTitle: String { String(localized: "Color predeterminado", bundle: .module) }
+    /// Descripción de la hoja (RF-22).
+    static var colorSheetDescription: String { String(localized: "Para tus nuevas notas", bundle: .module) }
+    /// Título de la vista previa de la hoja (RF-24).
+    static var colorSheetPreviewTitle: String { String(localized: "Nota nueva", bundle: .module) }
+}
