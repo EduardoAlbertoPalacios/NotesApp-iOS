@@ -8,11 +8,13 @@ public struct NoteEditorRoute: View {
     @Environment(\.dismiss) private var dismiss
     private let onDeleted: @MainActor (Note) -> Void
 
+    /// - Parameter getDefaultNoteColor: color con el que empieza una nota nueva (spec 005).
     /// - Parameter onDeleted: recibe la copia de la nota eliminada, para ofrecer "Deshacer" en "Mis notas" (spec 003).
     public init(
         destination: NotesDestination,
         saveNote: SaveNoteUseCase,
         deleteNote: DeleteNoteUseCase,
+        getDefaultNoteColor: GetDefaultNoteColorUseCase,
         onDeleted: @escaping @MainActor (Note) -> Void,
         clock: any Clock<Duration> = ContinuousClock(),
         dateProvider: any DateProvider = SystemDateProvider()
@@ -22,6 +24,7 @@ public struct NoteEditorRoute: View {
                 destination: destination,
                 saveNote: saveNote,
                 deleteNote: deleteNote,
+                getDefaultNoteColor: getDefaultNoteColor,
                 clock: clock,
                 dateProvider: dateProvider
             )

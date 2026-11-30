@@ -31,13 +31,15 @@ final class NoteEditorViewModel {
         destination: NotesDestination,
         saveNote: SaveNoteUseCase,
         deleteNote: DeleteNoteUseCase,
+        getDefaultNoteColor: GetDefaultNoteColorUseCase,
         clock: any Clock<Duration>,
         dateProvider: any DateProvider
     ) {
         self.saveNote = saveNote
         self.deleteNote = deleteNote
         self.clock = clock
-        state = .initial(for: destination, now: dateProvider.now())
+        // El predeterminado solo se usa en una nota nueva (spec 005, RF-50, D-7).
+        state = .initial(for: destination, now: dateProvider.now(), defaultColor: getDefaultNoteColor())
         switch destination {
         case .newNote:
             noteID = UUID()
@@ -94,6 +96,20 @@ final class NoteEditorViewModel {
             emit(.close)
         case .keepEditingTapped:
             state.isDiscardDialogPresented = false
+        case .colorButtonTapped:
+            // Se abre marcando el color vigente, también al reabrir tras cerrar sin aplicar (RF-29, RF-41).
+            state.colorSheet = NoteColorSheetState(selected: state.color)
+        case .colorOptionTapped(let color):
+            state.colorSheet?.selected = color
+        case .colorSheetDismissed:
+            state.colorSheet = nil
+        case .applyColorTapped:
+            guard let sheet = state.colorSheet else { return }
+            state.colorSheet = nil
+            // El mismo color no es un cambio: no se programa guardado (D-10).
+            guard sheet.selected != state.color else { return }
+            state.color = sheet.selected
+            contentChanged()
         }
     }
 

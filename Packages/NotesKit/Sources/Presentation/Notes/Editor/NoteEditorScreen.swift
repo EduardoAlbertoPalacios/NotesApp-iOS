@@ -1,8 +1,9 @@
 import Domain
 import SwiftUI
 
-/// Vista sin estado del editor (Figma "Editor"). Compartir y la barra inferior se dibujan como
-/// vistas estáticas: no tienen función en esta iteración (spec 002, RF-45, RF-46). El menú ⋯
+/// Vista sin estado del editor (Figma "Editor"). Compartir y la barra inferior, salvo el botón de
+/// color, se dibujan como vistas estáticas: no tienen función en esta iteración (spec 002, RF-45, RF-46).
+/// El botón de color abre la hoja "Color de la nota" (spec 005, RF-25 a RF-28). El menú ⋯
 /// solo ofrece "Eliminar nota" (spec 003, RF-1 a RF-3).
 struct NoteEditorScreen: View {
     let state: NoteEditorState
@@ -70,6 +71,33 @@ struct NoteEditorScreen: View {
                 Text("Aceptar", bundle: .module)
             }
         }
+        .sheet(
+            isPresented: Binding(
+                get: { state.colorSheet != nil },
+                set: { isPresented in
+                    // Cerrar deslizando o tocando fuera tampoco aplica el color (RF-40).
+                    if !isPresented, state.colorSheet != nil { onIntent(.colorSheetDismissed) }
+                }
+            )
+        ) {
+            colorSheet
+        }
+    }
+
+    // MARK: - Hoja de color
+
+    private var colorSheet: some View {
+        NoteColorSheet(
+            title: String(localized: "Color de la nota", bundle: .module),
+            description: String(localized: "Dale a cada idea su propio color.", bundle: .module),
+            // Vista previa con el título actual o "Sin título" (RF-30, RF-31).
+            previewTitle: state.title.isEmpty ? String(localized: "Sin título", bundle: .module) : state.title,
+            // Mientras se cierra la hoja, `colorSheet` ya es `nil`: se muestra el color vigente.
+            selected: state.colorSheet?.selected ?? state.color,
+            onSelect: { onIntent(.colorOptionTapped($0)) },
+            onApply: { onIntent(.applyColorTapped) },
+            onClose: { onIntent(.colorSheetDismissed) }
+        )
     }
 
     // MARK: - Barra superior
@@ -304,19 +332,38 @@ struct NoteEditorScreen: View {
             Spacer()
             staticIcon("arrow.uturn.backward", label: "Deshacer", id: NoteEditorAccessibilityID.undoButton)
             Spacer()
-            Circle()
-                .fill(Palette.accent)
-                .frame(width: 24, height: 24)
-                .frame(width: 44, height: 44)
-                .accessibilityElement()
-                .accessibilityLabel(Text("Color de la nota", bundle: .module))
-                .accessibilityIdentifier(NoteEditorAccessibilityID.colorButton)
+            colorButton
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .background(Palette.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
+    }
+
+    /// Botón con el color actual de la nota; con "Sin color", el círculo tachado del selector
+    /// (spec 005, RF-25, RF-26, RF-44, D-17). El nombre del color va como valor accesible.
+    private var colorButton: some View {
+        Button {
+            onIntent(.colorButtonTapped)
+        } label: {
+            ZStack {
+                Circle().fill(state.color.fill)
+                Circle().strokeBorder(Palette.swatchBorder, lineWidth: 1)
+                if state.color == .plain {
+                    Image(systemName: "line.diagonal")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.textSecondary)
+                }
+            }
+            .frame(width: 24, height: 24)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Color de la nota", bundle: .module))
+        .accessibilityValue(Text(state.color.localizedName))
+        .accessibilityIdentifier(NoteEditorAccessibilityID.colorButton)
     }
 }
 
@@ -327,7 +374,7 @@ private enum EditorPreviewData {
     static let samples = SampleNotes.make(now: now)
 
     static func state(_ destination: NotesDestination) -> NoteEditorState {
-        .initial(for: destination, now: now)
+        .initial(for: destination, now: now, defaultColor: .aqua)
     }
 
     static var withText: NoteEditorState {
@@ -357,6 +404,18 @@ private enum EditorPreviewData {
     static var deleteError: NoteEditorState {
         var state = withText
         state.isDeleteErrorPresented = true
+        return state
+    }
+
+    static var colorSheetOpen: NoteEditorState {
+        var state = withText
+        state.colorSheet = NoteColorSheetState(selected: .lavender)
+        return state
+    }
+
+    static var plainColor: NoteEditorState {
+        var state = withText
+        state.color = .plain
         return state
     }
 
@@ -398,6 +457,19 @@ private enum EditorPreviewData {
 #Preview("Error al eliminar · Oscuro") {
     NoteEditorScreen(state: EditorPreviewData.deleteError, now: EditorPreviewData.now, onIntent: { _ in })
         .preferredColorScheme(.dark)
+}
+
+#Preview("Hoja de color abierta") {
+    NoteEditorScreen(state: EditorPreviewData.colorSheetOpen, now: EditorPreviewData.now, onIntent: { _ in })
+}
+
+#Preview("Hoja de color abierta · Oscuro") {
+    NoteEditorScreen(state: EditorPreviewData.colorSheetOpen, now: EditorPreviewData.now, onIntent: { _ in })
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Botón con Sin color") {
+    NoteEditorScreen(state: EditorPreviewData.plainColor, now: EditorPreviewData.now, onIntent: { _ in })
 }
 
 #Preview("Texto grande") {
