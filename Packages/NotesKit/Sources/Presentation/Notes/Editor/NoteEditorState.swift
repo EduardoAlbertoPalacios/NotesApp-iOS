@@ -6,6 +6,7 @@ struct NoteEditorState: Equatable, Sendable {
     /// Contenido editable: los bloques `.text` se editan, los `.task` solo se muestran.
     var blocks: [NoteBlock]
     var category: NoteCategory?
+    var color: NoteColor
     var isPinned: Bool
     /// Fecha de la cabecera: la última edición guardada o, si la nota nunca se guardó, la apertura del editor.
     var headerDate: Date
@@ -44,6 +45,8 @@ extension NoteEditorState {
                 title: "",
                 blocks: [.text("")],
                 category: nil,
+                // T-16: sustituir por GetDefaultNoteColorUseCase
+                color: GetDefaultNoteColorUseCase.fallback,
                 isPinned: false,
                 headerDate: now,
                 saveStatus: .idle
@@ -53,6 +56,7 @@ extension NoteEditorState {
                 title: note.title,
                 blocks: withTrailingTextBlock(note.blocks),
                 category: note.category,
+                color: note.color,
                 isPinned: note.isPinned,
                 headerDate: note.updatedAt,
                 saveStatus: .saved

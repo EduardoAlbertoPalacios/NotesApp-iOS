@@ -202,6 +202,7 @@ final class NoteEditorViewModel {
             isNew: isNew,
             title: state.title,
             blocks: state.blocks,
+            color: state.color,
             category: state.category,
             isPinned: state.isPinned
         )
