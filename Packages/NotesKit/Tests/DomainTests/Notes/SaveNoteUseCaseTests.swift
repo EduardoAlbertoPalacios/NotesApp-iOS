@@ -19,7 +19,7 @@ struct SaveNoteUseCaseTests {
         let repository = FakeNoteRepository()
 
         let result = try await makeSut(repository: repository)(
-            NoteDraft(isNew: true), lastSaved: nil)
+            NoteDraft(isNew: true, color: .aqua), lastSaved: nil)
 
         #expect(result == .skipped)
         #expect(repository.savedBatches.isEmpty)
@@ -31,7 +31,7 @@ struct SaveNoteUseCaseTests {
     func newSavedEmptiedDeletes() async throws {
         let saved = Note.fixture(title: "Compras")
         let repository = FakeNoteRepository(notes: [saved])
-        let draft = NoteDraft(id: saved.id, isNew: true)
+        let draft = NoteDraft(id: saved.id, isNew: true, color: saved.color)
 
         let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
 
@@ -44,7 +44,7 @@ struct SaveNoteUseCaseTests {
     func existingEmptiedSkips() async throws {
         let saved = Note.fixture(title: "Compras")
         let repository = FakeNoteRepository(notes: [saved])
-        let draft = NoteDraft(id: saved.id, isNew: false)
+        let draft = NoteDraft(id: saved.id, isNew: false, color: saved.color)
 
         let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
 
@@ -59,7 +59,7 @@ struct SaveNoteUseCaseTests {
     func whitespaceOnlyCountsAsEmpty() async throws {
         let repository = FakeNoteRepository()
         let draft = NoteDraft(
-            isNew: true, title: "  \n\t ", blocks: [.text(" "), .text("\n\n"), .text("")])
+            isNew: true, title: "  \n\t ", blocks: [.text(" "), .text("\n\n"), .text("")], color: .aqua)
 
         let result = try await makeSut(repository: repository)(draft, lastSaved: nil)
 
@@ -71,7 +71,7 @@ struct SaveNoteUseCaseTests {
     func whitespaceOnlyDeletesSavedNewNote() async throws {
         let saved = Note.fixture()
         let repository = FakeNoteRepository(notes: [saved])
-        let draft = NoteDraft(id: saved.id, isNew: true, title: " \n ", blocks: [.text("  \n")])
+        let draft = NoteDraft(id: saved.id, isNew: true, title: " \n ", blocks: [.text("  \n")], color: saved.color)
 
         let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
 
@@ -111,17 +111,19 @@ struct SaveNoteUseCaseTests {
     @Test(
         "given one field changed from last saved when saving then saves with updatedAt now",
         arguments: [
-            "title", "content", "category", "pinned",
+            "title", "content", "color", "category", "pinned",
         ]
     )
     func changedFieldSaves(field: String) async throws {
         let saved = Note.fixture(
-            title: "Compras", blocks: [.text("Leche")], category: .work, isPinned: false)
+            title: "Compras", blocks: [.text("Leche")], color: .yellow, category: .work,
+            isPinned: false)
         let repository = FakeNoteRepository(notes: [saved])
         var draft = NoteDraft(editing: saved)
         switch field {
         case "title": draft.title = "Súper"
         case "content": draft.blocks = [.text("Pan")]
+        case "color": draft.color = .sand
         case "category": draft.category = nil
         default: draft.isPinned = true
         }
@@ -132,7 +134,7 @@ struct SaveNoteUseCaseTests {
             id: saved.id,
             title: draft.title,
             blocks: draft.blocks,
-            color: saved.color,
+            color: draft.color,
             category: draft.category,
             isPinned: draft.isPinned,
             updatedAt: now,
@@ -144,20 +146,53 @@ struct SaveNoteUseCaseTests {
 
     // MARK: - Primera vez y siguientes
 
-    @Test("given never saved draft when saving then uses aqua color and the next sequence")
-    func firstSaveUsesAquaAndNextSequence() async throws {
+    @Test(
+        "given never saved draft when saving then uses the draft color and the next sequence",
+        arguments: NoteColor.allCases
+    )
+    func firstSaveUsesDraftColorAndNextSequence(color: NoteColor) async throws {
         let repository = FakeNoteRepository(nextSequence: 7)
-        let draft = NoteDraft(isNew: true, title: "Ideas")
+        let draft = NoteDraft(isNew: true, title: "Ideas", color: color)
 
         let result = try await makeSut(repository: repository)(draft, lastSaved: nil)
 
         let note = try #require(repository.savedBatches.first?.first)
         #expect(result == .saved(note))
         #expect(note.id == draft.id)
-        #expect(note.color == .aqua)
+        #expect(note.color == color)
         #expect(note.sequence == 7)
         #expect(note.updatedAt == now)
         #expect(repository.nextSequenceCallCount == 1)
+    }
+
+    @Test(
+        "given new empty draft with a non default color when saving then skips without creating the note"
+    )
+    func newEmptyDraftWithColorSkips() async throws {
+        let repository = FakeNoteRepository()
+        let draft = NoteDraft(isNew: true, title: " ", blocks: [.text("")], color: .sand)
+
+        let result = try await makeSut(repository: repository)(draft, lastSaved: nil)
+
+        #expect(result == .skipped)
+        #expect(repository.savedBatches.isEmpty)
+        #expect(repository.nextSequenceCallCount == 0)
+    }
+
+    @Test(
+        "given color changed and changed back to the saved one when saving then skips and keeps updatedAt"
+    )
+    func colorChangedBackSkips() async throws {
+        let saved = Note.fixture(title: "Ideas", color: .lavender)
+        let repository = FakeNoteRepository(notes: [saved])
+        var draft = NoteDraft(editing: saved)
+        draft.color = .peach
+        draft.color = .lavender
+
+        let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
+
+        #expect(result == .skipped)
+        #expect(repository.savedBatches.isEmpty)
     }
 
     @Test(
@@ -166,7 +201,7 @@ struct SaveNoteUseCaseTests {
     func laterSaveKeepsColorAndSequence() async throws {
         let saved = Note.fixture(title: "Ideas", color: .lavender, sequence: 3)
         let repository = FakeNoteRepository(notes: [saved], nextSequence: 99)
-        var draft = NoteDraft(id: saved.id, isNew: true, title: saved.title, blocks: saved.blocks)
+        var draft = NoteDraft(id: saved.id, isNew: true, title: saved.title, blocks: saved.blocks, color: saved.color)
         draft.title = "Ideas nuevas"
 
         _ = try await makeSut(repository: repository)(draft, lastSaved: saved)
@@ -182,7 +217,7 @@ struct SaveNoteUseCaseTests {
     @Test("given empty title with content when saving then saves an empty title")
     func emptyTitleWithContentSaves() async throws {
         let repository = FakeNoteRepository()
-        let draft = NoteDraft(isNew: true, title: "  ", blocks: [.text("Leche")])
+        let draft = NoteDraft(isNew: true, title: "  ", blocks: [.text("Leche")], color: .aqua)
 
         _ = try await makeSut(repository: repository)(draft, lastSaved: nil)
 
@@ -194,7 +229,7 @@ struct SaveNoteUseCaseTests {
     @Test("given title surrounded by spaces and newlines when saving then saves it trimmed")
     func titleIsTrimmed() async throws {
         let repository = FakeNoteRepository()
-        let draft = NoteDraft(isNew: true, title: " \n Compras \t\n")
+        let draft = NoteDraft(isNew: true, title: " \n Compras \t\n", color: .aqua)
 
         _ = try await makeSut(repository: repository)(draft, lastSaved: nil)
 
@@ -215,7 +250,8 @@ struct SaveNoteUseCaseTests {
             blocks: [
                 .text(" "), .task(pending), .text("Notas"), .text("\n"), .task(blankTask),
                 .text(""),
-            ]
+            ],
+            color: .aqua
         )
 
         _ = try await makeSut(repository: repository)(draft, lastSaved: nil)
@@ -229,7 +265,7 @@ struct SaveNoteUseCaseTests {
     @Test("given save fails when saving changes then throws the same AppError")
     func saveFailurePropagates() async {
         let repository = FakeNoteRepository(saveFailure: .storageUnavailable)
-        let draft = NoteDraft(isNew: true, title: "Compras")
+        let draft = NoteDraft(isNew: true, title: "Compras", color: .aqua)
 
         await #expect(throws: AppError.storageUnavailable) {
             try await makeSut(repository: repository)(draft, lastSaved: nil)
@@ -240,7 +276,7 @@ struct SaveNoteUseCaseTests {
     func deleteFailurePropagates() async {
         let saved = Note.fixture()
         let repository = FakeNoteRepository(notes: [saved], deleteFailure: .corruptedData)
-        let draft = NoteDraft(id: saved.id, isNew: true)
+        let draft = NoteDraft(id: saved.id, isNew: true, color: saved.color)
 
         await #expect(throws: AppError.corruptedData) {
             try await makeSut(repository: repository)(draft, lastSaved: saved)
@@ -252,7 +288,7 @@ struct SaveNoteUseCaseTests {
     )
     func nextSequenceFailurePropagates() async {
         let repository = FakeNoteRepository(sequenceFailure: .storageUnavailable)
-        let draft = NoteDraft(isNew: true, title: "Compras")
+        let draft = NoteDraft(isNew: true, title: "Compras", color: .aqua)
 
         await #expect(throws: AppError.storageUnavailable) {
             try await makeSut(repository: repository)(draft, lastSaved: nil)

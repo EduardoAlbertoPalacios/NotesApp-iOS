@@ -1,18 +1,58 @@
+import Common
 import Domain
 import Synchronization
 
 final class FakeSettingsRepository: SettingsRepository {
-    private let seeded: Mutex<Bool>
+    private struct State {
+        var hasSeededSampleNotes: Bool
+        var defaultNoteColor: NoteColor?
+        var failsColorWrites: Bool
+        var setDefaultNoteColorCalls: [NoteColor] = []
+    }
 
-    init(hasSeededSampleNotes: Bool = false) {
-        seeded = Mutex(hasSeededSampleNotes)
+    private let state: Mutex<State>
+
+    /// `failsColorWrites: true` hace que `setDefaultNoteColor` fije el color en memoria y luego
+    /// lance `AppError.storageUnavailable`, como el contrato de `SettingsRepository` (spec 005, RF-58).
+    init(
+        hasSeededSampleNotes: Bool = false,
+        defaultNoteColor: NoteColor? = nil,
+        failsColorWrites: Bool = false
+    ) {
+        state = Mutex(
+            State(
+                hasSeededSampleNotes: hasSeededSampleNotes,
+                defaultNoteColor: defaultNoteColor,
+                failsColorWrites: failsColorWrites
+            ))
     }
 
     var hasSeededSampleNotes: Bool {
-        seeded.withLock { $0 }
+        state.withLock { $0.hasSeededSampleNotes }
     }
 
     func markSampleNotesSeeded() {
-        seeded.withLock { $0 = true }
+        state.withLock { $0.hasSeededSampleNotes = true }
+    }
+
+    var defaultNoteColor: NoteColor? {
+        state.withLock { $0.defaultNoteColor }
+    }
+
+    /// Colores recibidos por `setDefaultNoteColor`, en orden.
+    var setDefaultNoteColorCalls: [NoteColor] {
+        state.withLock { $0.setDefaultNoteColorCalls }
+    }
+
+    func failColorWrites(_ fails: Bool) {
+        state.withLock { $0.failsColorWrites = fails }
+    }
+
+    func setDefaultNoteColor(_ color: NoteColor) throws(AppError) {
+        try state.withLock { (state) throws(AppError) in
+            state.setDefaultNoteColorCalls.append(color)
+            state.defaultNoteColor = color
+            if state.failsColorWrites { throw AppError.storageUnavailable }
+        }
     }
 }
