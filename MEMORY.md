@@ -14,7 +14,7 @@ _Última actualización: 2026-11-30_
 - **Spec 002 aprobada (2026-11-11):** `docs/specs/002-crear-editar-nota/`. Decisiones: color de nota nueva aguamarina, notas de ejemplo sin categoría.
 - **Spec 003 (eliminar notas) implementada y fusionada en `main`** (PR #2, 2026-11-27): 201 pruebas unitarias + 31 de UI, `architecture-reviewer` sin violaciones y demo manual hecha. También se quitó el `catch` genérico del guardado automático del editor (spec 002). Pendiente: las pruebas de UI de "Deshacer" fallan a veces en ejecución paralela (el aviso de 5 s caduca antes del toque); propuesta: argumento de lanzamiento que alargue el aviso solo en pruebas de UI.
 - **Spec 004 (buscar notas) terminada (2026-11-27)** en `feat/004-search-notes`: 293 pruebas unitarias + 41 de UI, `architecture-reviewer` sin violaciones y demo manual hecha. Basada en la spec de Android; los filtros siguen sin función. RF-30/RF-31 (restaurar la búsqueda con `@SceneStorage`) solo se comprueban a mano.
-- **Spec 005 (color de las notas y predeterminado) aprobada (2026-11-30):** `docs/specs/005-color-predeterminado/spec.md`, basada en la de Android. Incluye Ajustes del Figma (solo "Color predeterminado" funciona), paleta de 8 colores (aguamarina → Cielo; nuevos "Sin color" y "Arena") y la hoja de color en el editor. Cambiar el color cuenta como edición. Pendiente: plan.
+- **Spec 005 (color de las notas y predeterminado) terminada (2026-11-30)** en `feat/005-default-note-color`: Ajustes del Figma (solo "Color predeterminado" funciona), paleta de 8 colores (`aqua` se muestra "Cielo"; nuevos `plain` "Sin color" y `sand` "Arena"), hoja de color en Ajustes y en el editor, y fondo del editor con el color de la nota (añadido tras implementar: RF-66 a RF-69). 355 pruebas unitarias + 49 de UI, `architecture-reviewer` sin violaciones y demo manual hecha. Sin esquema nuevo: el color se guarda como `rawValue`. El editor recibe `NoteEditorTarget`, no `NotesDestination`.
 - **Pendiente de crear:** `docs/constitution.md`.
 
 ## Decisiones
@@ -31,6 +31,10 @@ _Última actualización: 2026-11-30_
 - **Persistencia solo con SwiftData.** La skill `room-migration` (Android) está desactivada en `.claude/settings.json`.
 
 ## Errores a evitar
+
+- Agentes con `isolation: worktree`: el worktree nace en `main`, no en la rama actual. Pedirles `git reset --hard <hash>` al empezar y no usar `git stash` (la pila se comparte entre worktrees). Para trabajar en paralelo, un simulador clonado por agente (`simctl create "iPhone Duo X" …`).
+- `xcodebuild -scheme NotesKit-Package -only-testing:X` compila todos los targets de prueba: si uno no compila, nada corre. Esquema temporal con solo ese target en `.swiftpm/xcode/xcshareddata/xcschemes/` (ignorado por git).
+- "La app se detiene" al ejecutar desde Xcode: revisar primero puntos de interrupción del usuario (`xcuserdata/.../Breakpoints_v2.xcbkptlist`).
 
 - Pruebas de UI con el aviso "Deshacer" (5 s): cada consulta de XCUITest tarda ~1 s; esperar el aviso nada más volver a la lista y agrupar comprobaciones en un `app.snapshot()`.
 - `@SceneStorage` no se prueba con XCUITest: pasar a segundo plano y relanzar a veces restaura y a veces no (iOS no siempre guarda antes de que XCUITest termine la app).
