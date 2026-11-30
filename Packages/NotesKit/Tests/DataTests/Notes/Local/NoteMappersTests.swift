@@ -117,6 +117,30 @@ struct NoteMappersTests {
         }
     }
 
+    @Test(
+        "given note with a spec 005 color when mapped to entity and back then keeps the color",
+        arguments: [NoteColor.plain, .sand]
+    )
+    func roundTripKeepsNewColors(color: NoteColor) throws {
+        let note = Note.fixture(color: color)
+
+        let entity = try note.toEntity()
+
+        #expect(entity.colorRawValue == color.rawValue)
+        #expect(try entity.toDomain() == note)
+    }
+
+    @Test(
+        "given entity stored before spec 005 with aqua or yellow when mapped to domain then keeps reading that color",
+        arguments: [("aqua", NoteColor.aqua), ("yellow", NoteColor.yellow)]
+    )
+    func legacyColorRawValuesStillRead(rawValue: String, expected: NoteColor) throws {
+        let entity = try Note.fixture(color: .plain).toEntity()
+        entity.colorRawValue = rawValue
+
+        #expect(try entity.toDomain().color == expected)
+    }
+
     @Test("given entity with unreadable blocks data when mapped to domain then throws corrupted data")
     func unreadableBlocksThrows() throws {
         let entity = try Note.fixture().toEntity()
