@@ -57,7 +57,7 @@ Diseño (Figma `JyeMmyDAEO1Y52QnwKwgGH`): Ajustes, marcos 40:1211 (claro) y 4:17
 **Selector de color de la nota (editor)**
 - RF-25: EL SISTEMA mostrará en el botón de color del editor un círculo con el color actual de la nota, como en el diseño (marco 40:1037).
 - RF-26: DONDE la nota tenga "Sin color", EL SISTEMA mostrará en el botón de color del editor el círculo de "Sin color" del selector.
-- RF-27: EL SISTEMA mantendrá el fondo del editor sin el color de la nota, como en el diseño.
+- RF-27: DONDE la nota tenga un color distinto de "Sin color", EL SISTEMA mostrará el fondo del editor con ese color, el mismo en modo claro y oscuro (cambio aprobado el 2026-11-30; detalle en RF-66 a RF-69).
 - RF-28: CUANDO el usuario toque el botón de color del editor, EL SISTEMA mostrará una hoja inferior titulada "Color de la nota" con la descripción "Dale a cada idea su propio color.".
 - RF-29: CUANDO se abra la hoja de RF-28, EL SISTEMA marcará como elegida la opción del color actual de la nota.
 - RF-30: MIENTRAS la hoja de RF-28 esté abierta, EL SISTEMA mostrará como título de la vista previa el título actual de la nota.
@@ -86,6 +86,12 @@ Diseño (Figma `JyeMmyDAEO1Y52QnwKwgGH`): Ajustes, marcos 40:1211 (claro) y 4:17
 - RF-47: CUANDO el usuario regrese a "Mis notas" tras cambiar el color de una nota, EL SISTEMA mostrará su tarjeta con el color nuevo en la posición que le corresponde por su fecha de última edición (RF-10 y RF-11 de la spec 001).
 - RF-48: CUANDO el usuario aplique un color a una nota desde el editor, EL SISTEMA mantendrá sin cambios el color predeterminado.
 - RF-49: SI el usuario pulsa "Aplicar color" con el mismo color que ya tenía la nota, ENTONCES EL SISTEMA cerrará la hoja sin cambiar la nota ni su fecha de última edición.
+
+**Fondo del editor** (añadido el 2026-11-30, sustituye a la versión anterior de RF-27)
+- RF-66: DONDE la nota tenga "Sin color", EL SISTEMA mostrará el fondo normal del editor del modo claro u oscuro.
+- RF-67: MIENTRAS el fondo del editor tenga el color de la nota, EL SISTEMA mostrará los textos del editor con los mismos colores de texto que la tarjeta de esa nota en "Mis notas", en modo claro y oscuro.
+- RF-68: CUANDO el usuario pulse "Aplicar color" en la hoja de RF-28, EL SISTEMA cerrará la hoja y mostrará en ese momento el fondo del editor con el color aplicado.
+- RF-69: MIENTRAS la hoja de RF-28 esté abierta, EL SISTEMA mantendrá el fondo del editor con el color vigente de la nota, aunque el usuario toque otras opciones.
 
 **Notas nuevas**
 - RF-50: CUANDO el usuario toque "Nueva nota", EL SISTEMA abrirá el editor con el color predeterminado vigente.
@@ -163,4 +169,4 @@ Diseño (Figma `JyeMmyDAEO1Y52QnwKwgGH`): Ajustes, marcos 40:1211 (claro) y 4:17
 ## Dudas abiertas
 Ninguna. Resueltas con el usuario el 2026-11-30: el pie muestra la versión real de la app (RF-8) y la fila "Papelera" no muestra ningún valor (RF-15).
 
-Resueltas contra el Figma el 2026-11-30: "Tema" refleja el modo del dispositivo ("Claro"/"Oscuro" en cada marco); la correspondencia de colores (RF-19, RF-20), comparando los tonos de las tarjetas de "Inicio · Mis notas · Claro" con las opciones del selector; el aspecto de "Sin color", tomado del círculo del selector, porque no hay ninguna tarjeta sin color en el diseño (RF-21); y el editor, cuyo fondo no cambia y cuyo botón de color muestra el color de la nota (RF-25 a RF-27).
+Resueltas contra el Figma el 2026-11-30: "Tema" refleja el modo del dispositivo ("Claro"/"Oscuro" en cada marco); la correspondencia de colores (RF-19, RF-20), comparando los tonos de las tarjetas de "Inicio · Mis notas · Claro" con las opciones del selector; el aspecto de "Sin color", tomado del círculo del selector, porque no hay ninguna tarjeta sin color en el diseño (RF-21); y el botón de color del editor, que muestra el color de la nota (RF-25, RF-26). El 2026-11-30, ya implementada la spec, el usuario pidió que el fondo del editor sí tome el color de la nota (RF-27, RF-66 a RF-69): el mismo pastel en claro y oscuro, fondo normal con "Sin color" y cambio al pulsar "Aplicar color".

@@ -10,9 +10,76 @@ struct NoteEditorScreen: View {
     let now: Date
     let onIntent: (NoteEditorIntent) -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     private let dateFormatter = NoteDateFormatter()
 
+    /// Cambian solo cuando cambia `state.color`, es decir, al pulsar "Aplicar color" (RF-68, RF-69).
+    private var colors: NoteEditorColors { NoteEditorColors(for: state.color) }
+
     var body: some View {
+        editor
+            .background(background)
+            .animation(.easeInOut(duration: 0.25), value: state.color)
+            .alert(
+                Text("No se pudieron guardar los cambios", bundle: .module),
+                isPresented: Binding(
+                    get: { state.isDiscardDialogPresented },
+                    set: { isPresented in
+                        if !isPresented, state.isDiscardDialogPresented { onIntent(.keepEditingTapped) }
+                    }
+                )
+            ) {
+                Button(role: .destructive) {
+                    onIntent(.discardConfirmed)
+                } label: {
+                    Text("Descartar cambios", bundle: .module)
+                }
+                Button(role: .cancel) {
+                    onIntent(.keepEditingTapped)
+                } label: {
+                    Text("Seguir editando", bundle: .module)
+                }
+            } message: {
+                Text("Si sales ahora, perderás lo que no se pudo guardar.", bundle: .module)
+            }
+            .alert(
+                Text("No se pudo eliminar la nota", bundle: .module),
+                isPresented: Binding(
+                    get: { state.isDeleteErrorPresented },
+                    set: { isPresented in
+                        if !isPresented, state.isDeleteErrorPresented { onIntent(.deleteErrorDismissed) }
+                    }
+                )
+            ) {
+                Button(role: .cancel) {
+                    onIntent(.deleteErrorDismissed)
+                } label: {
+                    Text("Aceptar", bundle: .module)
+                }
+            }
+            .sheet(
+                isPresented: Binding(
+                    get: { state.colorSheet != nil },
+                    set: { isPresented in
+                        // Cerrar deslizando o tocando fuera tampoco aplica el color (RF-40).
+                        if !isPresented, state.colorSheet != nil { onIntent(.colorSheetDismissed) }
+                    }
+                )
+            ) {
+                colorSheet
+            }
+    }
+
+    /// Fondo con el color de la nota (RF-27, RF-66). En modo oscuro el pastel no llega bajo la barra
+    /// de estado: el texto claro del sistema no se leería sobre él.
+    private var background: some View {
+        colors.background
+            .ignoresSafeArea(edges: colors.usesLightScheme && colorScheme == .dark ? .bottom : .all)
+    }
+
+    /// Contenido del editor. Con color se dibuja con el esquema claro (`NoteEditorColors`); las alertas
+    /// y la hoja cuelgan de `body`, fuera de este esquema forzado, y siguen el modo del dispositivo.
+    private var editor: some View {
         VStack(spacing: 0) {
             topBar
             ScrollView {
@@ -33,55 +100,7 @@ struct NoteEditorScreen: View {
             .accessibilityIdentifier(NoteEditorAccessibilityID.screen)
             bottomBar
         }
-        .background(Palette.background.ignoresSafeArea())
-        .alert(
-            Text("No se pudieron guardar los cambios", bundle: .module),
-            isPresented: Binding(
-                get: { state.isDiscardDialogPresented },
-                set: { isPresented in
-                    if !isPresented, state.isDiscardDialogPresented { onIntent(.keepEditingTapped) }
-                }
-            )
-        ) {
-            Button(role: .destructive) {
-                onIntent(.discardConfirmed)
-            } label: {
-                Text("Descartar cambios", bundle: .module)
-            }
-            Button(role: .cancel) {
-                onIntent(.keepEditingTapped)
-            } label: {
-                Text("Seguir editando", bundle: .module)
-            }
-        } message: {
-            Text("Si sales ahora, perderás lo que no se pudo guardar.", bundle: .module)
-        }
-        .alert(
-            Text("No se pudo eliminar la nota", bundle: .module),
-            isPresented: Binding(
-                get: { state.isDeleteErrorPresented },
-                set: { isPresented in
-                    if !isPresented, state.isDeleteErrorPresented { onIntent(.deleteErrorDismissed) }
-                }
-            )
-        ) {
-            Button(role: .cancel) {
-                onIntent(.deleteErrorDismissed)
-            } label: {
-                Text("Aceptar", bundle: .module)
-            }
-        }
-        .sheet(
-            isPresented: Binding(
-                get: { state.colorSheet != nil },
-                set: { isPresented in
-                    // Cerrar deslizando o tocando fuera tampoco aplica el color (RF-40).
-                    if !isPresented, state.colorSheet != nil { onIntent(.colorSheetDismissed) }
-                }
-            )
-        ) {
-            colorSheet
-        }
+        .environment(\.colorScheme, colors.usesLightScheme ? .light : colorScheme)
     }
 
     // MARK: - Hoja de color
@@ -172,10 +191,10 @@ struct NoteEditorScreen: View {
             if let category = state.category {
                 Text(category.title)
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Palette.onCard)
+                    .foregroundStyle(colors.onAccent)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
-                    .background(Palette.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(colors.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .accessibilityIdentifier(NoteEditorAccessibilityID.headerCategory)
             }
             Text(dateFormatter.string(for: state.headerDate, now: now))
@@ -207,21 +226,21 @@ struct NoteEditorScreen: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(category.title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? Palette.onCard : Palette.textPrimary)
+                    .foregroundStyle(isSelected ? colors.onAccent : Palette.textPrimary)
                 Text(category.summary)
                     .font(.footnote)
-                    .foregroundStyle(isSelected ? Palette.onCard : Palette.textSecondary)
+                    .foregroundStyle(isSelected ? colors.onAccent : Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .padding(12)
             .background(
-                isSelected ? Palette.accent : Palette.surface,
+                isSelected ? colors.accent : colors.surface,
                 in: RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
             .overlay {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(isSelected ? Color.clear : Palette.textSecondary.opacity(0.2))
+                    .strokeBorder(isSelected ? Color.clear : colors.border)
             }
         }
         .buttonStyle(.plain)
@@ -275,7 +294,7 @@ struct NoteEditorScreen: View {
     private func taskRow(_ task: NoteTask, index: Int) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: task.isDone ? "checkmark.square.fill" : "square")
-                .foregroundStyle(task.isDone ? Palette.accent : Palette.textSecondary)
+                .foregroundStyle(task.isDone ? colors.accent : Palette.textSecondary)
             Text(task.text)
                 .strikethrough(task.isDone)
                 .foregroundStyle(task.isDone ? Palette.textSecondary : Palette.textPrimary)
@@ -336,7 +355,7 @@ struct NoteEditorScreen: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
-        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(colors.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
     }

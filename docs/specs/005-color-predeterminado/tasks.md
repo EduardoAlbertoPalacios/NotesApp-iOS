@@ -145,6 +145,13 @@ Desglose del [plan 005](plan.md) (aprobado el 2026-11-30). Cada tarea es una uni
 - [ ] **T-28 · Cierre del paso 7** — *test-runner* + *yo*
   **Hecho cuando:** `NotesAppUITests` en verde (las pruebas nuevas y las existentes) y commit `test(app): cover note color flows`.
 
+## Paso 7b — Fondo del editor (cambio del 2026-11-30)
+
+- [x] **T-32 · Fondo con el color de la nota** — *yo* · RF-27, RF-66 a RF-69 · D-19
+  `NoteEditorColors` y su uso en `NoteEditorScreen` (fondo, etiqueta y categoría elegida, casilla completada, barra inferior, esquema claro forzado con color).
+- [ ] **T-33 · Pruebas de `NoteEditorColors`** — *test-writer* · depende de T-32
+  `plain` ⇒ colores de siempre y sin esquema forzado; cada color ⇒ su `fill` de fondo y esquema claro. Después, `PresentationTests` y `NotesAppUITests` completos en verde.
+
 ## Paso 8 — Cierre
 
 - [ ] **T-29 · Revisión de arquitectura** — *architecture-reviewer*
