@@ -8,6 +8,8 @@ public struct NoteDraft: Equatable, Sendable {
     public let isNew: Bool
     public var title: String
     public var blocks: [NoteBlock]
+    /// Color de la nota; en una nota nueva, el predeterminado vigente (spec 005, RF-50).
+    public var color: NoteColor
     public var category: NoteCategory?
     public var isPinned: Bool
 
@@ -16,6 +18,7 @@ public struct NoteDraft: Equatable, Sendable {
         isNew: Bool,
         title: String = "",
         blocks: [NoteBlock] = [],
+        color: NoteColor,
         category: NoteCategory? = nil,
         isPinned: Bool = false
     ) {
@@ -23,6 +26,7 @@ public struct NoteDraft: Equatable, Sendable {
         self.isNew = isNew
         self.title = title
         self.blocks = blocks
+        self.color = color
         self.category = category
         self.isPinned = isPinned
     }
@@ -34,6 +38,7 @@ public struct NoteDraft: Equatable, Sendable {
             isNew: false,
             title: note.title,
             blocks: note.blocks,
+            color: note.color,
             category: note.category,
             isPinned: note.isPinned
         )

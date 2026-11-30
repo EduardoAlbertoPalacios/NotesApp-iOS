@@ -45,7 +45,7 @@ public struct DeleteNoteUseCase: Sendable {
                 id: draft.id,
                 title: draft.cleanedTitle,
                 blocks: draft.cleanedBlocks,
-                color: SaveNoteUseCase.newNoteColor,
+                color: draft.color,
                 category: draft.category,
                 isPinned: draft.isPinned,
                 updatedAt: dateProvider.now(),
