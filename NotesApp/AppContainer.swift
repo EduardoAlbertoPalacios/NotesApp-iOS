@@ -10,6 +10,10 @@ struct AppContainer {
     let saveNote: SaveNoteUseCase
     let deleteNote: DeleteNoteUseCase
     let restoreNote: RestoreNoteUseCase
+    let getDefaultNoteColor: GetDefaultNoteColorUseCase
+    let setDefaultNoteColor: SetDefaultNoteColorUseCase
+    /// Versión que muestra el pie de Ajustes (spec 005, RF-8).
+    let appVersion: String
 
     /// Argumentos de lanzamiento que usan las pruebas de UI.
     enum LaunchArgument {
@@ -50,7 +54,11 @@ struct AppContainer {
             // Mismo repositorio que la lista: con `-UITestingLoadFailure` también fallan los guardados (spec 002, RF-38).
             saveNote: SaveNoteUseCase(repository: noteRepository, dateProvider: dateProvider),
             deleteNote: DeleteNoteUseCase(repository: noteRepository, dateProvider: dateProvider),
-            restoreNote: RestoreNoteUseCase(repository: noteRepository)
+            restoreNote: RestoreNoteUseCase(repository: noteRepository),
+            // Mismo repositorio de ajustes: el color fijado en Ajustes es el que usa el editor (spec 005, RF-50).
+            getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settingsRepository),
+            setDefaultNoteColor: SetDefaultNoteColorUseCase(settings: settingsRepository),
+            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         )
     }
 

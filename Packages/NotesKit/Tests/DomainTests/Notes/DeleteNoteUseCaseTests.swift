@@ -16,7 +16,7 @@ struct DeleteNoteUseCaseTests {
     @Test("given new empty draft never saved when deleting then discards without touching the repository")
     func newEmptyUnsavedDiscards() async throws {
         let repository = FakeNoteRepository()
-        let draft = NoteDraft(isNew: true, title: " \n ", blocks: [.text("  ")])
+        let draft = NoteDraft(isNew: true, title: " \n ", blocks: [.text("  ")], color: .aqua)
 
         let result = try await makeSut(repository: repository)(draft, lastSaved: nil)
 
@@ -30,7 +30,7 @@ struct DeleteNoteUseCaseTests {
     func newEmptySavedDeletesAndDiscards() async throws {
         let saved = Note.fixture(title: "Compras")
         let repository = FakeNoteRepository(notes: [saved])
-        let draft = NoteDraft(id: saved.id, isNew: true)
+        let draft = NoteDraft(id: saved.id, isNew: true, color: saved.color)
 
         let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
 
@@ -45,7 +45,7 @@ struct DeleteNoteUseCaseTests {
             title: "Compras", blocks: [.text("Leche")], color: .pink, category: .personal,
             isPinned: true, sequence: 7)
         let repository = FakeNoteRepository(notes: [saved])
-        let draft = NoteDraft(id: saved.id, isNew: false, title: "  ", blocks: [.text("\n")])
+        let draft = NoteDraft(id: saved.id, isNew: false, title: "  ", blocks: [.text("\n")], color: saved.color)
 
         let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
 
@@ -66,7 +66,7 @@ struct DeleteNoteUseCaseTests {
         let repository = FakeNoteRepository(notes: [saved])
         let draft = NoteDraft(
             id: saved.id, isNew: false, title: "Compras del sábado",
-            blocks: [.text("Leche y pan")], category: .work, isPinned: true)
+            blocks: [.text("Leche y pan")], color: saved.color, category: .work, isPinned: true)
 
         let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
 
@@ -79,18 +79,18 @@ struct DeleteNoteUseCaseTests {
     }
 
     @Test(
-        "given new draft with content never saved when deleting then returns copy as first save without deleting"
+        "given new draft with content and its color never saved when deleting then returns copy as first save with that color without deleting"
     )
     func contentNeverSavedReturnsFirstSaveCopy() async throws {
         let repository = FakeNoteRepository(nextSequence: 12)
         let draft = NoteDraft(
-            isNew: true, title: "Ideas", blocks: [.text("Viaje")], category: .personal,
-            isPinned: true)
+            isNew: true, title: "Ideas", blocks: [.text("Viaje")], color: .sand,
+            category: .personal, isPinned: true)
 
         let result = try await makeSut(repository: repository)(draft, lastSaved: nil)
 
         let expected = Note(
-            id: draft.id, title: "Ideas", blocks: [.text("Viaje")], color: .aqua,
+            id: draft.id, title: "Ideas", blocks: [.text("Viaje")], color: .sand,
             category: .personal, isPinned: true, updatedAt: now, sequence: 12)
         #expect(result == .deleted(expected))
         #expect(repository.deletedIDs.isEmpty)
@@ -110,7 +110,7 @@ struct DeleteNoteUseCaseTests {
         let pending = NoteTask(text: "", isDone: false)
         let draft = NoteDraft(
             id: saved.id, isNew: false, title: " \n Tareas  de hoy \t\n",
-            blocks: [.text("  "), .task(done), .text("Nota"), .task(pending), .text("\n")])
+            blocks: [.text("  "), .task(done), .text("Nota"), .task(pending), .text("\n")], color: saved.color)
 
         let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
 
@@ -124,7 +124,7 @@ struct DeleteNoteUseCaseTests {
         let saved = Note.fixture()
         let repository = FakeNoteRepository(notes: [saved])
         let task = NoteTask(text: "Llamar", isDone: false)
-        let draft = NoteDraft(id: saved.id, isNew: true, title: "  ", blocks: [.task(task)])
+        let draft = NoteDraft(id: saved.id, isNew: true, title: "  ", blocks: [.task(task)], color: saved.color)
 
         let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
 
@@ -153,7 +153,7 @@ struct DeleteNoteUseCaseTests {
 
         await #expect(throws: AppError.corruptedData) {
             try await makeSut(repository: repository)(
-                NoteDraft(id: saved.id, isNew: false), lastSaved: saved)
+                NoteDraft(id: saved.id, isNew: false, color: saved.color), lastSaved: saved)
         }
     }
 
@@ -164,7 +164,7 @@ struct DeleteNoteUseCaseTests {
 
         await #expect(throws: AppError.storageUnavailable) {
             try await makeSut(repository: repository)(
-                NoteDraft(id: saved.id, isNew: true), lastSaved: saved)
+                NoteDraft(id: saved.id, isNew: true, color: saved.color), lastSaved: saved)
         }
     }
 
@@ -174,7 +174,7 @@ struct DeleteNoteUseCaseTests {
 
         await #expect(throws: AppError.corruptedData) {
             try await makeSut(repository: repository)(
-                NoteDraft(isNew: true, title: "Ideas"), lastSaved: nil)
+                NoteDraft(isNew: true, title: "Ideas", color: .aqua), lastSaved: nil)
         }
     }
 

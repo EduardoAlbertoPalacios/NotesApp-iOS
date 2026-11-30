@@ -1,11 +1,9 @@
 import Common
 import Foundation
 
-/// Guarda lo escrito en el editor aplicando las reglas de la spec 002 (RF-28 y RF-32 a RF-37).
+/// Guarda lo escrito en el editor aplicando las reglas de la spec 002 (RF-28 y RF-32 a RF-37)
+/// y el color elegido (spec 005, RF-46 y RF-49).
 public struct SaveNoteUseCase: Sendable {
-    /// Color de toda nota nueva (decisión D-1 del plan 002).
-    static let newNoteColor = NoteColor.aqua
-
     private let repository: any NoteRepository
     private let dateProvider: any DateProvider
 
@@ -32,10 +30,11 @@ public struct SaveNoteUseCase: Sendable {
         if let lastSaved,
             lastSaved.title == title,
             lastSaved.blocks == blocks,
+            lastSaved.color == draft.color,
             lastSaved.category == draft.category,
             lastSaved.isPinned == draft.isPinned
         {
-            // Sin cambios: no se toca la fecha de última edición (RF-28).
+            // Sin cambios (tampoco de color): no se toca la fecha de última edición (RF-28; spec 005, RF-49).
             return .skipped
         }
 
@@ -51,7 +50,7 @@ public struct SaveNoteUseCase: Sendable {
             id: draft.id,
             title: title,
             blocks: blocks,
-            color: lastSaved?.color ?? Self.newNoteColor,
+            color: draft.color,
             category: draft.category,
             isPinned: draft.isPinned,
             updatedAt: dateProvider.now(),

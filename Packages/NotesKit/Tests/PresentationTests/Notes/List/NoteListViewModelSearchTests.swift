@@ -242,6 +242,19 @@ struct NoteListViewModelSearchTests {
         #expect(viewModel.state.results == [meeting])
     }
 
+    @Test("given an active search when settings tapped then opens settings and keeps the search")
+    func settingsTappedKeepsSearch() async {
+        let viewModel = await makeLoadedViewModel()
+        var effects = viewModel.effects().makeAsyncIterator()
+        viewModel.send(.searchTextChanged("reu"))
+
+        viewModel.send(.settingsTapped)
+
+        #expect(await effects.next() == .open(.settings))
+        #expect(viewModel.state.searchText == "reu")
+        #expect(viewModel.state.results == [meeting])
+    }
+
     // MARK: - Sin notas, cargando o con error (RF-32 a RF-38)
 
     @Test("given an active search when the stream emits an empty list then the search is cleared and nothing is announced")

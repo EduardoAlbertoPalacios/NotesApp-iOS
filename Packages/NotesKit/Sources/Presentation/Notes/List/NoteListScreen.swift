@@ -1,9 +1,9 @@
 import Domain
 import SwiftUI
 
-/// Vista sin estado de "Mis notas". Los filtros, el orden y los ajustes se dibujan como vistas
-/// estáticas: no tienen función todavía (spec 001, RF-29 a RF-31). "Nueva nota" y las tarjetas abren
-/// el editor (spec 002, RF-1 y RF-4). Tras eliminar una nota muestra un aviso con "Deshacer", y sin
+/// Vista sin estado de "Mis notas". Los filtros y el orden se dibujan como vistas estáticas: no
+/// tienen función todavía (spec 001, RF-30 y RF-31). "Nueva nota" y las tarjetas abren el editor
+/// (spec 002, RF-1 y RF-4), y el botón de ajustes abre "Ajustes" (spec 005, RF-1). Tras eliminar una nota muestra un aviso con "Deshacer", y sin
 /// notas, el estado vacío (spec 003). El buscador filtra las notas al escribir (spec 004).
 struct NoteListScreen: View {
     let state: NoteListState
@@ -107,13 +107,18 @@ struct NoteListScreen: View {
                 }
             }
             Spacer()
-            Image(systemName: "gearshape")
-                .font(.title3)
-                .foregroundStyle(Palette.textPrimary)
-                .frame(width: 48, height: 48)
-                .background(Palette.surface, in: Circle())
-                .accessibilityHidden(true)
-                .accessibilityIdentifier(NoteListAccessibilityID.settingsButton)
+            Button {
+                onIntent(.settingsTapped)
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.title3)
+                    .foregroundStyle(Palette.textPrimary)
+                    .frame(width: 48, height: 48)
+                    .background(Palette.surface, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Ajustes", bundle: .module))
+            .accessibilityIdentifier(NoteListAccessibilityID.settingsButton)
         }
     }
 

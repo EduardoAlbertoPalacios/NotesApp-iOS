@@ -51,12 +51,18 @@ public struct NoteTask: Hashable, Sendable {
     }
 }
 
-/// Colores de nota del diseño. El valor visual de cada uno vive en `Presentation`.
+/// Colores de nota del diseño, en el orden del selector (spec 005, RF-17).
+/// El valor visual y el nombre de cada uno viven en `Presentation`. El `rawValue` es lo que se
+/// guarda: no se renombra (por eso `aqua` se muestra como "Cielo" y `yellow` como "Vainilla").
 public enum NoteColor: String, CaseIterable, Sendable {
+    /// "Sin color" (spec 005).
+    case plain
     case aqua
     case pink
     case yellow
     case lavender
     case mint
     case peach
+    /// "Arena" (spec 005).
+    case sand
 }

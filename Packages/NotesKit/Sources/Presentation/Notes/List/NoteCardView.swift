@@ -10,12 +10,12 @@ struct NoteCardView: View {
             HStack(alignment: .top, spacing: 8) {
                 Text(note.displayTitle)
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(Palette.onCard)
+                    .foregroundStyle(note.color.onFill)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if note.isPinned {
                     Image(systemName: "pin.fill")
                         .font(.footnote)
-                        .foregroundStyle(Palette.onCard)
+                        .foregroundStyle(note.color.onFill)
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -25,7 +25,7 @@ struct NoteCardView: View {
             }
             Text(dateText)
                 .font(.caption)
-                .foregroundStyle(Palette.onCardSecondary)
+                .foregroundStyle(note.color.onFillSecondary)
                 .padding(.top, 8)
         }
         .padding(16)
@@ -42,7 +42,7 @@ struct NoteCardView: View {
         case .text(let text):
             Text(text)
                 .font(.subheadline)
-                .foregroundStyle(Palette.onCard)
+                .foregroundStyle(note.color.onFill)
                 .fixedSize(horizontal: false, vertical: true)
         case .task(let task):
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -52,7 +52,7 @@ struct NoteCardView: View {
                     .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(Palette.onCard)
+            .foregroundStyle(note.color.onFill)
         }
     }
 }
@@ -91,4 +91,40 @@ enum NoteCardAccessibility {
         )
         return parts.joined(separator: separator)
     }
+}
+
+// MARK: - Previews
+
+private enum NoteCardPreviewData {
+    static func note(_ color: NoteColor) -> Note {
+        Note(
+            title: "Ideas sueltas",
+            blocks: [
+                .text("Probar la receta de pan de masa madre."),
+                .task(NoteTask(text: "Comprar harina", isDone: true)),
+            ],
+            color: color,
+            isPinned: true,
+            updatedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            sequence: 0
+        )
+    }
+
+    @MainActor static var cards: some View {
+        HStack(alignment: .top, spacing: 12) {
+            NoteCardView(note: note(.plain), dateText: "Hoy, 9:41")
+            NoteCardView(note: note(.sand), dateText: "Hoy, 9:41")
+        }
+        .padding()
+        .background(Palette.background)
+    }
+}
+
+#Preview("Tarjetas Sin color y Arena") {
+    NoteCardPreviewData.cards
+}
+
+#Preview("Tarjetas Sin color y Arena · oscuro") {
+    NoteCardPreviewData.cards
+        .preferredColorScheme(.dark)
 }

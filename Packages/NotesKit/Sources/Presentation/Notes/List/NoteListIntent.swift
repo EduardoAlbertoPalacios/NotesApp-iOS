@@ -18,4 +18,6 @@ enum NoteListIntent: Equatable, Sendable {
     case searchTextChanged(String)
     /// Botón de borrar del buscador (spec 004, RF-21, RF-22).
     case clearSearchTapped
+    /// Botón de ajustes (spec 005, RF-1). No toca la búsqueda, que sigue al volver (RF-3).
+    case settingsTapped
 }

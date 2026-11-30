@@ -271,6 +271,40 @@ struct NoteListViewModelBannerTests {
         #expect(repository.saveCallCount == 0)
     }
 
+    @Test("given deleted banner visible when settings tapped then hides banner, opens settings and undo restores nothing")
+    func settingsTappedHidesBanner() async {
+        let repository = FakeNoteRepository(finishesStreams: true)
+        let viewModel = makeViewModel(repository: repository)
+        var effects = viewModel.effects().makeAsyncIterator()
+        viewModel.send(.noteDeleted(NoteDeletion(note: .fixture())))
+        await waitForBannerTimeout()
+
+        viewModel.send(.settingsTapped)
+
+        #expect(viewModel.state.banner == nil)
+        #expect(await effects.next() == .open(.settings))
+        #expect(clock.sleeperCount == 0)
+
+        viewModel.send(.undoTapped)
+        await yieldMany()
+
+        #expect(repository.saveCallCount == 0)
+    }
+
+    @Test("given first effects subscription cancelled when resubscribing then settings tapped reaches the new stream")
+    func settingsTappedSurvivesResubscription() async {
+        let viewModel = makeViewModel()
+        let first = viewModel.effects()
+        let consumer = Task { for await _ in first {} }
+        consumer.cancel()
+        await consumer.value
+        var effects = viewModel.effects().makeAsyncIterator()
+
+        viewModel.send(.settingsTapped)
+
+        #expect(await effects.next() == .open(.settings))
+    }
+
     @Test("given deleted banner visible when app moves to background then hides banner and undo restores nothing")
     func movedToBackgroundHidesBanner() async {
         let repository = FakeNoteRepository(finishesStreams: true)

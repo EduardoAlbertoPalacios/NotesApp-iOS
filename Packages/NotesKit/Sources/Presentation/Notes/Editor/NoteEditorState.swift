@@ -6,6 +6,7 @@ struct NoteEditorState: Equatable, Sendable {
     /// Contenido editable: los bloques `.text` se editan, los `.task` solo se muestran.
     var blocks: [NoteBlock]
     var category: NoteCategory?
+    var color: NoteColor
     var isPinned: Bool
     /// Fecha de la cabecera: la última edición guardada o, si la nota nunca se guardó, la apertura del editor.
     var headerDate: Date
@@ -13,6 +14,8 @@ struct NoteEditorState: Equatable, Sendable {
     var isDiscardDialogPresented = false
     /// La eliminación falló: alerta en el editor (spec 003, RF-27 a RF-29).
     var isDeleteErrorPresented = false
+    /// Hoja "Color de la nota": `nil` si está cerrada; si no, la opción marcada aún sin aplicar (spec 005, D-9).
+    var colorSheet: NoteColorSheetState?
 
     /// Muestra el texto de ayuda "Título" (RF-8).
     var isTitleEmpty: Bool { title.isEmpty }
@@ -36,14 +39,16 @@ enum NoteEditorSaveStatus: Equatable, Sendable {
 }
 
 extension NoteEditorState {
-    /// Estado inicial del editor para un destino. `now` es la fecha de cabecera de una nota nueva.
-    static func initial(for destination: NotesDestination, now: Date) -> NoteEditorState {
+    /// Estado inicial del editor para un destino. `now` es la fecha de cabecera y `defaultColor`
+    /// el color de una nota nueva (spec 005, D-7); una nota existente conserva el suyo.
+    static func initial(for destination: NoteEditorTarget, now: Date, defaultColor: NoteColor) -> NoteEditorState {
         switch destination {
         case .newNote:
             return NoteEditorState(
                 title: "",
                 blocks: [.text("")],
                 category: nil,
+                color: defaultColor,
                 isPinned: false,
                 headerDate: now,
                 saveStatus: .idle
@@ -53,6 +58,7 @@ extension NoteEditorState {
                 title: note.title,
                 blocks: withTrailingTextBlock(note.blocks),
                 category: note.category,
+                color: note.color,
                 isPinned: note.isPinned,
                 headerDate: note.updatedAt,
                 saveStatus: .saved

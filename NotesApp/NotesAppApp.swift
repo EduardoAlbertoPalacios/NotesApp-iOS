@@ -27,14 +27,31 @@ struct NotesAppApp: App {
                 )
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: NotesDestination.self) { destination in
-                    NoteEditorRoute(
-                        destination: destination,
-                        saveNote: container.saveNote,
-                        deleteNote: container.deleteNote,
-                        onDeleted: { lastDeletion = NoteDeletion(note: $0) }
-                    )
+                    switch destination {
+                    case .newNote:
+                        editor(.newNote)
+                    case .note(let note):
+                        editor(.note(note))
+                    case .settings:
+                        SettingsRoute(
+                            getDefaultNoteColor: container.getDefaultNoteColor,
+                            setDefaultNoteColor: container.setDefaultNoteColor,
+                            appVersion: container.appVersion,
+                            onClose: { if !path.isEmpty { path.removeLast() } }
+                        )
+                    }
                 }
             }
         }
+    }
+
+    private func editor(_ target: NoteEditorTarget) -> NoteEditorRoute {
+        NoteEditorRoute(
+            destination: target,
+            saveNote: container.saveNote,
+            deleteNote: container.deleteNote,
+            getDefaultNoteColor: container.getDefaultNoteColor,
+            onDeleted: { lastDeletion = NoteDeletion(note: $0) }
+        )
     }
 }
