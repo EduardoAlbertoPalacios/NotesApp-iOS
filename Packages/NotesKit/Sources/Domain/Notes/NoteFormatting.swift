@@ -70,6 +70,16 @@ public enum NoteFormatting {
         return []
     }
 
+    /// Formatos de lo que se escriba sobre una selección: los de su primer carácter (RF-38).
+    /// Con un rango vacío, los del carácter anterior al cursor (RF-16, RF-17).
+    public static func typingStyles(replacing range: Range<Int>, of text: NoteText) -> NoteTextStyles {
+        let range = clamped(range, to: text)
+        guard !range.isEmpty else { return typingStyles(at: range.lowerBound, of: text) }
+        // El carácter anterior a `lowerBound + 1` es el primero de la selección: los tramos
+        // siempre empiezan y acaban en caracteres enteros, así que basta con una unidad UTF-16.
+        return typingStyles(at: range.lowerBound + 1, of: text)
+    }
+
     /// Recorta el rango al texto y lo amplía a caracteres enteros: una selección nunca parte
     /// un emoji ni una letra con su tilde combinada.
     private static func clamped(_ range: Range<Int>, to text: NoteText) -> Range<Int> {

@@ -1,8 +1,8 @@
 import Domain
 import SwiftUI
 
-/// Vista sin estado del editor (Figma "Editor"). Compartir y la barra inferior, salvo el botón de
-/// color, se dibujan como vistas estáticas: no tienen función en esta iteración (spec 002, RF-45, RF-46).
+/// Vista sin estado del editor (Figma "Editor"). Compartir y la barra inferior, salvo los botones de
+/// formato y de color, se dibujan como vistas estáticas: no tienen función (spec 002, RF-45, RF-46).
 /// El botón de color abre la hoja "Color de la nota" (spec 005, RF-25 a RF-28). El menú ⋯
 /// solo ofrece "Eliminar nota" (spec 003, RF-1 a RF-3).
 struct NoteEditorScreen: View {
@@ -11,6 +11,9 @@ struct NoteEditorScreen: View {
     let onIntent: (NoteEditorIntent) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    /// Solo informa al estado de qué campo tiene el cursor (spec 006, RF-2): el foco del
+    /// contenido lo avisa `FormattedTextView`.
+    @FocusState private var isTitleFocused: Bool
     private let dateFormatter = NoteDateFormatter()
 
     /// Cambian solo cuando cambia `state.color`, es decir, al pulsar "Aplicar color" (RF-68, RF-69).
@@ -261,6 +264,10 @@ struct NoteEditorScreen: View {
         }
         .font(.largeTitle.bold())
         .foregroundStyle(Palette.textPrimary)
+        .focused($isTitleFocused)
+        .onChange(of: isTitleFocused) { _, isFocused in
+            onIntent(isFocused ? .fieldFocused(.title) : .fieldUnfocused(.title))
+        }
         .accessibilityIdentifier(NoteEditorAccessibilityID.titleField)
     }
 
@@ -269,7 +276,7 @@ struct NoteEditorScreen: View {
             ForEach(Array(state.blocks.enumerated()), id: \.offset) { index, block in
                 switch block {
                 case .text(let text):
-                    textBlockField(index: index, text: text.plainText)
+                    textBlockField(index: index, text: text)
                 case .task(let task):
                     taskRow(task, index: index)
                 }
@@ -277,17 +284,30 @@ struct NoteEditorScreen: View {
         }
     }
 
-    private func textBlockField(index: Int, text: String) -> some View {
-        TextField(
-            text: Binding(get: { text }, set: { onIntent(.textBlockChanged(index: index, text: $0)) }),
-            prompt: state.isContentEmpty ? Text("Escribir nota…", bundle: .module) : nil,
-            axis: .vertical
-        ) {
-            Text("Contenido", bundle: .module)
+    /// Contenido con formato (spec 006). El título sigue siendo un `TextField`, siempre plano (RF-19).
+    private func textBlockField(index: Int, text: NoteText) -> some View {
+        let field = NoteEditorField.content(index: index)
+        let isFocused = state.focusedField == field
+        return FormattedTextView(
+            text: text,
+            selection: isFocused ? state.selection : nil,
+            typingStyles: isFocused ? state.typingStyles : [],
+            color: Palette.textPrimary,
+            accessibilityID: NoteEditorAccessibilityID.textBlock(index),
+            onTextChange: { onIntent(.textBlockChanged(index: index, text: $0, selection: $1)) },
+            onSelectionChange: { onIntent(.selectionChanged(index: index, range: $0)) },
+            onFocusChange: { onIntent($0 ? .fieldFocused(field) : .fieldUnfocused(field)) }
+        )
+        // `UITextView` no tiene texto de ayuda: se superpone, sin capturar toques (RF-9 de la spec 002).
+        .overlay(alignment: .topLeading) {
+            if state.isContentEmpty, text.plainText.isEmpty {
+                Text("Escribir nota…", bundle: .module)
+                    .font(.body)
+                    .foregroundStyle(Palette.textSecondary)
+                    .allowsHitTesting(false)
+                    .accessibilityIdentifier(NoteEditorAccessibilityID.contentPlaceholder)
+            }
         }
-        .font(.body)
-        .foregroundStyle(Palette.textPrimary)
-        .accessibilityIdentifier(NoteEditorAccessibilityID.textBlock(index))
     }
 
     /// Tarea de solo lectura: se ve con su casilla, pero no se marca ni se edita (RF-11, RF-12).
@@ -343,7 +363,7 @@ struct NoteEditorScreen: View {
 
     private var bottomBar: some View {
         HStack {
-            staticIcon("textformat", label: "Formato de texto", id: NoteEditorAccessibilityID.formatButton)
+            formatButton
             Spacer()
             staticIcon("checklist", label: "Lista de tareas", id: NoteEditorAccessibilityID.checklistButton)
             Spacer()
@@ -358,6 +378,66 @@ struct NoteEditorScreen: View {
         .background(colors.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
+    }
+
+    /// "Aa": solo con el cursor en el contenido (spec 006, RF-1 a RF-3, D-13). El menú sale por
+    /// encima del botón para no tapar la línea que se edita, y no quita el foco al contenido (T-01).
+    private var formatButton: some View {
+        Button {
+            onIntent(.formatButtonTapped)
+        } label: {
+            barIcon("textformat")
+        }
+        .disabled(!state.isFormatButtonEnabled)
+        .accessibilityLabel(Text("Formato de texto", bundle: .module))
+        .accessibilityIdentifier(NoteEditorAccessibilityID.formatButton)
+        .popover(
+            isPresented: Binding(
+                get: { state.isFormatMenuPresented },
+                set: { isPresented in
+                    // Tocar fuera cierra el menú sin cambiar el formato (RF-6).
+                    if !isPresented, state.isFormatMenuPresented { onIntent(.formatMenuDismissed) }
+                }
+            ),
+            arrowEdge: .bottom
+        ) {
+            formatMenu
+                .presentationCompactAdaptation(.popover)
+        }
+    }
+
+    /// Las tres opciones con su icono y una ✓ si están activas: el estado no depende solo del
+    /// color (RNF). Los identificadores van en cada botón, no en el contenedor (T-01).
+    private var formatMenu: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(NoteFormatOption.allCases) { option in
+                let isActive = state.formatMenuActiveStyles.contains(option.style)
+                Button {
+                    onIntent(.formatOptionTapped(option.style))
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: option.systemImage)
+                            .frame(width: 24)
+                        Text(option.title)
+                        Spacer(minLength: 24)
+                        Image(systemName: "checkmark")
+                            .fontWeight(.semibold)
+                            .opacity(isActive ? 1 : 0)
+                    }
+                    .font(.body)
+                    .foregroundStyle(Palette.textPrimary)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(option.title))
+                .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
+                .accessibilityIdentifier(NoteEditorAccessibilityID.formatOption(option))
+            }
+        }
+        .frame(minWidth: 220)
     }
 
     /// Botón con el color actual de la nota; con "Sin color", el círculo tachado del selector
@@ -443,6 +523,46 @@ private enum EditorPreviewData {
         state.isDiscardDialogPresented = true
         return state
     }
+
+    /// Contenido con negrita, subrayado y tachado (spec 006).
+    static var formatted: NoteEditorState {
+        var state = withText
+        state.blocks = [
+            .text(
+                NoteText(runs: [
+                    NoteTextRun("Nuevo lanzamiento: ", styles: .bold),
+                    NoteTextRun("viernes 12", styles: [.bold, .underline]),
+                    NoteTextRun("\n• Inicio más sencillo"),
+                    NoteTextRun("\n• Textos claros", styles: .strikethrough),
+                ])
+            )
+        ]
+        return state
+    }
+
+    /// Cursor en el contenido: "Aa" habilitado (RF-1).
+    static var contentFocused: NoteEditorState {
+        var state = formatted
+        state.focusedField = .content(index: 0)
+        state.selection = 0..<0
+        return state
+    }
+
+    /// Menú abierto con "viernes 12" seleccionado: Negrita y Subrayado marcados (RF-7).
+    static var formatMenuWithSelection: NoteEditorState {
+        var state = contentFocused
+        state.selection = 19..<29
+        state.isFormatMenuPresented = true
+        return state
+    }
+
+    /// Menú abierto sin selección y con Tachado activo para lo que se escriba (RF-8).
+    static var formatMenuTyping: NoteEditorState {
+        var state = contentFocused
+        state.typingStyles = .strikethrough
+        state.isFormatMenuPresented = true
+        return state
+    }
 }
 
 #Preview("Nota nueva vacía") {
@@ -499,4 +619,23 @@ private enum EditorPreviewData {
 #Preview("Oscuro") {
     NoteEditorScreen(state: EditorPreviewData.pinnedWithCategory, now: EditorPreviewData.now, onIntent: { _ in })
         .preferredColorScheme(.dark)
+}
+
+#Preview("Con formato · Aa deshabilitado") {
+    NoteEditorScreen(state: EditorPreviewData.formatted, now: EditorPreviewData.now, onIntent: { _ in })
+}
+
+#Preview("Con formato · Oscuro y Sin color") {
+    var state = EditorPreviewData.formatted
+    state.color = .plain
+    return NoteEditorScreen(state: state, now: EditorPreviewData.now, onIntent: { _ in })
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Menú de formato con selección") {
+    NoteEditorScreen(state: EditorPreviewData.formatMenuWithSelection, now: EditorPreviewData.now, onIntent: { _ in })
+}
+
+#Preview("Menú de formato sin selección") {
+    NoteEditorScreen(state: EditorPreviewData.formatMenuTyping, now: EditorPreviewData.now, onIntent: { _ in })
 }

@@ -41,6 +41,7 @@ El editor muestra en su barra el botón "Formato de texto" ("Aa") desde la spec 
 - RF-15: MIENTRAS un formato esté activo, EL SISTEMA aplicará ese formato a cada carácter que el usuario escriba.
 - RF-16: CUANDO el usuario mueva el cursor a otra posición del contenido, EL SISTEMA tomará como formatos activos los del carácter inmediatamente anterior al cursor.
 - RF-17: CUANDO el usuario mueva el cursor al inicio del contenido, EL SISTEMA dejará sin formatos activos lo que se escriba a continuación.
+- RF-38: CUANDO el usuario escriba con un fragmento del contenido seleccionado, EL SISTEMA aplicará al texto escrito los formatos del primer carácter seleccionado (añadido el 2026-12-01 tras la prueba de concepto).
 
 **Alcance del formato**
 - RF-18: EL SISTEMA permitirá aplicar formato solo al contenido de la nota.
@@ -92,6 +93,7 @@ El editor muestra en su barra el botón "Formato de texto" ("Aa") desde la spec 
 - Contenido vacío con el cursor en él: se puede activar un formato para empezar a escribir con él (RF-13).
 - Activar Negrita, no escribir nada y salir del editor: la nota no cambia y su fecha tampoco (RF-27).
 - Nota nueva en la que solo se activó un formato, sin escribir: se descarta como cualquier nota vacía (spec 002).
+- Seleccionar "Un café" en negrita y escribir "hola": "hola" queda en negrita (RF-38).
 - Activar Negrita sin escribir y tocar otra parte del contenido: la Negrita deja de estar activa si el carácter anterior al cursor no la tiene (RF-16).
 - Borrar todo el texto con formato del contenido: se aplican las reglas actuales de contenido y nota vacíos (spec 002).
 - Pegar un texto con formato de otra app: llega sin formato (RF-23).
@@ -119,7 +121,7 @@ El editor muestra en su barra el botón "Formato de texto" ("Aa") desde la spec 
 - Añadir formato a las notas de ejemplo.
 
 ## Criterios de finalización
-- Todos los requisitos RF-1 a RF-37 tienen pruebas que los verifican y pasan.
+- Todos los requisitos RF-1 a RF-38 tienen pruebas que los verifican y pasan.
 - Los casos límite de esta spec tienen pruebas.
 - Hay pruebas de UI del flujo principal: aplicar y quitar cada formato a una selección, activar un formato y escribir con él, y reabrir la nota con el mismo formato.
 - Las pruebas unitarias y de UI del proyecto pasan, y `architecture-reviewer` no encuentra violaciones.

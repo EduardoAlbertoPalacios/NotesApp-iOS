@@ -226,4 +226,94 @@ struct NoteFormattingTests {
     func typingStylesEmptyText() {
         #expect(NoteFormatting.typingStyles(at: 0, of: NoteText()) == [])
     }
+
+    // MARK: - typingStyles(replacing:)
+
+    @Test(
+        "given empty range when reading typingStyles replacing then equals typingStyles at that position",
+        arguments: [0, 2, 3, 5, 6])
+    func typingStylesReplacingEmptyRange(position: Int) {
+        let text = NoteText.styled(("ab", .bold), ("cd", []), ("ef", [.underline, .strikethrough]))
+
+        let styles = NoteFormatting.typingStyles(replacing: position..<position, of: text)
+
+        #expect(styles == NoteFormatting.typingStyles(at: position, of: text))
+    }
+
+    @Test("given selection starting on a formatted character when reading typingStyles replacing then returns that character formats")
+    func typingStylesReplacingSelectionUsesFirstCharacter() {
+        let text = NoteText.styled(("Un ", []), ("café", [.bold, .underline]), (" hoy", []))
+
+        let styles = NoteFormatting.typingStyles(replacing: 3..<11, of: text)
+
+        #expect(styles == [.bold, .underline])
+    }
+
+    @Test("given selection starting right after a formatted run when reading typingStyles replacing then ignores the previous character")
+    func typingStylesReplacingIgnoresPreviousCharacter() {
+        let text = NoteText.styled(("ab", .bold), ("cd", .strikethrough))
+
+        let styles = NoteFormatting.typingStyles(replacing: 2..<4, of: text)
+
+        #expect(styles == .strikethrough)
+    }
+
+    @Test("given selection starting on a plain character followed by formatted ones when reading typingStyles replacing then returns no formats")
+    func typingStylesReplacingPlainFirstCharacter() {
+        let text = NoteText.styled(("a", []), ("bcd", .bold))
+
+        let styles = NoteFormatting.typingStyles(replacing: 0..<4, of: text)
+
+        #expect(styles == [])
+    }
+
+    @Test("given selection at the start of formatted text when reading typingStyles replacing then returns the first character formats")
+    func typingStylesReplacingAtStart() {
+        let text = NoteText.styled(("Reunión", .bold), (" hoy", []))
+
+        let styles = NoteFormatting.typingStyles(replacing: 0..<3, of: text)
+
+        #expect(styles == .bold)
+    }
+
+    @Test("given selection starting with an emoji when reading typingStyles replacing then returns the emoji formats")
+    func typingStylesReplacingStartsWithEmoji() {
+        let text = NoteText.styled(("a", []), ("👍🏽", .underline), ("b", .bold))
+
+        let styles = NoteFormatting.typingStyles(replacing: 1..<6, of: text)
+
+        #expect(styles == .underline)
+    }
+
+    @Test("given selection starting in the middle of an emoji when reading typingStyles replacing then returns the emoji formats")
+    func typingStylesReplacingCutsEmoji() {
+        let text = NoteText.styled(("a", []), ("😀", .bold), ("b", []))
+
+        let styles = NoteFormatting.typingStyles(replacing: 2..<4, of: text)
+
+        #expect(styles == .bold)
+    }
+
+    @Test("given selection ending beyond the text when reading typingStyles replacing then uses the first selected character")
+    func typingStylesReplacingClampsEnd() {
+        let text = NoteText.styled(("ab", []), ("cd", .strikethrough))
+
+        let styles = NoteFormatting.typingStyles(replacing: 2..<40, of: text)
+
+        #expect(styles == .strikethrough)
+    }
+
+    @Test("given selection fully beyond the text when reading typingStyles replacing then uses the last character")
+    func typingStylesReplacingBeyondText() {
+        let text = NoteText.styled(("ab", []), ("cd", .bold))
+
+        let styles = NoteFormatting.typingStyles(replacing: 10..<20, of: text)
+
+        #expect(styles == .bold)
+    }
+
+    @Test("given empty text when reading typingStyles replacing then returns no formats")
+    func typingStylesReplacingEmptyText() {
+        #expect(NoteFormatting.typingStyles(replacing: 0..<3, of: NoteText()) == [])
+    }
 }

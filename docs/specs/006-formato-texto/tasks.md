@@ -26,43 +26,45 @@ Desglose del [plan 006](plan.md) (aprobado el 2026-12-01). Cada tarea es una uni
 
 ## Paso 1 — Prueba de concepto (sin commit)
 
-- [ ] **T-01 · Validar `UITextView` y el popover** — *yo* + *tú* · D-6, D-10, D-12
+- [x] **T-01 · Validar `UITextView` y el popover** — *yo* + *tú* · D-6, D-10, D-12
   En una rama desechable, `FormattedTextView` mínimo para el contenido y el popover de "Aa".
   **Hecho cuando:** en `iPhone Duo` se confirma que (1) el menú de la selección no ofrece formato, (2) ⌘B/⌘I/⌘U no hacen nada, (3) abrir y usar el popover no quita el foco ni la selección, (4) pegar llega sin formato y con los `typingAttributes`, y (5) se anota qué anuncia VoiceOver de un tramo en negrita y se elige la opción de D-12. Si algo falla, se para y se revisa el plan contigo.
 
+  **Resultado (2026-12-01):** puntos 1 a 4 confirmados con XCUITest en el simulador. El 5 se escucha en un iPhone físico en T-25 (D-12). Se añade RF-38 y D-15. Notas para T-14 y T-21: pegar desde el menú (⌘V con `typeKey` no es fiable); `accessibilityLabel` "Contenido" en el `UITextView`; identificadores solo en los botones del popover; las pruebas de UI que miran el `placeholderValue` del contenido necesitarán revisión.
+
 ## Paso 2 — Domain (`feat(domain)`)
 
-- [ ] **T-02 · Texto con formato** — *yo* · D-1, D-2
+- [x] **T-02 · Texto con formato** — *yo* · D-1, D-2
   `NoteTextStyles` (`OptionSet`), `NoteTextRun` y `NoteText` (`runs`, `plainText`, `init(_ plain:)`, `init(runs:)` que normaliza). Todos `public`, `Hashable`, `Sendable`.
-- [ ] **T-03 · Bloques con `NoteText`** — *yo* · depende de T-02 · RF-29, RF-32, RF-33 · D-5
+- [x] **T-03 · Bloques con `NoteText`** — *yo* · depende de T-02 · RF-29, RF-32, RF-33 · D-5
   `NoteBlock.text(NoteText)`. Adaptar `NoteDraft+Cleaned` (blanco según `plainText`), `NoteSearch` (`plainText`), `SampleNotes` (sin formato) y los usos en `Presentation` lo justo para compilar (`plainText` en el editor y la tarjeta hasta T-11 y T-14).
-- [ ] **T-04 · Reglas de formato** — *yo* · depende de T-02 · RF-7, RF-9 a RF-11, RF-16, RF-17 · D-3
+- [x] **T-04 · Reglas de formato** — *yo* · depende de T-02 · RF-7, RF-9 a RF-11, RF-16, RF-17 · D-3
   `NoteFormatting.toggle(_:in:of:)`, `fullyApplied(in:of:)` y `typingStyles(at:of:)`. Rangos fuera del texto se recortan al texto, sin fallar.
-- [ ] **T-05 · Fakes y helpers** [P] — *test-writer* · depende de T-03
+- [x] **T-05 · Fakes y helpers** [P] — *test-writer* · depende de T-03
   Ajustar los fakes y builders de `DomainTests/Support` y `PresentationTests/Support` al nuevo `NoteBlock.text`.
-- [ ] **T-06 · Pruebas de Domain** — *test-writer* · depende de T-03 a T-05
+- [x] **T-06 · Pruebas de Domain** — *test-writer* · depende de T-03 a T-05
   Normalización e igualdad; `toggle` (sin formato, mezcla, completo, saltos de línea, tres estilos combinados); `fullyApplied`; `typingStyles` (inicio, medio, tras formato); búsqueda de "reunión" partida en dos formatos; nota con solo formato vacía; `SaveNoteUseCase`: solo formato ⇒ guarda y cambia fecha, mismo formato ⇒ `skipped`; `DeleteNoteUseCase`: la copia de "Deshacer" conserva el formato.
   **Hecho cuando:** `DomainTests` en verde.
-- [ ] **T-07 · Commit** — *yo* · `feat(domain): add formatted note text and formatting rules`
+- [x] **T-07 · Commit** — *yo* · `feat(domain): add formatted note text and formatting rules`
   **Hecho cuando:** `test-runner` con `DomainTests` y `PresentationTests` en verde (los cambios de T-03 tocan `Presentation`).
 
 ## Paso 3 — Data (`feat(data)`)
 
-- [ ] **T-08 · Codificación del formato** — *yo* · depende de T-02 · RF-28, RF-29 · D-4
+- [x] **T-08 · Codificación del formato** — *yo* · depende de T-02 · RF-28, RF-29 · D-4
   `NoteBlocksCoder`: `text` con el texto plano y `styles` opcional (`start`, `length`, `styles`) solo para tramos con formato. Sin `styles` ⇒ sin formato. Tramo fuera de rango o estilo desconocido ⇒ `AppError.corruptedData`.
-- [ ] **T-09 · Pruebas de Data** — *test-writer* · depende de T-08
+- [x] **T-09 · Pruebas de Data** — *test-writer* · depende de T-08
   Ida y vuelta con formato; JSON antiguo sin `styles`; tramo fuera de rango; estilo desconocido; repositorio en memoria guarda y lee una nota con formato.
   **Hecho cuando:** `DataTests` en verde.
-- [ ] **T-10 · Commit** — *yo* · `feat(data): persist note text formatting`
+- [x] **T-10 · Commit** — *yo* · `feat(data): persist note text formatting`
 
 ## Paso 4 — Presentation: tarjeta (`feat(presentation)`)
 
-- [ ] **T-11 · Formato visible y tarjeta** — *yo* · depende de T-03 · RF-31, RF-35 · D-11
+- [x] **T-11 · Formato visible y tarjeta** — *yo* · depende de T-03 · RF-31, RF-35 · D-11
   Conversión `NoteText` → `AttributedString` (negrita con el estilo de Dynamic Type, subrayado y tachado con el color del texto). `NoteCardView` la usa; `NoteCardAccessibility` usa `plainText`. Previews con formato en varios colores, claro y oscuro.
-- [ ] **T-12 · Pruebas de la tarjeta** — *test-writer* · depende de T-11
+- [x] **T-12 · Pruebas de la tarjeta** — *test-writer* · depende de T-11
   La conversión da los atributos esperados por tramo; la etiqueta de VoiceOver no menciona el formato.
   **Hecho cuando:** `PresentationTests` en verde.
-- [ ] **T-13 · Commit** — *yo* · `feat(presentation): show text formatting on note cards`
+- [x] **T-13 · Commit** — *yo* · `feat(presentation): show text formatting on note cards`
 
 ## Paso 5 — Presentation: editor y menú (`feat(presentation)`)
 
@@ -79,9 +81,9 @@ Desglose del [plan 006](plan.md) (aprobado el 2026-12-01). Cada tarea es una uni
 
 ## Paso 6 — NotesApp (`feat(app)`)
 
-- [ ] **T-19 · Semilla de UI** — *yo* · depende de T-03
+- [x] ~~**T-19 · Semilla de UI**~~ (descartada el 2026-12-01: las pruebas de UI crean el formato desde la interfaz; sembrar obligaría a cambiar `SeedSampleNotesUseCase` y el número de notas de las pruebas existentes) — *yo* · depende de T-03
   Con `-UITesting`, `AppContainer` añade una nota con negrita, subrayado y tachado.
-- [ ] **T-20 · Commit** — *yo* · `feat(app): seed a formatted note for UI tests`
+- [x] ~~**T-20 · Commit**~~ (sin T-19 no hay commit) — *yo* · `feat(app): seed a formatted note for UI tests`
   **Hecho cuando:** la app compila y las pruebas de UI existentes siguen en verde.
 
 ## Paso 7 — Pruebas de UI (`test(app)`)

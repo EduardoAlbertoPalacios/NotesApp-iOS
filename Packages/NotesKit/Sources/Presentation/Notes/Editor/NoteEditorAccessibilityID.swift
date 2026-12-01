@@ -14,6 +14,8 @@ enum NoteEditorAccessibilityID {
     static let saveStatus = "noteEditor.saveStatus"
     static let saveError = "noteEditor.saveError"
     static let formatButton = "noteEditor.toolbar.format"
+    /// Texto de ayuda "Escribir nota…" superpuesto al contenido vacío (spec 006).
+    static let contentPlaceholder = "noteEditor.contentPlaceholder"
     static let checklistButton = "noteEditor.toolbar.checklist"
     static let imageButton = "noteEditor.toolbar.image"
     static let undoButton = "noteEditor.toolbar.undo"
@@ -24,6 +26,9 @@ enum NoteEditorAccessibilityID {
 
     /// Campo del bloque de texto `index`. En una nota nueva, el contenido es el bloque 0.
     static func textBlock(_ index: Int) -> String { "noteEditor.textBlock.\(index)" }
+
+    /// Opción del menú de formato: `noteEditor.formatOption.bold`, `.underline`, `.strikethrough`.
+    static func formatOption(_ option: NoteFormatOption) -> String { "noteEditor.formatOption.\(option.rawValue)" }
 
     /// Fila de la tarea del bloque `index`.
     static func task(_ index: Int) -> String { "noteEditor.task.\(index)" }

@@ -1,6 +1,12 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
+    "%@: %@" : {
+      "comment" : "Tramo con formato que lee VoiceOver: formatos y texto",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "%1$@: %2$@" } }
+      }
+    },
     "%lld notas · un espacio para tus ideas" : {
       "localizations" : {
         "es" : {
@@ -63,6 +69,30 @@
     "Exportar notas" : { },
     "Fijada" : { },
     "Fijar nota" : { },
+    "format.spoken.bold" : {
+      "comment" : "VoiceOver la antepone al texto en negrita del editor",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "negrita" } }
+      }
+    },
+    "format.spoken.separator" : {
+      "comment" : "Separa los formatos de un tramo que lee VoiceOver",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : ", " } }
+      }
+    },
+    "format.spoken.strikethrough" : {
+      "comment" : "VoiceOver la antepone al texto tachado del editor",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "tachado" } }
+      }
+    },
+    "format.spoken.underline" : {
+      "comment" : "VoiceOver la antepone al texto subrayado del editor",
+      "localizations" : {
+        "es" : { "stringUnit" : { "state" : "translated", "value" : "subrayado" } }
+      }
+    },
     "Formato de texto" : { },
     "Guarda mientras escribes" : { },
     "Guardado automático" : { },
@@ -75,6 +105,7 @@
     "Melocotón" : { },
     "Menta" : { },
     "Mis notas" : { },
+    "Negrita" : { },
     "No hay notas que coincidan con «%@»" : { },
     "No pudimos cargar tus notas." : { },
     "No se pudieron guardar los cambios" : { },
@@ -110,6 +141,8 @@
     "Sin color" : { },
     "Sin fijar" : { },
     "Sin título" : { },
+    "Subrayado" : { },
+    "Tachado" : { },
     "Tema" : { },
     "Tus ideas, solo tuyas" : { },
     "Tus notas" : { },
