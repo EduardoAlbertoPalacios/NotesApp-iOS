@@ -11,17 +11,35 @@ enum NoteBlocksCoder {
         }
 
         let kind: Kind
+        /// Texto plano; en un bloque de texto, el formato va aparte en `styles`.
         let text: String
         let isDone: Bool?
+        /// Tramos con formato de un bloque de texto (spec 006, plan D-4). `nil` en las notas
+        /// guardadas antes del formato y en las que no tienen ninguno: se leen como texto plano.
+        let styles: [StyledRangeDTO]?
     }
+
+    /// Tramo con formato: offsets UTF-16 del texto plano y nombres de los formatos.
+    private struct StyledRangeDTO: Codable {
+        let start: Int
+        let length: Int
+        let styles: [String]
+    }
+
+    /// Nombres guardados de cada formato. No se renombran: ya están en el almacén.
+    private static let styleNames: [(name: String, style: NoteTextStyles)] = [
+        ("bold", .bold),
+        ("underline", .underline),
+        ("strikethrough", .strikethrough),
+    ]
 
     static func encode(_ blocks: [NoteBlock]) throws(AppError) -> Data {
         let dtos = blocks.map { block -> BlockDTO in
             switch block {
             case .text(let text):
-                BlockDTO(kind: .text, text: text, isDone: nil)
+                BlockDTO(kind: .text, text: text.plainText, isDone: nil, styles: encodeStyles(of: text))
             case .task(let task):
-                BlockDTO(kind: .task, text: task.text, isDone: task.isDone)
+                BlockDTO(kind: .task, text: task.text, isDone: task.isDone, styles: nil)
             }
         }
         do {
@@ -40,13 +58,47 @@ enum NoteBlocksCoder {
             // Límite con Foundation: JSONDecoder lanza `any Error`; se traduce a AppError.
             throw .corruptedData
         }
-        return dtos.map { dto in
+        var blocks: [NoteBlock] = []
+        for dto in dtos {
             switch dto.kind {
             case .text:
-                .text(dto.text)
+                blocks.append(.text(try decodeText(dto.text, styles: dto.styles)))
             case .task:
-                .task(NoteTask(text: dto.text, isDone: dto.isDone ?? false))
+                blocks.append(.task(NoteTask(text: dto.text, isDone: dto.isDone ?? false)))
             }
         }
+        return blocks
+    }
+
+    private static func encodeStyles(of text: NoteText) -> [StyledRangeDTO]? {
+        let ranges = text.styledRanges
+        guard !ranges.isEmpty else { return nil }
+        return ranges.map { styled in
+            StyledRangeDTO(
+                start: styled.range.lowerBound,
+                length: styled.range.count,
+                styles: styleNames.filter { styled.styles.contains($0.style) }.map(\.name)
+            )
+        }
+    }
+
+    /// Un tramo fuera del texto, solapado, vacío o con un formato desconocido ⇒ datos corruptos.
+    private static func decodeText(_ plainText: String, styles: [StyledRangeDTO]?) throws(AppError) -> NoteText {
+        guard let styles else { return NoteText(plainText) }
+        var ranges: [NoteTextStyledRange] = []
+        for dto in styles {
+            // `start + length` no puede desbordar: un JSON corrupto no debe cerrar la app.
+            guard dto.start >= 0, dto.length > 0, dto.length <= Int.max - dto.start, !dto.styles.isEmpty else {
+                throw .corruptedData
+            }
+            var style: NoteTextStyles = []
+            for name in dto.styles {
+                guard let known = styleNames.first(where: { $0.name == name }) else { throw .corruptedData }
+                style.insert(known.style)
+            }
+            ranges.append(NoteTextStyledRange(range: dto.start..<(dto.start + dto.length), styles: style))
+        }
+        guard let text = NoteText(plainText: plainText, styledRanges: ranges) else { throw .corruptedData }
+        return text
     }
 }

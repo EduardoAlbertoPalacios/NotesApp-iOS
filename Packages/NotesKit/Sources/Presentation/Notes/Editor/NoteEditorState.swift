@@ -24,7 +24,7 @@ struct NoteEditorState: Equatable, Sendable {
     var isContentEmpty: Bool {
         blocks.allSatisfy { block in
             guard case .text(let text) = block else { return false }
-            return text.isEmpty
+            return text.plainText.isEmpty
         }
     }
 }

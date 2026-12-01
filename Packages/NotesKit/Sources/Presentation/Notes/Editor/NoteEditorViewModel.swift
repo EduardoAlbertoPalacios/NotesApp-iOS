@@ -68,9 +68,10 @@ final class NoteEditorViewModel {
             contentChanged()
         case .textBlockChanged(let index, let text):
             guard state.blocks.indices.contains(index), case .text(let current) = state.blocks[index],
-                current != text
+                current.plainText != text
             else { return }
-            state.blocks[index] = .text(text)
+            // Provisional hasta T-15: el editor aún no conserva el formato al escribir.
+            state.blocks[index] = .text(NoteText(text))
             contentChanged()
         case .categoryTapped(let category):
             // Tocar la categoría ya elegida no la quita (propuesta aprobada en el plan 002).
@@ -234,7 +235,7 @@ extension NoteDraft {
     fileprivate var isBlank: Bool {
         let hasContent = blocks.contains { block in
             guard case .text(let text) = block else { return true }
-            return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return !text.plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
         return title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !hasContent
     }

@@ -269,7 +269,7 @@ struct NoteEditorScreen: View {
             ForEach(Array(state.blocks.enumerated()), id: \.offset) { index, block in
                 switch block {
                 case .text(let text):
-                    textBlockField(index: index, text: text)
+                    textBlockField(index: index, text: text.plainText)
                 case .task(let task):
                     taskRow(task, index: index)
                 }

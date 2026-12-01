@@ -40,7 +40,7 @@ struct NoteCardView: View {
     private func blockView(_ block: NoteBlock) -> some View {
         switch block {
         case .text(let text):
-            Text(text)
+            Text(text.plainText)
                 .font(.subheadline)
                 .foregroundStyle(note.color.onFill)
                 .fixedSize(horizontal: false, vertical: true)
@@ -74,7 +74,7 @@ enum NoteCardAccessibility {
         for block in note.blocks {
             switch block {
             case .text(let text):
-                parts.append(text)
+                parts.append(text.plainText)
             case .task(let task):
                 let status = task.isDone
                     ? String(localized: "completada", bundle: .module)

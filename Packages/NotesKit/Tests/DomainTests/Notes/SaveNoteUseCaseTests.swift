@@ -260,6 +260,80 @@ struct SaveNoteUseCaseTests {
         #expect(note.blocks == [.task(pending), .text("Notas"), .task(blankTask)])
     }
 
+    // MARK: - Formato de texto (spec 006)
+
+    @Test("given new draft whose text blocks only have formats and blank text when saving then counts as empty")
+    func formatOnlyDraftIsEmpty() async throws {
+        let repository = FakeNoteRepository()
+        let draft = NoteDraft(
+            isNew: true, title: " ",
+            blocks: [.text(.styled(("", .bold))), .text(.styled((" \n", [.bold, .underline])))],
+            color: .aqua)
+
+        let result = try await makeSut(repository: repository)(draft, lastSaved: nil)
+
+        #expect(result == .skipped)
+        #expect(repository.savedBatches.isEmpty)
+        #expect(repository.nextSequenceCallCount == 0)
+    }
+
+    @Test("given only the format of a saved note changed when saving then saves it with updatedAt now")
+    func formatOnlyChangeSaves() async throws {
+        let saved = Note.fixture(title: "Acta", blocks: [.text("Reunión hoy")])
+        let repository = FakeNoteRepository(notes: [saved])
+        var draft = NoteDraft(editing: saved)
+        draft.blocks = [.text(NoteFormatting.toggle(.bold, in: 0..<7, of: "Reunión hoy"))]
+
+        let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
+
+        let note = try #require(repository.savedBatches.first?.first)
+        #expect(result == .saved(note))
+        #expect(note.updatedAt == now)
+        #expect(note.blocks == [.text(.styled(("Reunión", .bold), (" hoy", [])))])
+    }
+
+    @Test("given format applied and removed again with the same text when saving then skips and keeps updatedAt")
+    func sameTextAndFormatSkips() async throws {
+        let formatted = NoteText.styled(("Reunión", .underline), (" hoy", []))
+        let saved = Note.fixture(title: "Acta", blocks: [.text(formatted)])
+        let repository = FakeNoteRepository(notes: [saved])
+        var draft = NoteDraft(editing: saved)
+        let toggledTwice = NoteFormatting.toggle(
+            .bold, in: 0..<11, of: NoteFormatting.toggle(.bold, in: 0..<11, of: formatted))
+        draft.blocks = [.text(toggledTwice)]
+
+        let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
+
+        #expect(result == .skipped)
+        #expect(repository.savedBatches.isEmpty)
+    }
+
+    @Test("given saved note with the same text built from differently split runs when saving then skips")
+    func sameLookingRunsSkip() async throws {
+        let saved = Note.fixture(title: "Acta", blocks: [.text(.styled(("Reunión", .bold), (" hoy", [])))])
+        let repository = FakeNoteRepository(notes: [saved])
+        var draft = NoteDraft(editing: saved)
+        draft.blocks = [.text(.styled(("Reu", .bold), ("", .underline), ("nión", .bold), (" ", []), ("hoy", [])))]
+
+        let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
+
+        #expect(result == .skipped)
+        #expect(repository.savedBatches.isEmpty)
+    }
+
+    @Test("given new draft with formatted text when saving then the saved note keeps the format")
+    func savedNoteKeepsFormat() async throws {
+        let repository = FakeNoteRepository()
+        let text = NoteText.styled(("Leche", [.bold, .strikethrough]), ("\nPan", .underline))
+        let task = NoteTask(text: "Huevos")
+        let draft = NoteDraft(isNew: true, title: "Compras", blocks: [.text(text), .task(task)], color: .aqua)
+
+        _ = try await makeSut(repository: repository)(draft, lastSaved: nil)
+
+        let note = try #require(repository.savedBatches.first?.first)
+        #expect(note.blocks == [.text(text), .task(task)])
+    }
+
     // MARK: - Errores
 
     @Test("given save fails when saving changes then throws the same AppError")
