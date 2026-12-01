@@ -141,6 +141,57 @@ struct NoteMappersTests {
         #expect(try entity.toDomain().color == expected)
     }
 
+    @Test("given note with formatted text and tasks when mapped to entity and back then keeps the format")
+    func roundTripKeepsFormat() throws {
+        let note = Note.fixture(
+            blocks: [
+                .text(.formattedFixture),
+                .task(NoteTask(text: "Llevar portátil", isDone: true)),
+                .text(NoteText(runs: [NoteTextRun("Todo", styles: [.bold, .underline, .strikethrough])])),
+            ]
+        )
+
+        let mapped = try note.toEntity().toDomain()
+
+        #expect(mapped == note)
+    }
+
+    @Test("given entity with plain text when updated from the same note with formatted text then maps to the format")
+    func updateAppliesFormat() throws {
+        let original = Note.fixture(blocks: [.text(NoteText(NoteText.formattedFixture.plainText))])
+        let entity = try original.toEntity()
+        var changed = original
+        changed.blocks = [.text(.formattedFixture)]
+
+        try entity.update(from: changed)
+
+        #expect(try entity.toDomain() == changed)
+    }
+
+    @Test("given entity with formatted text when updated from the same note without format then maps to plain text")
+    func updateRemovesFormat() throws {
+        let original = Note.fixture(blocks: [.text(.formattedFixture)])
+        let entity = try original.toEntity()
+        var changed = original
+        changed.blocks = [.text(NoteText(NoteText.formattedFixture.plainText))]
+
+        try entity.update(from: changed)
+
+        #expect(try entity.toDomain() == changed)
+    }
+
+    @Test("given entity with an unknown style name in its blocks when mapped to domain then throws corrupted data")
+    func unknownStyleInEntityThrows() throws {
+        let entity = try Note.fixture().toEntity()
+        entity.blocksData = Data(
+            #"[{"kind":"text","text":"Hola","styles":[{"start":0,"length":2,"styles":["italic"]}]}]"#.utf8
+        )
+
+        #expect(throws: AppError.corruptedData) {
+            try entity.toDomain()
+        }
+    }
+
     @Test("given entity with unreadable blocks data when mapped to domain then throws corrupted data")
     func unreadableBlocksThrows() throws {
         let entity = try Note.fixture().toEntity()

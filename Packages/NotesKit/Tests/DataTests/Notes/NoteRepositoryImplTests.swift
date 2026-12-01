@@ -96,6 +96,33 @@ struct NoteRepositoryImplTests {
         #expect(stored == [kept])
     }
 
+    @Test("given note with formatted text saved by one repository when another repository observes then emits it with the format")
+    func formattedNotePersistsAcrossRepositories() async throws {
+        let container = try makeContainer()
+        let note = Note.fixture(blocks: [.text(.formattedFixture), .task(NoteTask(text: "Tarea"))])
+        try await DataAssembly.makeNoteRepository(container: container).save([note])
+
+        var results = DataAssembly.makeNoteRepository(container: container).observeNotes().makeAsyncIterator()
+        let first = try #require(await results.next())
+
+        #expect(try first.get() == [note])
+    }
+
+    @Test("given an open observation when saving a note with only its format changed then emits the new format")
+    func reEmitsAfterFormatOnlyChange() async throws {
+        let original = Note.fixture(blocks: [.text(NoteText(NoteText.formattedFixture.plainText))])
+        let repository = DataAssembly.makeNoteRepository(container: try makeContainer())
+        try await repository.save([original])
+        var results = repository.observeNotes().makeAsyncIterator()
+        #expect(await results.next(matching: [original]) == [original])
+        var formatted = original
+        formatted.blocks = [.text(.formattedFixture)]
+
+        try await repository.save([formatted])
+
+        #expect(await results.next(matching: [formatted]) == [formatted])
+    }
+
     @Test("given stored notes when asking next sequence through the repository then returns highest plus one")
     func nextSequenceDelegates() async throws {
         let repository = DataAssembly.makeNoteRepository(container: try makeContainer())
