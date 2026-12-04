@@ -84,8 +84,9 @@ final class NoteEditorViewModel {
         case .deleteBackwardAtLineStart(let line):
             let edit = NoteChecklist.deleteBackward(atStartOf: line, of: state.content)
             if state.focusedField == .content {
-                state.selection = edit.cursor..<edit.cursor
-                state.typingStyles = NoteFormatting.typingStyles(replacing: edit.cursor..<edit.cursor, of: edit.content.text)
+                let cursor = edit.cursor..<edit.cursor
+                state.selection = cursor
+                state.typingStyles = NoteFormatting.typingStyles(replacing: cursor, of: edit.content.text)
             }
             setContent(edit.content)
         case .fieldFocused(let field):
@@ -319,11 +320,12 @@ extension NoteDraft {
     fileprivate var isBlank: Bool {
         // Una tarea sin texto no es contenido (spec 007, RF-42), igual que en `SaveNoteUseCase`.
         let hasContent = blocks.contains { block in
-            let text = switch block {
-            case .text(let text): text
-            case .task(let task): task.text
+            let plainText: String
+            switch block {
+            case .text(let text): plainText = text.plainText
+            case .task(let task): plainText = task.text.plainText
             }
-            return !text.plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return !plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
         return title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !hasContent
     }

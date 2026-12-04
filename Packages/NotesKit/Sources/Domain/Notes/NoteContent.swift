@@ -24,7 +24,8 @@ public struct NoteContent: Hashable, Sendable {
     public init(text: NoteText, lineKinds: [NoteLineKind]) {
         self.text = text
         let count = text.lines.count
-        self.lineKinds = Array((lineKinds + Array(repeating: .text, count: max(0, count - lineKinds.count))).prefix(count))
+        self.lineKinds = Array(
+            (lineKinds + Array(repeating: .text, count: max(0, count - lineKinds.count))).prefix(count))
     }
 
     /// Contenido a partir de los bloques guardados (D-2): cada bloque de texto aporta sus líneas

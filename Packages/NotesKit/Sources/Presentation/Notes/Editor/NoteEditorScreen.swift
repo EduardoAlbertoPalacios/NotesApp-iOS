@@ -549,7 +549,7 @@ private enum EditorPreviewData {
             .text("Para el finde:"),
             .task(NoteTask(text: NoteText(runs: [NoteTextRun("Tomates "), NoteTextRun("maduros", styles: .bold)]))),
             .task(NoteTask(text: NoteText(runs: [NoteTextRun("Pan", styles: .underline)]), isDone: true)),
-            .task(NoteTask(text: "Una tarea larga que ocupa más de una línea en la pantalla del iPhone", isDone: false)),
+            .task(NoteTask(text: "Una tarea larga que ocupa más de una línea en la pantalla del iPhone")),
             .text(""),
         ])
         return state

@@ -179,12 +179,14 @@ struct FormattedTextView: UIViewRepresentable {
             parent.onSelectionChange(range)
             // UIKit recalcula los `typingAttributes` a su manera al mover la selección (spec 006,
             // T-01): se vuelven a poner los del estado, con la misma regla que el ViewModel.
-            let styles = previous == range
+            let styles =
+                previous == range
                 ? parent.typingStyles
                 : NoteFormatting.typingStyles(replacing: range, of: parent.content.text)
             let line = parent.content.line(at: range.lowerBound)
             let kind = parent.content.lineKinds.indices.contains(line) ? parent.content.lineKinds[line] : .text
-            textView.typingAttributes = FormattedTextAttributes.attributes(for: styles, kind: kind, palette: palette(for: parent))
+            textView.typingAttributes = FormattedTextAttributes.attributes(
+                for: styles, kind: kind, palette: palette(for: parent))
         }
     }
 }
@@ -247,7 +249,8 @@ final class NoteContentView: UIView {
 
     private func configure(_ button: UIButton, for task: Task, palette: FormattedTextAttributes.Palette) {
         let configuration = UIImage.SymbolConfiguration(textStyle: .body)
-        let image = UIImage(systemName: task.isDone ? "checkmark.square.fill" : "square", withConfiguration: configuration)
+        let image = UIImage(
+            systemName: task.isDone ? "checkmark.square.fill" : "square", withConfiguration: configuration)
         button.setImage(image, for: .normal)
         button.tintColor = task.isDone ? palette.accent : palette.checkbox
         button.accessibilityIdentifier = NoteEditorAccessibilityID.taskCheckbox(task.line)

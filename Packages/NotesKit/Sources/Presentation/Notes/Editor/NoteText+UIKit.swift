@@ -76,11 +76,13 @@ enum FormattedTextAttributes {
         let lines = content.lines
         for (index, (line, kind)) in zip(lines, content.lineKinds).enumerated() {
             for run in line.runs {
-                result.append(NSAttributedString(string: run.text, attributes: attributes(for: run.styles, kind: kind, palette: palette)))
+                let runAttributes = attributes(for: run.styles, kind: kind, palette: palette)
+                result.append(NSAttributedString(string: run.text, attributes: runAttributes))
             }
             // Una línea final vacía no tiene caracteres: su sangría la dan los `typingAttributes`.
             if index < lines.count - 1 {
-                result.append(NSAttributedString(string: "\n", attributes: attributes(for: [], kind: kind, palette: palette)))
+                let newlineAttributes = attributes(for: [], kind: kind, palette: palette)
+                result.append(NSAttributedString(string: "\n", attributes: newlineAttributes))
             }
         }
         return result

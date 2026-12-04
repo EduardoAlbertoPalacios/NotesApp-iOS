@@ -40,7 +40,12 @@ enum NoteBlocksCoder {
             case .text(let text):
                 BlockDTO(kind: .text, text: text.plainText, isDone: nil, styles: encodeStyles(of: text))
             case .task(let task):
-                BlockDTO(kind: .task, text: task.text.plainText, isDone: task.isDone, styles: encodeStyles(of: task.text))
+                BlockDTO(
+                    kind: .task,
+                    text: task.text.plainText,
+                    isDone: task.isDone,
+                    styles: encodeStyles(of: task.text)
+                )
             }
         }
         do {
