@@ -99,7 +99,15 @@ public enum NoteChecklist {
         let added = replacement.plainText.utf16.filter { $0 == NoteText.newline }.count
         let newKind: NoteLineKind = firstKind.isTask ? .task(isDone: false) : .text
         var kinds = content.lineKinds
-        kinds.replaceSubrange(first...last, with: [firstKind] + Array(repeating: newKind, count: added))
+        if range.isEmpty, replacement.plainText == "\n", firstKind.isTask,
+            range.lowerBound == content.lineRanges[first].lowerBound
+        {
+            // Intro al inicio de una tarea con texto: se inserta encima una tarea pendiente vacía
+            // y la tarea conserva su estado (decidido con el usuario el 2026-12-04).
+            kinds.insert(.task(isDone: false), at: first)
+        } else {
+            kinds.replaceSubrange(first...last, with: [firstKind] + Array(repeating: newKind, count: added))
+        }
         let text = content.text.replacing(range, with: replacement)
         return NoteContentEdit(
             content: NoteContent(text: text, lineKinds: kinds),

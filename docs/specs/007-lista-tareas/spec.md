@@ -115,7 +115,7 @@ Respecto a Android se adapta a lo que ya existe en iOS:
 - Contenido vacío al tocar el botón: la primera línea pasa a ser una tarea vacía.
 - Línea larga que ocupa varias líneas en pantalla: se convierte entera en una sola tarea (RF-1).
 - Intro en una tarea vacía en mitad de una lista: esa línea pasa a texto normal y las tareas de debajo siguen siendo tareas (RF-16).
-- Intro con el cursor al inicio de una tarea con texto: queda una tarea vacía y debajo una tarea pendiente con todo el texto (RF-14).
+- Intro con el cursor al inicio de una tarea con texto: queda encima una tarea pendiente vacía y debajo la tarea con todo su texto y su estado, también si estaba completada (RF-14; decidido el 2026-12-04 durante la implementación).
 - Intro en mitad de una tarea completada: la nueva tarea con el texto de la derecha es pendiente y la original sigue completada (RF-14).
 - Borrar todo el texto de una tarea sin pulsar borrar al inicio: queda una tarea vacía (RF-17 solo se aplica con el cursor al inicio).
 - Borrar al inicio de una línea normal que sigue a una tarea completada: su texto se añade a la tarea, que sigue completada (RF-18).

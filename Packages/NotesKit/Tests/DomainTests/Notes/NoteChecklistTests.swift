@@ -171,15 +171,53 @@ struct NoteChecklistTests {
         #expect(edit.cursor == 7)
     }
 
+    // RF-14, caso límite decidido con el usuario el 2026-12-04: la tarea conserva su estado.
     @Test(
-        "given cursor at the start of a task with text when pressing Enter then leaves an empty task and a pending task with all the text below (RF-14)"
+        "given cursor at the start of a completed formatted task when pressing Enter then inserts an empty pending task above and the task stays completed with its text and format (RF-14, RF-15)"
     )
-    func enterAtStartOfTask() {
+    func enterAtStartOfCompletedTask() {
+        let text = NoteText.styled(("Pan", .bold), (" integral", .strikethrough))
+        let content = NoteContent.lines(("Leche", .text), (text, .done), ("Fin", .pending))
+
+        let edit = NoteChecklist.applyEdit(replacing: 6..<6, with: "\n", in: content)
+
+        #expect(edit.content == .lines(("Leche", .text), ("", .pending), (text, .done), ("Fin", .pending)))
+        #expect(edit.cursor == 7)
+    }
+
+    @Test(
+        "given cursor at the start of a pending task with text when pressing Enter then inserts an empty pending task above and both are pending (RF-14)"
+    )
+    func enterAtStartOfPendingTask() {
         let content = NoteContent.lines(("Pan", .pending))
 
         let edit = NoteChecklist.applyEdit(replacing: 0..<0, with: "\n", in: content)
 
         #expect(edit.content == .lines(("", .pending), ("Pan", .pending)))
+        #expect(edit.cursor == 1)
+    }
+
+    @Test(
+        "given cursor at the start of an empty completed task when pressing Enter then it becomes text without a new line (RF-16)"
+    )
+    func enterAtStartOfEmptyCompletedTask() {
+        let content = NoteContent.lines(("Leche", .pending), ("", .done), ("Pan", .pending))
+
+        let edit = NoteChecklist.applyEdit(replacing: 6..<6, with: "\n", in: content)
+
+        #expect(edit.content == .lines(("Leche", .pending), ("", .text), ("Pan", .pending)))
+        #expect(edit.cursor == 6)
+    }
+
+    @Test(
+        "given selection at the start of a completed task when replacing it with Enter then follows the general rule and the new line is pending"
+    )
+    func enterReplacingSelectionAtTaskStart() {
+        let content = NoteContent.lines(("Pan", .done))
+
+        let edit = NoteChecklist.applyEdit(replacing: 0..<1, with: "\n", in: content)
+
+        #expect(edit.content == .lines(("", .done), ("an", .pending)))
         #expect(edit.cursor == 1)
     }
 
