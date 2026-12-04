@@ -249,7 +249,7 @@ final class NoteEditorViewModel {
         }
         // Si el usuario escribió mientras se guardaba, quedan cambios para el siguiente guardado.
         hasUnsavedChanges = draft != currentDraft()
-        state.saveStatus = (hasUnsavedChanges || lastSaved == nil || draft.isBlank) ? .idle : .saved
+        state.saveStatus = (hasUnsavedChanges || lastSaved == nil || draft.isEmptyWhenCleaned) ? .idle : .saved
         return true
     }
 
@@ -312,21 +312,5 @@ final class NoteEditorViewModel {
 
     private func emit(_ effect: NoteEditorEffect) {
         effectContinuation?.yield(effect)
-    }
-}
-
-extension NoteDraft {
-    /// Sin título ni contenido escrito: lo que `SaveNoteUseCase` trata como nota vacía.
-    fileprivate var isBlank: Bool {
-        // Una tarea sin texto no es contenido (spec 007, RF-42), igual que en `SaveNoteUseCase`.
-        let hasContent = blocks.contains { block in
-            let plainText: String
-            switch block {
-            case .text(let text): plainText = text.plainText
-            case .task(let task): plainText = task.text.plainText
-            }
-            return !plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
-        return title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !hasContent
     }
 }

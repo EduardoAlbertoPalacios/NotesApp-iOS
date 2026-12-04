@@ -20,7 +20,8 @@ extension NoteDraft {
     }
 
     /// Sin título ni contenido una vez limpio: lo que las specs 002 y 003 tratan como nota vacía.
-    var isEmptyWhenCleaned: Bool {
+    /// El editor la usa para no mostrar "Guardado" en una nota que no se guarda (spec 007, RF-42).
+    public var isEmptyWhenCleaned: Bool {
         cleanedTitle.isEmpty && cleanedBlocks.isEmpty
     }
 }
