@@ -28,6 +28,7 @@ final class NoteEditorUITests: XCTestCase {
         static let saveStatus = "noteEditor.saveStatus"
         static let saveError = "noteEditor.saveError"
         static let categoryWork = "noteEditor.category.work"
+        static let contentPlaceholder = "noteEditor.contentPlaceholder"
         static let toolbar = [
             "noteEditor.toolbar.format",
             "noteEditor.toolbar.checklist",
@@ -94,8 +95,11 @@ final class NoteEditorUITests: XCTestCase {
         XCTAssertEqual(element(ID.titleField, in: app).placeholderValue, "Título")
         let content = element(ID.textBlock(0), in: app)
         XCTAssertTrue(content.exists)
-        XCTAssertEqual(content.placeholderValue, "Escribir nota…")
         XCTAssertEqual(content.value as? String, "")
+        // El contenido es un `UITextView` (spec 006): el texto de ayuda es un texto superpuesto.
+        let placeholder = element(ID.contentPlaceholder, in: app)
+        XCTAssertTrue(placeholder.exists, app.debugDescription)
+        XCTAssertEqual(placeholder.label, "Escribir nota…")
     }
 
     // MARK: - Crear

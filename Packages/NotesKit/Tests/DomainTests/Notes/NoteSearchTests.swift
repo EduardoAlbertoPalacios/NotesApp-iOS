@@ -366,4 +366,32 @@ struct NoteSearchTests {
 
         #expect(NoteSearch.filter(notes, query: "tres").isEmpty)
     }
+
+    // MARK: - Formato de texto (spec 006, RF-32, RF-33)
+
+    @Test("given reu in bold followed by nion without format when searching reunión then matches")
+    func wordSplitAcrossFormatsMatches() {
+        let note = Note.fixture(title: "Notas", blocks: [.text(.styled(("Reu", .bold), ("nión del lunes", [])))])
+
+        #expect(NoteSearch.matches(note, query: "reunión"))
+        #expect(NoteSearch.matches(note, query: "REUNION"))
+    }
+
+    @Test(
+        "given the same content with and without formats when searching then both give the same result",
+        arguments: ["mañana", "manana", "reunión mañana", "tarde"]
+    )
+    func formatDoesNotAffectSearch(query: String) {
+        let formatted = Note.fixture(
+            title: "",
+            blocks: [
+                .text(
+                    .styled(
+                        ("Reunión", [.bold, .underline]), (" ", []), ("ma", .strikethrough),
+                        ("ñana", [.bold, .strikethrough])))
+            ])
+        let plain = Note.fixture(title: "", blocks: [.text("Reunión mañana")])
+
+        #expect(NoteSearch.matches(formatted, query: query) == NoteSearch.matches(plain, query: query))
+    }
 }

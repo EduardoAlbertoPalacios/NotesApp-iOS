@@ -134,6 +134,35 @@ struct DeleteNoteUseCaseTests {
         #expect(repository.deletedIDs == [saved.id])
     }
 
+    // MARK: - Formato de texto (spec 006, RF-30)
+
+    @Test("given draft with formatted text not yet saved when deleting then the undo copy keeps the format")
+    func undoCopyKeepsFormat() async throws {
+        let saved = Note.fixture(title: "Acta", blocks: [.text("Reunión hoy")], sequence: 2)
+        let repository = FakeNoteRepository(notes: [saved])
+        let formatted = NoteText.styled(("Reunión", [.bold, .underline]), (" hoy", .strikethrough))
+        var draft = NoteDraft(editing: saved)
+        draft.blocks = [.text(formatted), .text("")]
+
+        let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
+
+        let note = try #require(result.deletedNote)
+        #expect(note.blocks == [.text(formatted)])
+        #expect(repository.deletedIDs == [saved.id])
+    }
+
+    @Test("given draft with only formats and blank text when deleting an existing note then returns its last saved version")
+    func formatOnlyDraftIsEmptyWhenDeleting() async throws {
+        let saved = Note.fixture(title: "Acta", blocks: [.text(.styled(("Leche", .bold)))])
+        let repository = FakeNoteRepository(notes: [saved])
+        let draft = NoteDraft(
+            id: saved.id, isNew: false, title: "", blocks: [.text(.styled((" ", .bold)))], color: saved.color)
+
+        let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
+
+        #expect(result == .deleted(saved))
+    }
+
     // MARK: - Errores
 
     @Test("given delete fails when deleting a saved note with content then throws the same AppError")

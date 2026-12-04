@@ -21,6 +21,6 @@ extension NoteDraft {
 extension NoteBlock {
     fileprivate var isBlankText: Bool {
         guard case .text(let text) = self else { return false }
-        return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return text.plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }

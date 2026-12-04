@@ -36,7 +36,8 @@ public struct Note: Identifiable, Hashable, Sendable {
 
 /// Un fragmento del contenido de una nota.
 public enum NoteBlock: Hashable, Sendable {
-    case text(String)
+    /// Texto con formato (spec 006).
+    case text(NoteText)
     case task(NoteTask)
 }
 

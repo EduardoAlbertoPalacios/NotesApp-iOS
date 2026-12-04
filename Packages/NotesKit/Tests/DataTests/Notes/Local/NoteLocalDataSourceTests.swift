@@ -70,6 +70,31 @@ struct NoteLocalDataSourceTests {
         #expect(Set(try await dataSource.fetchAll()) == Set(notes))
     }
 
+    @Test("given saved note with formatted text when fetching all then returns it with the same format")
+    func saveThenFetchKeepsFormat() async throws {
+        let dataSource = try makeSut()
+        let note = Note.fixture(
+            blocks: [.text(.formattedFixture), .task(NoteTask(text: "Tarea", isDone: true)), .text("Sin formato")]
+        )
+
+        try await dataSource.save([note])
+
+        #expect(try await dataSource.fetchAll() == [note])
+    }
+
+    @Test("given saved note when saving it again with only its format changed then fetching returns the new format")
+    func updateOnlyFormat() async throws {
+        let dataSource = try makeSut()
+        let original = Note.fixture(blocks: [.text(NoteText(NoteText.formattedFixture.plainText))])
+        try await dataSource.save([original])
+        var formatted = original
+        formatted.blocks = [.text(.formattedFixture)]
+
+        try await dataSource.save([formatted])
+
+        #expect(try await dataSource.fetchAll() == [formatted])
+    }
+
     @Test("given several notes when deleting one by id then only that note is removed")
     func deleteRemovesOnlyThatNote() async throws {
         let dataSource = try makeSut()

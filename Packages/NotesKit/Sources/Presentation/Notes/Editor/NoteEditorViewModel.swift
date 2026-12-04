@@ -66,12 +66,36 @@ final class NoteEditorViewModel {
             guard title != state.title else { return }
             state.title = title
             contentChanged()
-        case .textBlockChanged(let index, let text):
-            guard state.blocks.indices.contains(index), case .text(let current) = state.blocks[index],
-                current != text
-            else { return }
+        case .textBlockChanged(let index, let text, let selection):
+            guard state.blocks.indices.contains(index), case .text(let current) = state.blocks[index] else { return }
+            if let selection, state.focusedField == .content(index: index) {
+                state.selection = selection
+            }
+            guard current != text else { return }
             state.blocks[index] = .text(text)
             contentChanged()
+        case .selectionChanged(let index, let range):
+            guard state.focusedField == .content(index: index), state.selection != range,
+                state.blocks.indices.contains(index), case .text(let text) = state.blocks[index]
+            else { return }
+            state.selection = range
+            // Mover el cursor toma los formatos del carácter anterior (RF-16, RF-17); seleccionar,
+            // los del primer carácter seleccionado, para lo que se escriba encima (RF-38).
+            state.typingStyles = NoteFormatting.typingStyles(replacing: range, of: text)
+        case .fieldFocused(let field):
+            guard state.focusedField != field else { return }
+            setFocus(field)
+        case .fieldUnfocused(let field):
+            guard state.focusedField == field else { return }
+            setFocus(nil)
+        case .formatButtonTapped:
+            guard state.isFormatButtonEnabled else { return }
+            state.isFormatMenuPresented = true
+        case .formatMenuDismissed:
+            state.isFormatMenuPresented = false
+        case .formatOptionTapped(let style):
+            state.isFormatMenuPresented = false
+            applyFormat(style)
         case .categoryTapped(let category):
             // Tocar la categoría ya elegida no la quita (propuesta aprobada en el plan 002).
             guard state.category != category else { return }
@@ -111,6 +135,33 @@ final class NoteEditorViewModel {
             state.color = sheet.selected
             contentChanged()
         }
+    }
+
+    // MARK: - Formato
+
+    /// La selección y los formatos activos son del campo que tenía el cursor: se reinician.
+    private func setFocus(_ field: NoteEditorField?) {
+        state.focusedField = field
+        state.selection = nil
+        state.typingStyles = []
+        // Sin cursor en el contenido, "Aa" se deshabilita y su menú no puede seguir abierto (RF-2, RF-3).
+        if !state.isFormatButtonEnabled { state.isFormatMenuPresented = false }
+    }
+
+    /// Con selección, aplica o quita el formato y la mantiene (RF-9 a RF-12); sin selección,
+    /// lo activa o desactiva para lo que se escriba, sin cambiar la nota (RF-13, RF-14, RF-27).
+    private func applyFormat(_ style: NoteTextStyles) {
+        guard let index = state.focusedTextBlockIndex, case .text(let text) = state.blocks[index] else { return }
+        guard let selection = state.selection, !selection.isEmpty else {
+            state.typingStyles.formSymmetricDifference(style)
+            return
+        }
+        let formatted = NoteFormatting.toggle(style, in: selection, of: text)
+        guard formatted != text else { return }
+        state.blocks[index] = .text(formatted)
+        // Lo que se escriba encima toma el formato nuevo de la selección (RF-38).
+        state.typingStyles = NoteFormatting.typingStyles(replacing: selection, of: formatted)
+        contentChanged()
     }
 
     // MARK: - Guardado
@@ -234,7 +285,7 @@ extension NoteDraft {
     fileprivate var isBlank: Bool {
         let hasContent = blocks.contains { block in
             guard case .text(let text) = block else { return true }
-            return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            return !text.plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
         return title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !hasContent
     }

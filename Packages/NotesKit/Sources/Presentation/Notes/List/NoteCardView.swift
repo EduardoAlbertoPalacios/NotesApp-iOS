@@ -40,7 +40,7 @@ struct NoteCardView: View {
     private func blockView(_ block: NoteBlock) -> some View {
         switch block {
         case .text(let text):
-            Text(text)
+            Text(text.attributedString)
                 .font(.subheadline)
                 .foregroundStyle(note.color.onFill)
                 .fixedSize(horizontal: false, vertical: true)
@@ -74,7 +74,7 @@ enum NoteCardAccessibility {
         for block in note.blocks {
             switch block {
             case .text(let text):
-                parts.append(text)
+                parts.append(text.plainText)
             case .task(let task):
                 let status = task.isDone
                     ? String(localized: "completada", bundle: .module)
@@ -110,6 +110,36 @@ private enum NoteCardPreviewData {
         )
     }
 
+    /// Nota con negrita, subrayado y tachado (spec 006, RF-31).
+    static func formatted(_ color: NoteColor) -> Note {
+        Note(
+            title: "Reunión de equipo",
+            blocks: [
+                .text(
+                    NoteText(runs: [
+                        NoteTextRun("Lanzamiento: ", styles: .bold),
+                        NoteTextRun("viernes 12", styles: [.bold, .underline]),
+                        NoteTextRun("\nRevisar textos", styles: .strikethrough),
+                        NoteTextRun("\nPreparar prototipo"),
+                    ])
+                )
+            ],
+            color: color,
+            updatedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            sequence: 1
+        )
+    }
+
+    @MainActor static var formattedCards: some View {
+        VStack(spacing: 12) {
+            ForEach(NoteColor.allCases, id: \.self) { color in
+                NoteCardView(note: formatted(color), dateText: "Hoy, 9:41")
+            }
+        }
+        .padding()
+        .background(Palette.background)
+    }
+
     @MainActor static var cards: some View {
         HStack(alignment: .top, spacing: 12) {
             NoteCardView(note: note(.plain), dateText: "Hoy, 9:41")
@@ -126,5 +156,14 @@ private enum NoteCardPreviewData {
 
 #Preview("Tarjetas Sin color y Arena · oscuro") {
     NoteCardPreviewData.cards
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Tarjetas con formato") {
+    ScrollView { NoteCardPreviewData.formattedCards }
+}
+
+#Preview("Tarjetas con formato · oscuro") {
+    ScrollView { NoteCardPreviewData.formattedCards }
         .preferredColorScheme(.dark)
 }

@@ -120,4 +120,63 @@ struct NoteEditorStateTests {
 
         #expect(state.isContentEmpty == false)
     }
+
+    // MARK: - Formato (spec 006)
+
+    private func formatState(
+        blocks: [NoteBlock] = [.text("Hola")],
+        focusedField: NoteEditorField? = nil,
+        selection: Range<Int>? = nil,
+        typingStyles: NoteTextStyles = []
+    ) -> NoteEditorState {
+        var state = NoteEditorState.initial(for: .newNote, now: .fixture, defaultColor: .aqua)
+        state.blocks = blocks
+        state.focusedField = focusedField
+        state.selection = selection
+        state.typingStyles = typingStyles
+        return state
+    }
+
+    @Test("given cursor in a content text block when checking the format button then it is enabled")
+    func formatButtonEnabledInContent() {
+        let state = formatState(blocks: [task, .text("Hola")], focusedField: .content(index: 1))
+
+        #expect(state.isFormatButtonEnabled)
+        #expect(state.focusedTextBlockIndex == 1)
+    }
+
+    @Test(
+        "given cursor in the title, nowhere, on a task or out of range when checking the format button then it is disabled",
+        arguments: [NoteEditorField.title, nil, .content(index: 0), .content(index: 5)])
+    func formatButtonDisabledOutsideContent(field: NoteEditorField?) {
+        let state = formatState(blocks: [task, .text("Hola")], focusedField: field)
+
+        #expect(state.isFormatButtonEnabled == false)
+        #expect(state.focusedTextBlockIndex == nil)
+    }
+
+    @Test("given a selection over runs with different formats when reading active menu styles then returns their intersection")
+    func formatMenuActiveStylesWithSelection() {
+        let text = NoteText.styled(("ab", [.bold, .underline]), ("cd", [.bold, .strikethrough]))
+        let state = formatState(
+            blocks: [.text(text)], focusedField: .content(index: 0), selection: 0..<4, typingStyles: .underline)
+
+        #expect(state.formatMenuActiveStyles == .bold)
+    }
+
+    @Test("given only a cursor when reading active menu styles then returns the typing styles")
+    func formatMenuActiveStylesWithCursor() {
+        let text = NoteText.styled(("ab", [.bold, .underline]))
+        let state = formatState(
+            blocks: [.text(text)], focusedField: .content(index: 0), selection: 2..<2, typingStyles: .strikethrough)
+
+        #expect(state.formatMenuActiveStyles == .strikethrough)
+    }
+
+    @Test("given no selection when reading active menu styles then returns the typing styles")
+    func formatMenuActiveStylesWithoutSelection() {
+        let state = formatState(focusedField: .content(index: 0), selection: nil, typingStyles: [.bold, .underline])
+
+        #expect(state.formatMenuActiveStyles == [.bold, .underline])
+    }
 }

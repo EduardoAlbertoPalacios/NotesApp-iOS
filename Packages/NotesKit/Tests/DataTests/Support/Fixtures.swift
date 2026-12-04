@@ -29,3 +29,13 @@ extension Note {
         )
     }
 }
+
+extension NoteText {
+    /// "Reunión con el equipo mañana" con negrita, subrayado + tachado y sin formato (spec 006).
+    static let formattedFixture = NoteText(runs: [
+        NoteTextRun("Reunión", styles: .bold),
+        NoteTextRun(" con "),
+        NoteTextRun("el equipo", styles: [.underline, .strikethrough]),
+        NoteTextRun(" mañana"),
+    ])
+}

@@ -16,6 +16,33 @@ struct NoteEditorState: Equatable, Sendable {
     var isDeleteErrorPresented = false
     /// Hoja "Color de la nota": `nil` si está cerrada; si no, la opción marcada aún sin aplicar (spec 005, D-9).
     var colorSheet: NoteColorSheetState?
+    /// Campo con el cursor; `nil` si ninguno (spec 006, RF-1 a RF-3).
+    var focusedField: NoteEditorField?
+    /// Selección del bloque de texto enfocado, en offsets UTF-16; vacía si solo hay cursor.
+    var selection: Range<Int>?
+    /// Formatos que tendrá lo que se escriba a continuación (spec 006, RF-13 a RF-17).
+    var typingStyles: NoteTextStyles = []
+    var isFormatMenuPresented = false
+
+    /// "Aa" solo funciona con el cursor en el contenido (spec 006, RF-1 a RF-3).
+    var isFormatButtonEnabled: Bool { focusedTextBlockIndex != nil }
+
+    /// Índice del bloque de texto con el cursor, si lo hay.
+    var focusedTextBlockIndex: Int? {
+        guard case .content(let index) = focusedField, blocks.indices.contains(index),
+            case .text = blocks[index]
+        else { return nil }
+        return index
+    }
+
+    /// Opciones marcadas en el menú: las que tiene toda la selección o, sin selección, las
+    /// activas para lo que se escriba (spec 006, RF-7, RF-8).
+    var formatMenuActiveStyles: NoteTextStyles {
+        guard let index = focusedTextBlockIndex, let selection, !selection.isEmpty,
+            case .text(let text) = blocks[index]
+        else { return typingStyles }
+        return NoteFormatting.fullyApplied(in: selection, of: text)
+    }
 
     /// Muestra el texto de ayuda "Título" (RF-8).
     var isTitleEmpty: Bool { title.isEmpty }
@@ -24,9 +51,16 @@ struct NoteEditorState: Equatable, Sendable {
     var isContentEmpty: Bool {
         blocks.allSatisfy { block in
             guard case .text(let text) = block else { return false }
-            return text.isEmpty
+            return text.plainText.isEmpty
         }
     }
+}
+
+/// Campo del editor que puede tener el cursor.
+enum NoteEditorField: Hashable, Sendable {
+    case title
+    /// Bloque de texto `index` de `NoteEditorState.blocks`.
+    case content(index: Int)
 }
 
 enum NoteEditorSaveStatus: Equatable, Sendable {

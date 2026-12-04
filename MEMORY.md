@@ -3,18 +3,17 @@
 > Registro breve (máx. ~50 líneas) del estado y las decisiones. Las reglas permanentes van en `CLAUDE.md`.
 > No confundir con la memoria automática de Claude Code (`~/.claude/projects/.../memory/`).
 
-_Última actualización: 2026-11-30_
+_Última actualización: 2026-12-04_
 
 ## Estado actual
 
 - La app muestra la pantalla "Mis notas" (spec 001). Compila y corre en el simulador `iPhone Duo`.
 - `CLAUDE.md` define la arquitectura objetivo (Clean Architecture + MVI, paquete local `NotesKit` con `Presentation`, `Domain`, `Data`, `Common`).
-- **Spec 001 aprobada (2026-11-09):** `docs/specs/001-listado-notas-cuadricula/spec.md`, pantalla "Mis notas" en cuadrícula (Figma `JyeMmyDAEO1Y52QnwKwgGH`, marcos "Inicio · Mis notas").
-- **Specs 001 y 002 implementadas y fusionadas en `main`** (PR #1, 2026-11-13). Pendiente de la 001: decidir el orden de VoiceOver de las tarjetas (hoy sigue la posición vertical).
-- **Spec 002 aprobada (2026-11-11):** `docs/specs/002-crear-editar-nota/`. Decisiones: color de nota nueva aguamarina, notas de ejemplo sin categoría.
+- **Specs 001 ("Mis notas" en cuadrícula, Figma `JyeMmyDAEO1Y52QnwKwgGH`) y 002 (crear/editar) fusionadas en `main`** (PR #1). Decisiones de la 002: color de nota nueva aguamarina, notas de ejemplo sin categoría. Pendiente de la 001: orden de VoiceOver de las tarjetas (hoy, posición vertical).
 - **Spec 003 (eliminar notas) implementada y fusionada en `main`** (PR #2, 2026-11-27): 201 pruebas unitarias + 31 de UI, `architecture-reviewer` sin violaciones y demo manual hecha. También se quitó el `catch` genérico del guardado automático del editor (spec 002). Pendiente: las pruebas de UI de "Deshacer" fallan a veces en ejecución paralela (el aviso de 5 s caduca antes del toque); propuesta: argumento de lanzamiento que alargue el aviso solo en pruebas de UI.
-- **Spec 004 (buscar notas) terminada (2026-11-27)** en `feat/004-search-notes`: 293 pruebas unitarias + 41 de UI, `architecture-reviewer` sin violaciones y demo manual hecha. Basada en la spec de Android; los filtros siguen sin función. RF-30/RF-31 (restaurar la búsqueda con `@SceneStorage`) solo se comprueban a mano.
-- **Spec 005 (color de las notas y predeterminado) terminada (2026-11-30)** en `feat/005-default-note-color`: Ajustes del Figma (solo "Color predeterminado" funciona), paleta de 8 colores (`aqua` se muestra "Cielo"; nuevos `plain` "Sin color" y `sand` "Arena"), hoja de color en Ajustes y en el editor, y fondo del editor con el color de la nota (añadido tras implementar: RF-66 a RF-69). 355 pruebas unitarias + 49 de UI, `architecture-reviewer` sin violaciones y demo manual hecha. Sin esquema nuevo: el color se guarda como `rawValue`. El editor recibe `NoteEditorTarget`, no `NotesDestination`.
+- **Spec 004 (buscar notas) fusionada en `main`** (PR #4): 293 pruebas unitarias + 41 de UI, `architecture-reviewer` sin violaciones y demo manual hecha. Basada en la spec de Android; los filtros siguen sin función. RF-30/RF-31 (restaurar la búsqueda con `@SceneStorage`) solo se comprueban a mano.
+- **Spec 005 (color de las notas y predeterminado) fusionada en `main`** (PR #5): Ajustes del Figma (solo "Color predeterminado" funciona), paleta de 8 colores (`aqua` se muestra "Cielo"; nuevos `plain` "Sin color" y `sand` "Arena"), hoja de color en Ajustes y en el editor, y fondo del editor con el color de la nota (añadido tras implementar: RF-66 a RF-69). 355 pruebas unitarias + 49 de UI, `architecture-reviewer` sin violaciones y demo manual hecha. Sin esquema nuevo: el color se guarda como `rawValue`. El editor recibe `NoteEditorTarget`, no `NotesDestination`.
+- **Spec 006 (formato de texto) implementada** en `feat/006-text-format` (sin PR aún): negrita, subrayado y tachado solo desde «Aa» (popover que no quita el foco); `UITextView` con `allowsEditingTextAttributes = false` (sin menú de formato, ⌘B/⌘I/⌘U inertes, pega sin formato); `NoteText` con tramos normalizados y reglas puras en `NoteFormatting` (offsets UTF-16, rango ampliado a caracteres completos); formato en el JSON de bloques (`styles`), sin esquema nuevo; escribir sobre una selección toma el formato de su primer carácter (RF-38). 507 pruebas unitarias en verde y 25 de UI de editor y formato; `architecture-reviewer` con arreglos aplicados (`eb930d9`). Pendiente: lint de longitud de línea en `NoteBlocksCoderFormattingTests` (6 avisos), ejecución completa de `test-runner` (T-24) y demo manual (T-25): escuchar VoiceOver en un iPhone físico y decidir si separar tramos contiguos (hoy se leen pegados: «mañananegrita, …»).
 - **Pendiente de crear:** `docs/constitution.md`.
 
 ## Decisiones
@@ -32,10 +31,9 @@ _Última actualización: 2026-11-30_
 
 ## Errores a evitar
 
-- Agentes con `isolation: worktree`: el worktree nace en `main`, no en la rama actual. Pedirles `git reset --hard <hash>` al empezar y no usar `git stash` (la pila se comparte entre worktrees). Para trabajar en paralelo, un simulador clonado por agente (`simctl create "iPhone Duo X" …`).
+- Agentes con `isolation: worktree`: el worktree nace en `main`, no en la rama actual. Pedirles `git reset --hard <hash>` al empezar y no usar `git stash` (la pila se comparte entre worktrees). Para trabajar en paralelo, un simulador clonado por agente (`simctl create "iPhone Duo X" …`); que devuelvan sus pruebas como parche en el scratchpad y aplicarlo con `git apply`.
 - `xcodebuild -scheme NotesKit-Package -only-testing:X` compila todos los targets de prueba: si uno no compila, nada corre. Esquema temporal con solo ese target en `.swiftpm/xcode/xcshareddata/xcschemes/` (ignorado por git).
 - "La app se detiene" al ejecutar desde Xcode: revisar primero puntos de interrupción del usuario (`xcuserdata/.../Breakpoints_v2.xcbkptlist`).
-
 - Pruebas de UI con el aviso "Deshacer" (5 s): cada consulta de XCUITest tarda ~1 s; esperar el aviso nada más volver a la lista y agrupar comprobaciones en un `app.snapshot()`.
 - `@SceneStorage` no se prueba con XCUITest: pasar a segundo plano y relanzar a veces restaura y a veces no (iOS no siempre guarda antes de que XCUITest termine la app).
 - Un `TextField` dentro del `ScrollView` no suelta el foco con `.scrollDismissesKeyboard`: usar `@FocusState` + `.onScrollPhaseChange`. Su etiqueta tampoco llega a VoiceOver/XCUITest sin `.accessibilityLabel` explícito.
@@ -50,3 +48,4 @@ _Última actualización: 2026-11-30_
 - Al editar `Localizable.xcstrings` con un script, insertar solo las claves nuevas: reescribir el JSON entero cambia el formato de las existentes.
 - `-only-testing` de una sola prueba de Swift Testing lleva paréntesis: `'DomainTests/<Suite>/<funcion>()'`. Sin ellos `xcodebuild` ejecuta 0 pruebas y aun así dice `** TEST SUCCEEDED **`.
 - `Date.FormatStyle` en `es` con 12 h separa "p. m." con U+202F (espacio fino de no separación), no con espacios normales: en pruebas compara con `\u{202F}`. Se acepta tal cual, sin normalizar.
+- `String(localized:defaultValue:)` no admite interpolación en la clave (pide `StaticString`): usar `String(localized: "\(a): \(b)", bundle: .module)`, que genera la clave `%@: %@`.

@@ -36,7 +36,7 @@ public enum NoteSearch {
     private static func searchableText(of note: Note) -> String {
         let blocks = note.blocks.map { block in
             switch block {
-            case .text(let text): text
+            case .text(let text): text.plainText
             case .task(let task): task.text
             }
         }
