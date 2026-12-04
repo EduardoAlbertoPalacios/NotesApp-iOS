@@ -237,8 +237,9 @@ struct SaveNoteUseCaseTests {
         #expect(note.title == "Compras")
     }
 
+    // Spec 007, plan D-12: solo se quitan los bloques de texto en blanco del final.
     @Test(
-        "given blank text blocks among tasks when saving then drops blank text and keeps tasks as is and in order"
+        "given blank text blocks among tasks when saving then drops only trailing blank text and keeps the rest in order"
     )
     func blankTextDroppedTasksKept() async throws {
         let repository = FakeNoteRepository()
@@ -257,7 +258,7 @@ struct SaveNoteUseCaseTests {
         _ = try await makeSut(repository: repository)(draft, lastSaved: nil)
 
         let note = try #require(repository.savedBatches.first?.first)
-        #expect(note.blocks == [.task(pending), .text("Notas"), .task(blankTask)])
+        #expect(note.blocks == [.text(" "), .task(pending), .text("Notas"), .text("\n"), .task(blankTask)])
     }
 
     // MARK: - Formato de texto (spec 006)
@@ -332,6 +333,100 @@ struct SaveNoteUseCaseTests {
 
         let note = try #require(repository.savedBatches.first?.first)
         #expect(note.blocks == [.text(text), .task(task)])
+    }
+
+    // MARK: - Lista de tareas (spec 007, plan D-12)
+
+    @Test(
+        "given new draft whose content only has empty tasks when saving then counts as empty and is not created (RF-42)"
+    )
+    func onlyEmptyTasksIsEmpty() async throws {
+        let repository = FakeNoteRepository()
+        let draft = NoteDraft(
+            isNew: true, title: " ",
+            blocks: [.task(NoteTask(text: "")), .task(NoteTask(text: " ", isDone: true)), .text("")],
+            color: .aqua)
+
+        let result = try await makeSut(repository: repository)(draft, lastSaved: nil)
+
+        #expect(result == .skipped)
+        #expect(repository.savedBatches.isEmpty)
+        #expect(repository.nextSequenceCallCount == 0)
+    }
+
+    @Test(
+        "given existing note whose title and task texts were all erased when saving then keeps its last saved version (RF-42)"
+    )
+    func existingNoteWithOnlyEmptyTasksSkips() async throws {
+        let saved = Note.fixture(title: "Compras", blocks: [.task(NoteTask(text: "Leche", isDone: true))])
+        let repository = FakeNoteRepository(notes: [saved])
+        var draft = NoteDraft(editing: saved)
+        draft.title = ""
+        draft.blocks = [.task(NoteTask(text: "", isDone: true))]
+
+        let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
+
+        #expect(result == .skipped)
+        #expect(repository.savedBatches.isEmpty)
+        #expect(repository.deletedIDs.isEmpty)
+    }
+
+    @Test("given draft with title and only empty tasks when saving then saves the title without the tasks (RF-43)")
+    func titleWithOnlyEmptyTasksSavesTitle() async throws {
+        let repository = FakeNoteRepository()
+        let draft = NoteDraft(
+            isNew: true, title: "Compras",
+            blocks: [.task(NoteTask(text: "")), .task(NoteTask(text: "  ", isDone: true)), .text("")],
+            color: .aqua)
+
+        _ = try await makeSut(repository: repository)(draft, lastSaved: nil)
+
+        let note = try #require(repository.savedBatches.first?.first)
+        #expect(note.title == "Compras")
+        #expect(note.blocks == [])
+    }
+
+    @Test("given an empty task between text lines when saving then keeps it")
+    func emptyTaskBetweenTextKept() async throws {
+        let repository = FakeNoteRepository()
+        let blocks: [NoteBlock] = [.text("Antes"), .task(NoteTask(text: "")), .text("Después")]
+        let draft = NoteDraft(isNew: true, title: "Lista", blocks: blocks, color: .aqua)
+
+        _ = try await makeSut(repository: repository)(draft, lastSaved: nil)
+
+        let note = try #require(repository.savedBatches.first?.first)
+        #expect(note.blocks == blocks)
+    }
+
+    @Test(
+        "given a blank line between tasks and trailing blank text when saving then keeps the blank line and drops the trailing text (RF-38)"
+    )
+    func blankLineBetweenTasksKept() async throws {
+        let repository = FakeNoteRepository()
+        let draft = NoteDraft(
+            isNew: true, title: "Compras",
+            blocks: [
+                .task(NoteTask(text: "Leche")), .text(""), .task(NoteTask(text: "Pan", isDone: true)),
+                .text(" "), .text(""),
+            ],
+            color: .aqua)
+
+        _ = try await makeSut(repository: repository)(draft, lastSaved: nil)
+
+        let note = try #require(repository.savedBatches.first?.first)
+        #expect(note.blocks == [.task(NoteTask(text: "Leche")), .text(""), .task(NoteTask(text: "Pan", isDone: true))])
+    }
+
+    @Test("given content ending with an empty task when saving then keeps that task")
+    func trailingEmptyTaskKept() async throws {
+        let repository = FakeNoteRepository()
+        let blocks: [NoteBlock] = [.text("Lista"), .task(NoteTask(text: ""))]
+        let draft = NoteDraft(isNew: true, title: "", blocks: blocks, color: .aqua)
+
+        _ = try await makeSut(repository: repository)(draft, lastSaved: nil)
+
+        let note = try #require(repository.savedBatches.first?.first)
+        #expect(note.blocks == blocks)
     }
 
     // MARK: - Errores

@@ -39,7 +39,7 @@ enum NoteBlocksCoder {
             case .text(let text):
                 BlockDTO(kind: .text, text: text.plainText, isDone: nil, styles: encodeStyles(of: text))
             case .task(let task):
-                BlockDTO(kind: .task, text: task.text, isDone: task.isDone, styles: nil)
+                BlockDTO(kind: .task, text: task.text.plainText, isDone: task.isDone, styles: nil)
             }
         }
         do {
@@ -64,7 +64,7 @@ enum NoteBlocksCoder {
             case .text:
                 blocks.append(.text(try decodeText(dto.text, styles: dto.styles)))
             case .task:
-                blocks.append(.task(NoteTask(text: dto.text, isDone: dto.isDone ?? false)))
+                blocks.append(.task(NoteTask(text: NoteText(dto.text), isDone: dto.isDone ?? false)))
             }
         }
         return blocks

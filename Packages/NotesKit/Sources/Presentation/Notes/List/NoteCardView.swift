@@ -48,7 +48,7 @@ struct NoteCardView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: task.isDone ? "checkmark.square.fill" : "square")
                     .font(.subheadline)
-                Text(task.text)
+                Text(task.text.plainText)
                     .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -79,7 +79,7 @@ enum NoteCardAccessibility {
                 let status = task.isDone
                     ? String(localized: "completada", bundle: .module)
                     : String(localized: "pendiente", bundle: .module)
-                parts.append(String(localized: "\(task.text), \(status)", bundle: .module))
+                parts.append(String(localized: "\(task.text.plainText), \(status)", bundle: .module))
             }
         }
         parts.append(dateText)

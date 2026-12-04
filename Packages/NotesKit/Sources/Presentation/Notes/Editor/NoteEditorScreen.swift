@@ -315,14 +315,14 @@ struct NoteEditorScreen: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: task.isDone ? "checkmark.square.fill" : "square")
                 .foregroundStyle(task.isDone ? colors.accent : Palette.textSecondary)
-            Text(task.text)
+            Text(task.text.plainText)
                 .strikethrough(task.isDone)
                 .foregroundStyle(task.isDone ? Palette.textSecondary : Palette.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .font(.body)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(task.text))
+        .accessibilityLabel(Text(task.text.plainText))
         .accessibilityValue(
             task.isDone ? Text("completada", bundle: .module) : Text("pendiente", bundle: .module)
         )

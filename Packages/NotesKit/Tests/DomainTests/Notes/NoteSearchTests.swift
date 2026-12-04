@@ -184,6 +184,14 @@ struct NoteSearchTests {
         #expect(NoteSearch.matches(note, query: "mudanza cajas cinta"))
     }
 
+    @Test("given task whose text has mixed formatting when searching a word across runs then matches (RF-47)")
+    func formattedTaskTextMatches() {
+        let text = NoteText.styled(("Lla", .bold), ("mar", [.underline, .strikethrough]), (" al dentista", []))
+        let note = Note.fixture(title: "Pendientes", blocks: [.task(NoteTask(text: text))])
+
+        #expect(NoteSearch.matches(note, query: "LLAMAR dentista"))
+    }
+
     // MARK: - Categoría, color y fecha no cuentan (RF-7)
 
     @Test("given work category without the word in text when searching Trabajo then does not match")
