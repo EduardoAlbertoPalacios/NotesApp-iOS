@@ -38,6 +38,27 @@ struct NoteCardAccessibilityTests {
         #expect(label.hasPrefix("Sin título. "))
         #expect(label == "Sin título. Algo. Ayer")
     }
+
+    @Test(
+        "given note with formatted tasks when building label then reads their plain text and status without format words (RF-46)"
+    )
+    func formattedTasksReadAsPlainText() {
+        let note = Note.fixture(
+            title: "La compra",
+            blocks: [
+                .task(NoteTask(text: .styled(("Leche", [.bold, .underline]), (" de avena", [])))),
+                .task(NoteTask(text: .styled(("Pan", .strikethrough), (" integral", .bold)), isDone: true)),
+            ],
+            isPinned: false
+        )
+
+        let label = NoteCardAccessibility.label(for: note, dateText: "Ayer")
+
+        #expect(label == "La compra. Leche de avena, pendiente. Pan integral, completada. Ayer")
+        #expect(!label.localizedCaseInsensitiveContains("negrita"))
+        #expect(!label.localizedCaseInsensitiveContains("subrayado"))
+        #expect(!label.localizedCaseInsensitiveContains("tachado"))
+    }
 }
 
 struct NoteDisplayTitleTests {
