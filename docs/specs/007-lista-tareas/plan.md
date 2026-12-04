@@ -114,9 +114,11 @@ Cada paso termina con el agente `test-writer` (pruebas), el agente `test-runner`
   - nota vacía (RF-42, RF-43);
   - las pruebas de la 006 adaptadas al nuevo estado.
 - Prueba de contraste de las casillas sobre los ocho colores (Riesgos).
+- **Hecho (2026-12-04):** la prueba de contraste encontró tres casos por debajo de 3:1 (borde pendiente en Rosa 2,76 y Lavanda 2,95; relleno completado en "Sin color" claro 1,40). Decidido con el usuario: con color, ambas casillas usan el texto de la tarjeta; en "Sin color", el relleno completado usa el texto principal en claro y el aguamarina en oscuro. También se corrigió `NoteFormatting.fullyApplied`, que no ignoraba los `\n` sin formato entre líneas (una selección de varias líneas toda en negrita no marcaba "Negrita").
 
 ### Paso 6 — NotesApp (`feat(app)`)
 - Con `-UITesting`, `AppContainer` siembra además una nota con tareas pendientes, completadas y con formato.
+- **Omitido (2026-12-04):** "La compra" ya tiene tareas pendientes y completadas, y las pruebas de UI crean las tareas con formato desde el editor. Una nota más cambiaría el contador "6 notas" que comprueban otras pruebas.
 
 ### Paso 7 — Pruebas de UI (`test(app)`)
 - Flujos:
