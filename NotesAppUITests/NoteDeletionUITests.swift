@@ -31,7 +31,7 @@ final class NoteDeletionUITests: XCTestCase {
         static let deleteMenuItem = "noteEditor.menu.delete"
         static let titleField = "noteEditor.titleField"
 
-        static func textBlock(_ index: Int) -> String { "noteEditor.textBlock.\(index)" }
+        static let content = "noteEditor.content"
     }
 
     private enum LaunchArgument {
@@ -76,7 +76,7 @@ final class NoteDeletionUITests: XCTestCase {
         XCTAssertTrue(element(ID.titleField, in: app).exists)
         XCTAssertEqual(element(ID.titleField, in: app).value as? String, "Ideas sueltas")
         XCTAssertEqual(
-            element(ID.textBlock(0), in: app).value as? String,
+            element(ID.content, in: app).value as? String,
             "Un café, una libreta y tiempo para crear."
         )
         XCTAssertFalse(element(ID.listCounter, in: app).exists)
@@ -166,7 +166,7 @@ final class NoteDeletionUITests: XCTestCase {
         openNewNote(in: app)
         let text = "Llamar al dentista"
 
-        type(text, into: element(ID.textBlock(0), in: app))
+        type(text, into: element(ID.content, in: app))
         deleteOpenNote(in: app, expectingBanner: true)
 
         let screen = try app.snapshot()
