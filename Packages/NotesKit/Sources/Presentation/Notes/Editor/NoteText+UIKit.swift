@@ -22,6 +22,66 @@ enum FormattedTextAttributes {
         return attributes
     }
 
+    /// Colores del campo, en UIKit.
+    struct Palette: Equatable {
+        var text: UIColor
+        var secondary: UIColor
+        var accent: UIColor
+    }
+
+    /// Sangría de las líneas de tarea: el texto empieza a 32 pt, como en el Figma `4:1656`
+    /// (spec 007, plan D-8, D-9).
+    static let taskIndent: CGFloat = 32
+
+    /// Distancia entre dos tareas seguidas en el Figma `4:1656` (casilla de 20 pt y 16 pt de hueco).
+    static let taskRowPitch: CGFloat = 36
+
+    /// Atributos de una línea: los del formato y, en las tareas, la sangría y la separación del
+    /// Figma. Una tarea completada se ve tachada y con el
+    /// color secundario (spec 007, RF-29, RF-30); son atributos solo visuales.
+    static func attributes(
+        for styles: NoteTextStyles,
+        kind: NoteLineKind,
+        palette: Palette
+    ) -> [NSAttributedString.Key: Any] {
+        var styles = styles
+        var color = palette.text
+        if case .task(isDone: true) = kind {
+            styles.insert(.strikethrough)
+            color = palette.secondary
+        }
+        var attributes = attributes(for: styles, color: color)
+        attributes[.paragraphStyle] = paragraphStyle(for: kind)
+        return attributes
+    }
+
+    private static func paragraphStyle(for kind: NoteLineKind) -> NSParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        guard kind.isTask else { return style }
+        style.firstLineHeadIndent = taskIndent
+        style.headIndent = taskIndent
+        // Con el tamaño de texto por defecto, una tarea cada 36 pt; con tamaños mayores, sin hueco
+        // extra. La zona táctil de la casilla mide 44 × 44 pt igualmente (RNF de tamaño táctil).
+        style.paragraphSpacingBefore = max(0, taskRowPitch - baseFont.lineHeight)
+        return style
+    }
+
+    /// Todo el contenido, línea a línea, con el `\n` de cada línea con los atributos de su línea.
+    static func attributedString(for content: NoteContent, palette: Palette) -> NSAttributedString {
+        let result = NSMutableAttributedString()
+        let lines = content.lines
+        for (index, (line, kind)) in zip(lines, content.lineKinds).enumerated() {
+            for run in line.runs {
+                result.append(NSAttributedString(string: run.text, attributes: attributes(for: run.styles, kind: kind, palette: palette)))
+            }
+            // Una línea final vacía no tiene caracteres: su sangría la dan los `typingAttributes`.
+            if index < lines.count - 1 {
+                result.append(NSAttributedString(string: "\n", attributes: attributes(for: [], kind: kind, palette: palette)))
+            }
+        }
+        return result
+    }
+
     static func styles(in attributes: [NSAttributedString.Key: Any]) -> NoteTextStyles {
         var styles: NoteTextStyles = []
         if let font = attributes[.font] as? UIFont, font.fontDescriptor.symbolicTraits.contains(.traitBold) {

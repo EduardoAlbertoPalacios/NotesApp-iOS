@@ -24,12 +24,12 @@ enum NoteEditorAccessibilityID {
     /// `noteEditor.category.work` / `noteEditor.category.personal`.
     static func category(_ category: NoteCategory) -> String { "noteEditor.category.\(category.rawValue)" }
 
-    /// Campo del bloque de texto `index`. En una nota nueva, el contenido es el bloque 0.
-    static func textBlock(_ index: Int) -> String { "noteEditor.textBlock.\(index)" }
+    /// Campo del contenido, con sus líneas de texto y de tarea (spec 007).
+    static let content = "noteEditor.content"
 
     /// Opción del menú de formato: `noteEditor.formatOption.bold`, `.underline`, `.strikethrough`.
     static func formatOption(_ option: NoteFormatOption) -> String { "noteEditor.formatOption.\(option.rawValue)" }
 
-    /// Fila de la tarea del bloque `index`.
-    static func task(_ index: Int) -> String { "noteEditor.task.\(index)" }
+    /// Casilla de la tarea de la línea `line` del contenido (spec 007).
+    static func taskCheckbox(_ line: Int) -> String { "noteEditor.taskCheckbox.\(line)" }
 }
