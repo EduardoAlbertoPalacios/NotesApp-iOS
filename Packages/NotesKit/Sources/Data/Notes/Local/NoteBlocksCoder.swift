@@ -71,15 +71,14 @@ enum NoteBlocksCoder {
     }
 
     private static func encodeStyles(of text: NoteText) -> [StyledRangeDTO]? {
-        let ranges = text.styledRanges
-        guard !ranges.isEmpty else { return nil }
-        return ranges.map { styled in
-            StyledRangeDTO(
-                start: styled.range.lowerBound,
-                length: styled.range.count,
-                styles: styleNames.filter { styled.styles.contains($0.style) }.map(\.name)
-            )
+        // Un tramo sin ningún formato conocido (bits que no son negrita, subrayado ni tachado)
+        // no se guarda: `decodeText` lo rechazaría y la nota ya no se podría leer.
+        let dtos = text.styledRanges.compactMap { styled -> StyledRangeDTO? in
+            let names = styleNames.filter { styled.styles.contains($0.style) }.map(\.name)
+            guard !names.isEmpty else { return nil }
+            return StyledRangeDTO(start: styled.range.lowerBound, length: styled.range.count, styles: names)
         }
+        return dtos.isEmpty ? nil : dtos
     }
 
     /// Un tramo fuera del texto, solapado, vacío o con un formato desconocido ⇒ datos corruptos.

@@ -88,7 +88,7 @@ public struct NoteTextStyledRange: Hashable, Sendable {
 
 extension NoteText {
     /// Longitud en unidades UTF-16, la unidad de las selecciones de texto en iOS.
-    public var utf16Count: Int {
+    var utf16Count: Int {
         runs.reduce(0) { $0 + $1.text.utf16.count }
     }
 

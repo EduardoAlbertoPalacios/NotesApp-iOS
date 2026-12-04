@@ -59,7 +59,7 @@ public enum NoteFormatting {
 
     /// Formatos activos al poner el cursor en `position`: los del carácter inmediatamente
     /// anterior (RF-16), o ninguno al inicio del texto (RF-17).
-    public static func typingStyles(at position: Int, of text: NoteText) -> NoteTextStyles {
+    static func typingStyles(at position: Int, of text: NoteText) -> NoteTextStyles {
         let position = min(max(position, 0), text.utf16Count)
         guard position > 0 else { return [] }
         var offset = 0

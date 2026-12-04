@@ -68,16 +68,16 @@ Desglose del [plan 006](plan.md) (aprobado el 2026-12-01). Cada tarea es una uni
 
 ## Paso 5 — Presentation: editor y menú (`feat(presentation)`)
 
-- [ ] **T-14 · `FormattedTextView`** — *yo* · depende de T-01, T-11 · RF-15, RF-18 a RF-24, RF-34 · D-6, D-7, D-12
+- [x] **T-14 · `FormattedTextView`** — *yo* · depende de T-01, T-11 · RF-15, RF-18 a RF-24, RF-34 · D-6, D-7, D-12
   `UIViewRepresentable` sobre `UITextView` (`allowsEditingTextAttributes = false`, sin scroll propio, altura según contenido). Envía texto, selección y foco; aplica `typingStyles` como `typingAttributes`; solo reescribe si el estado difiere. Sustituye al `TextField` de los bloques de texto; el título sigue siendo `TextField`.
-- [ ] **T-15 · Estado e intents** — *yo* · depende de T-04, T-14 · RF-1 a RF-17, RF-25 a RF-28 · D-8, D-9
-  `focusedField`, `selection`, `typingStyles`, `isFormatMenuPresented`, `isFormatButtonEnabled`, `formatMenuActiveStyles`. Intents `.formatButtonTapped`, `.formatOptionTapped`, `.formatMenuDismissed`, `.selectionChanged`, `.focusChanged`; `.textBlockChanged` recibe `NoteText`.
-- [ ] **T-16 · Botón "Aa" y popover** — *yo* · depende de T-15 · RF-1 a RF-8, RF-36, RF-37 · D-10, D-13, D-14
+- [x] **T-15 · Estado e intents** — *yo* · depende de T-04, T-14 · RF-1 a RF-17, RF-25 a RF-28 · D-8, D-9
+  `focusedField`, `selection`, `typingStyles`, `isFormatMenuPresented`, `isFormatButtonEnabled`, `formatMenuActiveStyles`. Intents `.formatButtonTapped`, `.formatOptionTapped`, `.formatMenuDismissed`, `.selectionChanged`, `.fieldFocused`, `.fieldUnfocused`; `.textBlockChanged` recibe `NoteText`.
+- [x] **T-16 · Botón "Aa" y popover** — *yo* · depende de T-15 · RF-1 a RF-8, RF-36, RF-37 · D-10, D-13, D-14
   Botón habilitado según el estado. Popover con "Negrita", "Subrayado" y "Tachado", iconos, ✓ y `.isSelected`. Identificadores `formatMenu` y `formatOption(style)`. Textos nuevos en `Localizable.xcstrings`, solo las claves nuevas. Previews: contenido con formato, menú abierto con y sin selección, "Aa" deshabilitado.
-- [ ] **T-17 · Pruebas del editor** — *test-writer* · depende de T-15, T-16
+- [x] **T-17 · Pruebas del editor** — *test-writer* · depende de T-15, T-16
   Las del Paso 5 del plan (RF-1 a RF-17, RF-19, RF-25 a RF-28), con `ManualClock` para el guardado automático.
   **Hecho cuando:** `PresentationTests` en verde.
-- [ ] **T-18 · Commit** — *yo* · `feat(presentation): format note content from the editor`
+- [x] **T-18 · Commit** — *yo* · `feat(presentation): format note content from the editor`
 
 ## Paso 6 — NotesApp (`feat(app)`)
 
@@ -88,10 +88,10 @@ Desglose del [plan 006](plan.md) (aprobado el 2026-12-01). Cada tarea es una uni
 
 ## Paso 7 — Pruebas de UI (`test(app)`)
 
-- [ ] **T-21 · Flujos de formato** — *test-writer* · depende de T-16, T-19
+- [x] **T-21 · Flujos de formato** — *test-writer* · depende de T-16, T-19
   Los flujos del Paso 7 del plan, con `-parallel-testing-enabled NO` si se cuelgan (`MEMORY.md`).
   **Hecho cuando:** `NotesAppUITests` en verde.
-- [ ] **T-22 · Commit** — *yo* · `test(app): cover text formatting flows`
+- [x] **T-22 · Commit** — *yo* · `test(app): cover text formatting flows`
 
 ## Paso 8 — Cierre
 

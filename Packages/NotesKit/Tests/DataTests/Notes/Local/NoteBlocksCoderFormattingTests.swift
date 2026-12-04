@@ -110,6 +110,70 @@ struct NoteBlocksCoderFormattingTests {
         #expect(objects.allSatisfy { $0["styles"] == nil })
     }
 
+    // MARK: - Bits de formato desconocidos
+
+    @Test("given text with a run of only unknown style bits when encoded and decoded then keeps the plain text without format")
+    func unknownOnlyRunRoundTripsAsPlainText() throws {
+        let blocks: [NoteBlock] = [
+            .text(NoteText(runs: [NoteTextRun("Hola "), NoteTextRun("mundo", styles: NoteTextStyles(rawValue: 1 << 5))]))
+        ]
+
+        let decoded = try roundTrip(blocks)
+
+        #expect(decoded == [.text(NoteText("Hola mundo"))])
+        guard case .text(let text) = decoded.first else {
+            Issue.record("Se esperaba un bloque de texto")
+            return
+        }
+        #expect(text.isPlain)
+    }
+
+    @Test("given text with a run of only unknown style bits when encoded then the block does not write the styles key")
+    func unknownOnlyRunDoesNotWriteStyles() throws {
+        let blocks: [NoteBlock] = [
+            .text(NoteText(runs: [NoteTextRun("Hola "), NoteTextRun("mundo", styles: NoteTextStyles(rawValue: 1 << 5))]))
+        ]
+
+        let objects = try jsonObjects(blocks)
+
+        let block = try #require(objects.first)
+        #expect(block["text"] as? String == "Hola mundo")
+        #expect(block["styles"] == nil)
+    }
+
+    @Test("given a bold run and a run of only unknown style bits when encoded and decoded then keeps bold and leaves the second run plain")
+    func boldAndUnknownOnlyRunsRoundTrip() throws {
+        let blocks: [NoteBlock] = [
+            .text(
+                NoteText(runs: [
+                    NoteTextRun("Uno", styles: .bold),
+                    NoteTextRun(" y "),
+                    NoteTextRun("dos", styles: NoteTextStyles(rawValue: 1 << 5)),
+                ])
+            )
+        ]
+
+        let decoded = try roundTrip(blocks)
+
+        #expect(decoded == [.text(NoteText(runs: [NoteTextRun("Uno", styles: .bold), NoteTextRun(" y dos")]))])
+    }
+
+    @Test("given a run with bold plus an unknown style bit when encoded and decoded then reads it as bold only")
+    func boldPlusUnknownBitReadsAsBold() throws {
+        let blocks: [NoteBlock] = [
+            .text(
+                NoteText(runs: [
+                    NoteTextRun("Comprar "),
+                    NoteTextRun("leche", styles: [.bold, NoteTextStyles(rawValue: 1 << 5)]),
+                ])
+            )
+        ]
+
+        let decoded = try roundTrip(blocks)
+
+        #expect(decoded == [.text(NoteText(runs: [NoteTextRun("Comprar "), NoteTextRun("leche", styles: .bold)]))])
+    }
+
     // MARK: - JSON antiguo (RF-29)
 
     @Test("given JSON saved before formatting without styles key when decoding then reads plain text and tasks as before")
