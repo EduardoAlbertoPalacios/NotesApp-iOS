@@ -24,8 +24,10 @@ struct FormattedTextView: UIViewRepresentable {
 
     struct Colors {
         var text: Color
-        /// Texto de las tareas completadas y borde de la casilla pendiente.
+        /// Texto de las tareas completadas.
         var secondary: Color
+        /// Borde de la casilla pendiente.
+        var checkbox: Color
         /// Relleno de la casilla completada.
         var accent: Color
     }
@@ -134,6 +136,7 @@ struct FormattedTextView: UIViewRepresentable {
             FormattedTextAttributes.Palette(
                 text: UIColor(view.colors.text),
                 secondary: UIColor(view.colors.secondary),
+                checkbox: UIColor(view.colors.checkbox),
                 accent: UIColor(view.colors.accent)
             )
         }
@@ -246,7 +249,7 @@ final class NoteContentView: UIView {
         let configuration = UIImage.SymbolConfiguration(textStyle: .body)
         let image = UIImage(systemName: task.isDone ? "checkmark.square.fill" : "square", withConfiguration: configuration)
         button.setImage(image, for: .normal)
-        button.tintColor = task.isDone ? palette.accent : palette.secondary
+        button.tintColor = task.isDone ? palette.accent : palette.checkbox
         button.accessibilityIdentifier = NoteEditorAccessibilityID.taskCheckbox(task.line)
         // Etiqueta: el texto de la tarea; valor: su estado (spec 007, RF-48, RF-49).
         button.accessibilityLabel = task.label

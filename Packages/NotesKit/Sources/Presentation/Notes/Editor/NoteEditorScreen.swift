@@ -281,7 +281,8 @@ struct NoteEditorScreen: View {
             colors: FormattedTextView.Colors(
                 text: Palette.textPrimary,
                 secondary: Palette.textSecondary,
-                accent: colors.accent
+                checkbox: colors.checkboxPending,
+                accent: colors.checkboxDone
             ),
             onTextChange: { onIntent(.contentChanged(plainText: $0, selection: $1)) },
             onSelectionChange: { onIntent(.selectionChanged($0)) },

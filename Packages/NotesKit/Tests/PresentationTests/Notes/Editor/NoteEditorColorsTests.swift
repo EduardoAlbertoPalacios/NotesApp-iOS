@@ -27,4 +27,22 @@ struct NoteEditorColorsTests {
         #expect(colors.onAccent == color.fill)
         #expect(colors.usesLightScheme == true)
     }
+
+    // MARK: - Casillas de tareas (spec 007)
+
+    @Test("given plain color when building editor colors then the pending checkbox uses the secondary text color")
+    func plainPendingCheckbox() {
+        #expect(NoteEditorColors(for: .plain).checkboxPending == Palette.textSecondary)
+    }
+
+    @Test(
+        "given a note color when building editor colors then both checkboxes use the card text color",
+        arguments: [NoteColor.aqua, .pink, .yellow, .lavender, .mint, .peach, .sand]
+    )
+    func coloredCheckboxes(color: NoteColor) {
+        let colors = NoteEditorColors(for: color)
+
+        #expect(colors.checkboxPending == Palette.onCard)
+        #expect(colors.checkboxDone == Palette.onCard)
+    }
 }

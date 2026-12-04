@@ -1,5 +1,6 @@
 import Domain
 import SwiftUI
+import UIKit
 
 /// Colores del editor según el color de la nota (spec 005, RF-27, RF-66, RF-67).
 ///
@@ -17,6 +18,10 @@ struct NoteEditorColors: Equatable {
     /// Texto sobre `accent`.
     let onAccent: Color
     let border: Color
+    /// Borde de la casilla de una tarea pendiente (spec 007, RNF de aspecto: contraste ≥ 3:1).
+    let checkboxPending: Color
+    /// Relleno de la casilla de una tarea completada (spec 007, RNF de aspecto: contraste ≥ 3:1).
+    let checkboxDone: Color
     /// `true` si el contenido debe dibujarse con el esquema claro aunque el dispositivo esté en oscuro.
     let usesLightScheme: Bool
 
@@ -27,6 +32,15 @@ struct NoteEditorColors: Equatable {
             accent = Palette.accent
             onAccent = Palette.onCard
             border = Palette.textSecondary.opacity(0.2)
+            checkboxPending = Palette.textSecondary
+            // El aguamarina sobre el fondo claro no llega a 3:1 (1,40): en claro se usa el texto
+            // principal; en oscuro, el aguamarina de siempre (decidido el 2026-12-04).
+            checkboxDone = Color(
+                uiColor: UIColor { traits in
+                    let name = traits.userInterfaceStyle == .dark ? "NoteAqua" : "TextPrimary"
+                    return UIColor(named: name, in: .module, compatibleWith: traits) ?? .label
+                }
+            )
             usesLightScheme = false
         } else {
             background = color.fill
@@ -34,6 +48,10 @@ struct NoteEditorColors: Equatable {
             accent = Palette.onCard
             onAccent = color.fill
             border = Palette.onCard.opacity(0.15)
+            // El gris secundario no llega a 3:1 sobre Rosa (2,76) ni Lavanda (2,95): el texto de
+            // la tarjeta sí, sobre los siete colores (decidido el 2026-12-04).
+            checkboxPending = Palette.onCard
+            checkboxDone = Palette.onCard
             usesLightScheme = true
         }
     }

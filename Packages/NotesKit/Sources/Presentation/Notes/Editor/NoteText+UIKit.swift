@@ -25,7 +25,11 @@ enum FormattedTextAttributes {
     /// Colores del campo, en UIKit.
     struct Palette: Equatable {
         var text: UIColor
+        /// Texto de las tareas completadas.
         var secondary: UIColor
+        /// Borde de la casilla pendiente.
+        var checkbox: UIColor
+        /// Relleno de la casilla completada.
         var accent: UIColor
     }
 

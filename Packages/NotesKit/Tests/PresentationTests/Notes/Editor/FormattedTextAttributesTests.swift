@@ -9,7 +9,8 @@ import UIKit
 /// RF-29 a RF-31, RF-35; plan D-8, D-9).
 @MainActor
 struct FormattedTextAttributesTests {
-    private let palette = FormattedTextAttributes.Palette(text: .black, secondary: .gray, accent: .blue)
+    private let palette = FormattedTextAttributes.Palette(
+        text: .black, secondary: .gray, checkbox: .darkGray, accent: .blue)
 
     /// "Leche" (completada, "Le" en negrita) · "Pan" (pendiente, tachado por el usuario) · "Fin" (texto).
     private let content = NoteContent.lines(
@@ -116,24 +117,6 @@ struct FormattedTextAttributesTests {
 struct TaskCheckboxContrastTests {
     private static let minimumRatio = 3.0
 
-    /// Combinaciones que hoy no llegan a 3:1 (medido el 2026-12-04). Pendiente de decidir con el
-    /// usuario si se cambian los colores (plan 007, Riesgos): no se cambian sin consultarlo.
-    /// - Borde pendiente (`Palette.textSecondary`): rosa 2,76:1 y lavanda 2,95:1, en claro y oscuro.
-    /// - Relleno completada sin color en claro (`Palette.accent`, aguamarina, sobre el fondo): 1,40:1.
-    private static let knownLowBorders: Set<NoteColor> = [.pink, .lavender]
-
-    private func expectContrast(
-        _ ratio: Double, isKnownIssue: Bool, _ label: String, sourceLocation: SourceLocation = #_sourceLocation
-    ) {
-        guard isKnownIssue else {
-            #expect(ratio >= Self.minimumRatio, "\(label): \(ratio)", sourceLocation: sourceLocation)
-            return
-        }
-        withKnownIssue("Contraste por debajo de 3:1 pendiente de decisión (plan 007, Riesgos)") {
-            #expect(ratio >= Self.minimumRatio, "\(label): \(ratio)", sourceLocation: sourceLocation)
-        }
-    }
-
     /// Las notas con color se dibujan con el esquema claro aunque el dispositivo esté en oscuro.
     private func resolved(_ color: Color, for note: NoteColor, dark: Bool) -> UIColor {
         let usesLight = NoteEditorColors(for: note).usesLightScheme
@@ -179,11 +162,11 @@ struct TaskCheckboxContrastTests {
         arguments: NoteColor.allCases, [false, true])
     func pendingBorderContrast(note: NoteColor, dark: Bool) {
         let background = resolved(NoteEditorColors(for: note).background, for: note, dark: dark)
-        let border = resolved(Palette.textSecondary, for: note, dark: dark)
+        let border = resolved(NoteEditorColors(for: note).checkboxPending, for: note, dark: dark)
 
         let ratio = contrast(border, on: background)
 
-        expectContrast(ratio, isKnownIssue: Self.knownLowBorders.contains(note), "\(note) \(dark ? "dark" : "light")")
+        #expect(ratio >= Self.minimumRatio, "\(note) \(dark ? "dark" : "light"): \(ratio)")
     }
 
     @Test(
@@ -192,10 +175,10 @@ struct TaskCheckboxContrastTests {
     func completedFillContrast(note: NoteColor, dark: Bool) {
         let colors = NoteEditorColors(for: note)
         let background = resolved(colors.background, for: note, dark: dark)
-        let fill = resolved(colors.accent, for: note, dark: dark)
+        let fill = resolved(colors.checkboxDone, for: note, dark: dark)
 
         let ratio = contrast(fill, on: background)
 
-        expectContrast(ratio, isKnownIssue: note == .plain && !dark, "\(note) \(dark ? "dark" : "light")")
+        #expect(ratio >= Self.minimumRatio, "\(note) \(dark ? "dark" : "light"): \(ratio)")
     }
 }
