@@ -108,6 +108,28 @@ struct NoteRepositoryImplTests {
         #expect(try first.get() == [note])
     }
 
+    @Test(
+        "given note with formatted tasks, states and an empty line between tasks when saved and read by another repository then is unchanged (RF-38)"
+    )
+    func formattedTasksPersist() async throws {
+        let container = try makeContainer()
+        let note = Note.fixture(
+            title: "La compra",
+            blocks: [
+                .task(NoteTask(text: .formattedFixture, isDone: true)),
+                .text(""),
+                .task(NoteTask(text: NoteText(runs: [NoteTextRun("Pan", styles: .bold), NoteTextRun(" integral")]))),
+                .task(NoteTask(text: "Café")),
+            ]
+        )
+        try await DataAssembly.makeNoteRepository(container: container).save([note])
+
+        var results = DataAssembly.makeNoteRepository(container: container).observeNotes().makeAsyncIterator()
+        let first = try #require(await results.next())
+
+        #expect(try first.get() == [note])
+    }
+
     @Test("given an open observation when saving a note with only its format changed then emits the new format")
     func reEmitsAfterFormatOnlyChange() async throws {
         let original = Note.fixture(blocks: [.text(NoteText(NoteText.formattedFixture.plainText))])

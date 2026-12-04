@@ -14,8 +14,9 @@ enum NoteBlocksCoder {
         /// Texto plano; en un bloque de texto, el formato va aparte en `styles`.
         let text: String
         let isDone: Bool?
-        /// Tramos con formato de un bloque de texto (spec 006, plan D-4). `nil` en las notas
-        /// guardadas antes del formato y en las que no tienen ninguno: se leen como texto plano.
+        /// Tramos con formato de un bloque de texto (spec 006, plan D-4) o de una tarea (spec 007,
+        /// plan D-4). `nil` en lo guardado antes del formato y en lo que no tiene ninguno: se lee
+        /// como texto plano.
         let styles: [StyledRangeDTO]?
     }
 
@@ -39,7 +40,7 @@ enum NoteBlocksCoder {
             case .text(let text):
                 BlockDTO(kind: .text, text: text.plainText, isDone: nil, styles: encodeStyles(of: text))
             case .task(let task):
-                BlockDTO(kind: .task, text: task.text.plainText, isDone: task.isDone, styles: nil)
+                BlockDTO(kind: .task, text: task.text.plainText, isDone: task.isDone, styles: encodeStyles(of: task.text))
             }
         }
         do {
@@ -64,7 +65,8 @@ enum NoteBlocksCoder {
             case .text:
                 blocks.append(.text(try decodeText(dto.text, styles: dto.styles)))
             case .task:
-                blocks.append(.task(NoteTask(text: NoteText(dto.text), isDone: dto.isDone ?? false)))
+                let text = try decodeText(dto.text, styles: dto.styles)
+                blocks.append(.task(NoteTask(text: text, isDone: dto.isDone ?? false)))
             }
         }
         return blocks
