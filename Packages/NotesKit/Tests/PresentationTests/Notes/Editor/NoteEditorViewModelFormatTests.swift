@@ -34,9 +34,9 @@ struct NoteEditorViewModelFormatTests {
     ) -> (NoteEditorViewModel, Note) {
         let note = Note.fixture(title: "Proyecto", blocks: [.text(text)])
         let viewModel = makeViewModel(.note(note))
-        viewModel.send(.fieldFocused(.content(index: 0)))
+        viewModel.send(.fieldFocused(.content))
         if let selection {
-            viewModel.send(.selectionChanged(index: 0, range: selection))
+            viewModel.send(.selectionChanged(selection))
         }
         return (viewModel, note)
     }
@@ -61,7 +61,7 @@ struct NoteEditorViewModelFormatTests {
     func focusEnablesAndDisablesFormatButton() {
         let viewModel = makeViewModel()
 
-        viewModel.send(.fieldFocused(.content(index: 0)))
+        viewModel.send(.fieldFocused(.content))
         let enabledInContent = viewModel.state.isFormatButtonEnabled
         viewModel.send(.fieldFocused(.title))
 
@@ -73,9 +73,9 @@ struct NoteEditorViewModelFormatTests {
     @Test("given the content focused when it loses the cursor then no field is focused and the format button is disabled")
     func unfocusingContentDisablesFormatButton() {
         let viewModel = makeViewModel()
-        viewModel.send(.fieldFocused(.content(index: 0)))
+        viewModel.send(.fieldFocused(.content))
 
-        viewModel.send(.fieldUnfocused(.content(index: 0)))
+        viewModel.send(.fieldUnfocused(.content))
 
         #expect(viewModel.state.focusedField == nil)
         #expect(viewModel.state.isFormatButtonEnabled == false)
@@ -85,21 +85,23 @@ struct NoteEditorViewModelFormatTests {
     func lateUnfocusOfOtherFieldIsIgnored() {
         let viewModel = makeViewModel()
         viewModel.send(.fieldFocused(.title))
-        viewModel.send(.fieldFocused(.content(index: 0)))
+        viewModel.send(.fieldFocused(.content))
 
         viewModel.send(.fieldUnfocused(.title))
 
-        #expect(viewModel.state.focusedField == .content(index: 0))
+        #expect(viewModel.state.focusedField == .content)
         #expect(viewModel.state.isFormatButtonEnabled)
     }
 
-    @Test("given a task block when it gets the focus notice then the format button stays disabled")
-    func taskFocusKeepsFormatButtonDisabled() {
+    @Test(
+        "given a note with a task when the content gets the cursor then the format button is enabled (spec 007, RF-33)"
+    )
+    func taskFocusEnablesFormatButton() {
         let viewModel = makeViewModel(.note(.fixture(blocks: [task, .text("Fin")])))
 
-        viewModel.send(.fieldFocused(.content(index: 0)))
+        viewModel.send(.fieldFocused(.content))
 
-        #expect(viewModel.state.isFormatButtonEnabled == false)
+        #expect(viewModel.state.isFormatButtonEnabled)
     }
 
     @Test("given the format menu open when the content loses the cursor then the menu closes")
@@ -107,7 +109,7 @@ struct NoteEditorViewModelFormatTests {
         let (viewModel, _) = makeFocusedViewModel("Hola")
         viewModel.send(.formatButtonTapped)
 
-        viewModel.send(.fieldUnfocused(.content(index: 0)))
+        viewModel.send(.fieldUnfocused(.content))
 
         #expect(viewModel.state.isFormatMenuPresented == false)
     }
@@ -122,18 +124,18 @@ struct NoteEditorViewModelFormatTests {
         #expect(viewModel.state.isFormatMenuPresented == false)
     }
 
-    @Test("given a selection and typing styles in a text block when another text block gets the cursor then both are reset")
+    @Test("given a selection and typing styles in the content when the title gets the cursor then both are reset")
     func changingFieldResetsSelectionAndTypingStyles() {
         let text = NoteText.styled(("ab", .bold))
         let viewModel = makeViewModel(.note(.fixture(blocks: [.text(text), task, .text("Fin")])))
-        viewModel.send(.fieldFocused(.content(index: 0)))
-        viewModel.send(.selectionChanged(index: 0, range: 2..<2))
+        viewModel.send(.fieldFocused(.content))
+        viewModel.send(.selectionChanged(2..<2))
         let stylesBefore = viewModel.state.typingStyles
 
-        viewModel.send(.fieldFocused(.content(index: 2)))
+        viewModel.send(.fieldFocused(.title))
 
         #expect(stylesBefore == .bold)
-        #expect(viewModel.state.focusedField == .content(index: 2))
+        #expect(viewModel.state.focusedField == .title)
         #expect(viewModel.state.selection == nil)
         #expect(viewModel.state.typingStyles == [])
     }
@@ -142,7 +144,7 @@ struct NoteEditorViewModelFormatTests {
     func repeatedFocusKeepsSelection() {
         let (viewModel, _) = makeFocusedViewModel(.styled(("ab", .bold)), selection: 0..<2)
 
-        viewModel.send(.fieldFocused(.content(index: 0)))
+        viewModel.send(.fieldFocused(.content))
 
         #expect(viewModel.state.selection == 0..<2)
         #expect(viewModel.state.typingStyles == .bold)
@@ -179,7 +181,7 @@ struct NoteEditorViewModelFormatTests {
         viewModel.send(.formatMenuDismissed)
 
         #expect(viewModel.state.isFormatMenuPresented == false)
-        #expect(viewModel.state.blocks == note.blocks)
+        #expect(viewModel.state.content.blocks == note.blocks)
         #expect(viewModel.state.typingStyles == [])
         #expect(viewModel.state.selection == 0..<4)
         await expectNoScheduledSave()
@@ -203,7 +205,7 @@ struct NoteEditorViewModelFormatTests {
 
         viewModel.send(.formatOptionTapped(.bold))
 
-        #expect(viewModel.state.blocks == [.text(.styled(("Un café", .bold), (" hoy", [])))])
+        #expect(viewModel.state.content.blocks == [.text(.styled(("Un café", .bold), (" hoy", [])))])
         #expect(viewModel.state.selection == 0..<7)
         #expect(viewModel.state.formatMenuActiveStyles == .bold)
     }
@@ -214,7 +216,7 @@ struct NoteEditorViewModelFormatTests {
 
         viewModel.send(.formatOptionTapped(.underline))
 
-        #expect(viewModel.state.blocks == [.text(.styled(("Reunión", .underline), (" hoy", [])))])
+        #expect(viewModel.state.content.blocks == [.text(.styled(("Reunión", .underline), (" hoy", [])))])
     }
 
     @Test("given a selection fully struck through when strikethrough is chosen then it is removed from all of it")
@@ -223,7 +225,7 @@ struct NoteEditorViewModelFormatTests {
 
         viewModel.send(.formatOptionTapped(.strikethrough))
 
-        #expect(viewModel.state.blocks == [.text("Revisar textos")])
+        #expect(viewModel.state.content.blocks == [.text("Revisar textos")])
         #expect(viewModel.state.selection == 0..<7)
     }
 
@@ -233,7 +235,7 @@ struct NoteEditorViewModelFormatTests {
 
         viewModel.send(.formatOptionTapped(.underline))
 
-        #expect(viewModel.state.blocks == [.text(.styled(("viernes 12", [.bold, .underline])))])
+        #expect(viewModel.state.content.blocks == [.text(.styled(("viernes 12", [.bold, .underline])))])
     }
 
     @Test("given a format applied to a selection when one second passes then saves the formatted text with a new date")
@@ -276,13 +278,13 @@ struct NoteEditorViewModelFormatTests {
 
         #expect(afterFirst == .bold)
         #expect(viewModel.state.typingStyles == [])
-        #expect(viewModel.state.blocks == note.blocks)
+        #expect(viewModel.state.content.blocks == note.blocks)
     }
 
     @Test("given an empty new note with the cursor in the content when underline is chosen then it is active for typing")
     func typingStyleOnEmptyContent() {
         let viewModel = makeViewModel()
-        viewModel.send(.fieldFocused(.content(index: 0)))
+        viewModel.send(.fieldFocused(.content))
 
         viewModel.send(.formatOptionTapped(.underline))
 
@@ -339,7 +341,7 @@ struct NoteEditorViewModelFormatTests {
         viewModel.send(.formatOptionTapped(.bold))
 
         #expect(viewModel.state.title == "Proyecto")
-        #expect(viewModel.state.blocks == note.blocks)
+        #expect(viewModel.state.content.blocks == note.blocks)
         #expect(viewModel.state.typingStyles == [])
         await expectNoScheduledSave()
     }
@@ -362,27 +364,27 @@ struct NoteEditorViewModelFormatTests {
     // MARK: - Escribir (RF-15)
 
     @Test("given text with format typed in the focused block when one second passes then saves it with its format")
-    func textBlockChangedSavesFormat() async throws {
+    func contentChangedSavesFormat() async throws {
         let (viewModel, _) = makeFocusedViewModel("Hola", selection: 4..<4)
         viewModel.send(.formatOptionTapped(.bold))
         let typed = NoteText.styled(("Hola", []), (" mundo", .bold))
 
-        viewModel.send(.textBlockChanged(index: 0, text: typed, selection: 10..<10))
+        viewModel.send(.contentChanged(plainText: "Hola mundo", selection: 10..<10))
         await waitUntil { clock.sleeperCount == 1 }
         clock.advance(by: .seconds(1))
         await waitUntil { repository.saveCallCount == 1 }
 
         let saved = try #require(repository.notes.first)
         #expect(saved.blocks == [.text(typed)])
-        #expect(viewModel.state.blocks == [.text(typed)])
+        #expect(viewModel.state.content.blocks == [.text(typed)])
     }
 
     @Test("given an active format when text changes then the selection is updated and typing styles are not recalculated")
-    func textBlockChangedUpdatesSelectionOnly() {
+    func contentChangedUpdatesSelectionOnly() {
         let (viewModel, _) = makeFocusedViewModel("Hola", selection: 4..<4)
         viewModel.send(.formatOptionTapped(.underline))
 
-        viewModel.send(.textBlockChanged(index: 0, text: "Hola!", selection: 5..<5))
+        viewModel.send(.contentChanged(plainText: "Hola!", selection: 5..<5))
 
         #expect(viewModel.state.selection == 5..<5)
         #expect(viewModel.state.typingStyles == .underline)
@@ -392,23 +394,24 @@ struct NoteEditorViewModelFormatTests {
     func sameTextDoesNotScheduleSave() async {
         let (viewModel, note) = makeFocusedViewModel("Hola", selection: 4..<4)
 
-        viewModel.send(.textBlockChanged(index: 0, text: "Hola", selection: 1..<1))
+        viewModel.send(.contentChanged(plainText: "Hola", selection: 1..<1))
 
         #expect(viewModel.state.selection == 1..<1)
-        #expect(viewModel.state.blocks == note.blocks)
+        #expect(viewModel.state.content.blocks == note.blocks)
         await expectNoScheduledSave()
     }
 
-    @Test("given a block without the cursor when its text changes with a selection then the text changes and the selection does not")
-    func textChangeOnUnfocusedBlockIgnoresSelection() {
+    @Test(
+        "given the cursor in the title when the content text changes then the text changes and the selection does not"
+    )
+    func textChangeWithoutContentFocusIgnoresSelection() {
         let viewModel = makeViewModel(.note(.fixture(blocks: [.text("Uno"), task, .text("Dos")])))
-        viewModel.send(.fieldFocused(.content(index: 2)))
-        viewModel.send(.selectionChanged(index: 2, range: 1..<1))
+        viewModel.send(.fieldFocused(.title))
 
-        viewModel.send(.textBlockChanged(index: 0, text: "Uno!", selection: 4..<4))
+        viewModel.send(.contentChanged(plainText: "Uno!\nLeche\nDos", selection: 4..<4))
 
-        #expect(viewModel.state.blocks[0] == .text("Uno!"))
-        #expect(viewModel.state.selection == 1..<1)
+        #expect(viewModel.state.content == .lines(("Uno!", .text), ("Leche", .pending), ("Dos", .text)))
+        #expect(viewModel.state.selection == nil)
     }
 
     // MARK: - Mover el cursor (RF-16, RF-17, RF-38)
@@ -417,7 +420,7 @@ struct NoteEditorViewModelFormatTests {
     func cursorTakesPreviousCharacterFormats() {
         let (viewModel, _) = makeFocusedViewModel(.styled(("Lanzamiento ", []), ("viernes", [.bold, .underline])))
 
-        viewModel.send(.selectionChanged(index: 0, range: 15..<15))
+        viewModel.send(.selectionChanged(15..<15))
 
         #expect(viewModel.state.selection == 15..<15)
         #expect(viewModel.state.typingStyles == [.bold, .underline])
@@ -427,7 +430,7 @@ struct NoteEditorViewModelFormatTests {
     func cursorAtStartHasNoFormats() {
         let (viewModel, _) = makeFocusedViewModel(.styled(("viernes", .bold)), selection: 3..<3)
 
-        viewModel.send(.selectionChanged(index: 0, range: 0..<0))
+        viewModel.send(.selectionChanged(0..<0))
 
         #expect(viewModel.state.typingStyles == [])
     }
@@ -436,7 +439,7 @@ struct NoteEditorViewModelFormatTests {
     func selectionTakesFirstCharacterFormats() {
         let (viewModel, _) = makeFocusedViewModel(.styled(("ab", .bold), ("cd", .strikethrough), ("ef", [])))
 
-        viewModel.send(.selectionChanged(index: 0, range: 2..<6))
+        viewModel.send(.selectionChanged(2..<6))
 
         #expect(viewModel.state.selection == 2..<6)
         #expect(viewModel.state.typingStyles == .strikethrough)
@@ -447,7 +450,7 @@ struct NoteEditorViewModelFormatTests {
         let (viewModel, _) = makeFocusedViewModel("Hola", selection: 2..<2)
         viewModel.send(.formatOptionTapped(.bold))
 
-        viewModel.send(.selectionChanged(index: 0, range: 2..<2))
+        viewModel.send(.selectionChanged(2..<2))
 
         #expect(viewModel.state.typingStyles == .bold)
     }
@@ -457,20 +460,19 @@ struct NoteEditorViewModelFormatTests {
         let (viewModel, _) = makeFocusedViewModel("Hola", selection: 2..<2)
         viewModel.send(.formatOptionTapped(.bold))
 
-        viewModel.send(.selectionChanged(index: 0, range: 3..<3))
+        viewModel.send(.selectionChanged(3..<3))
 
         #expect(viewModel.state.typingStyles == [])
     }
 
-    @Test("given the cursor in one block when a selection notice arrives for another block then it is ignored")
-    func selectionOfUnfocusedBlockIgnored() {
+    @Test("given the cursor in the title when a content selection notice arrives then it is ignored")
+    func selectionWithoutContentFocusIgnored() {
         let viewModel = makeViewModel(.note(.fixture(blocks: [.text(.styled(("Uno", .bold))), task, .text("Dos")])))
-        viewModel.send(.fieldFocused(.content(index: 2)))
-        viewModel.send(.selectionChanged(index: 2, range: 0..<0))
+        viewModel.send(.fieldFocused(.title))
 
-        viewModel.send(.selectionChanged(index: 0, range: 3..<3))
+        viewModel.send(.selectionChanged(3..<3))
 
-        #expect(viewModel.state.selection == 0..<0)
+        #expect(viewModel.state.selection == nil)
         #expect(viewModel.state.typingStyles == [])
     }
 
@@ -488,7 +490,8 @@ struct NoteEditorViewModelFormatTests {
 
         let reopened = makeViewModel(.note(saved))
 
-        #expect(reopened.state.blocks == [.text(.styled(("Un ", []), ("café", [.bold, .underline]), (" hoy", [])))])
-        #expect(reopened.state.blocks == viewModel.state.blocks)
+        let expected = NoteText.styled(("Un ", []), ("café", [.bold, .underline]), (" hoy", []))
+        #expect(reopened.state.content.blocks == [.text(expected)])
+        #expect(reopened.state.content.blocks == viewModel.state.content.blocks)
     }
 }

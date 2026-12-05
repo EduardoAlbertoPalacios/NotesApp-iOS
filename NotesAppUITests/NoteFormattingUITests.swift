@@ -32,7 +32,7 @@ final class NoteFormattingUITests: XCTestCase {
         static let titleField = "noteEditor.titleField"
         static let saveStatus = "noteEditor.saveStatus"
         static let formatButton = "noteEditor.toolbar.format"
-        static let content = "noteEditor.textBlock.0"
+        static let content = "noteEditor.content"
     }
 
     /// Opciones del menú "Aa" en su orden (RF-4), con la palabra que antepone el valor accesible.

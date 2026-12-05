@@ -42,19 +42,30 @@ public enum NoteFormatting {
 
     /// Formatos que tienen todos los caracteres del rango: los que el menú marca como activos
     /// con una selección (RF-7). Un rango vacío no tiene ninguno.
+    ///
+    /// Los saltos de línea no cuentan: no se ven, y entre las líneas del contenido nunca llevan
+    /// formato (spec 007, plan D-1). Si no, una selección de varias líneas toda en negrita no
+    /// marcaría "Negrita" y elegirla la aplicaría en lugar de quitarla.
     public static func fullyApplied(in range: Range<Int>, of text: NoteText) -> NoteTextStyles {
         let range = clamped(range, to: text)
         guard !range.isEmpty else { return [] }
         var result: NoteTextStyles = [.bold, .underline, .strikethrough]
+        var hasVisibleText = false
         var offset = 0
         for run in text.runs {
             let length = run.text.utf16.count
-            if !(offset..<(offset + length)).clamped(to: range).isEmpty {
-                result.formIntersection(run.styles)
+            let overlap = (offset..<(offset + length)).clamped(to: range)
+            if !overlap.isEmpty {
+                let local = (overlap.lowerBound - offset)..<(overlap.upperBound - offset)
+                let part = NoteText.slice(run.text, local) ?? run.text
+                if part.contains(where: { !$0.isNewline }) {
+                    result.formIntersection(run.styles)
+                    hasVisibleText = true
+                }
             }
             offset += length
         }
-        return result
+        return hasVisibleText ? result : []
     }
 
     /// Formatos activos al poner el cursor en `position`: los del carácter inmediatamente

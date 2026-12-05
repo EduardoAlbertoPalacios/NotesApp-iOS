@@ -25,3 +25,15 @@ extension NoteText {
         return result
     }
 }
+
+extension NoteTask {
+    /// El texto de la tarea con su formato y, si está completada, tachado entero (spec 007,
+    /// RF-44, RF-45). El tachado de completada es solo visual: no cambia `text`.
+    var attributedString: AttributedString {
+        var result = text.attributedString
+        if isDone {
+            result.swiftUI.strikethroughStyle = .single
+        }
+        return result
+    }
+}

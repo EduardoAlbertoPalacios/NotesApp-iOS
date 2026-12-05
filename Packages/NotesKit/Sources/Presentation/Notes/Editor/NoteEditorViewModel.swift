@@ -66,22 +66,29 @@ final class NoteEditorViewModel {
             guard title != state.title else { return }
             state.title = title
             contentChanged()
-        case .textBlockChanged(let index, let text, let selection):
-            guard state.blocks.indices.contains(index), case .text(let current) = state.blocks[index] else { return }
-            if let selection, state.focusedField == .content(index: index) {
-                state.selection = selection
-            }
-            guard current != text else { return }
-            state.blocks[index] = .text(text)
-            contentChanged()
-        case .selectionChanged(let index, let range):
-            guard state.focusedField == .content(index: index), state.selection != range,
-                state.blocks.indices.contains(index), case .text(let text) = state.blocks[index]
-            else { return }
+        case .contentChanged(let plainText, let selection):
+            applyTextChange(plainText: plainText, selection: selection)
+        case .selectionChanged(let range):
+            guard state.focusedField == .content, state.selection != range else { return }
             state.selection = range
             // Mover el cursor toma los formatos del carácter anterior (RF-16, RF-17); seleccionar,
             // los del primer carácter seleccionado, para lo que se escriba encima (RF-38).
-            state.typingStyles = NoteFormatting.typingStyles(replacing: range, of: text)
+            state.typingStyles = NoteFormatting.typingStyles(replacing: range, of: state.content.text)
+        case .checklistButtonTapped:
+            guard state.isChecklistButtonEnabled else { return }
+            let selection = state.selection ?? 0..<0
+            setContent(NoteChecklist.toggleTasks(in: selection, of: state.content))
+        case .taskCheckboxTapped(let line):
+            // No toca la selección ni el foco (spec 007, RF-25, RF-26).
+            setContent(NoteChecklist.toggleDone(line: line, of: state.content))
+        case .deleteBackwardAtLineStart(let line):
+            let edit = NoteChecklist.deleteBackward(atStartOf: line, of: state.content)
+            if state.focusedField == .content {
+                let cursor = edit.cursor..<edit.cursor
+                state.selection = cursor
+                state.typingStyles = NoteFormatting.typingStyles(replacing: cursor, of: edit.content.text)
+            }
+            setContent(edit.content)
         case .fieldFocused(let field):
             guard state.focusedField != field else { return }
             setFocus(field)
@@ -150,17 +157,45 @@ final class NoteEditorViewModel {
 
     /// Con selección, aplica o quita el formato y la mantiene (RF-9 a RF-12); sin selección,
     /// lo activa o desactiva para lo que se escriba, sin cambiar la nota (RF-13, RF-14, RF-27).
+    /// Vale igual para el texto de las tareas (spec 007, RF-34).
     private func applyFormat(_ style: NoteTextStyles) {
-        guard let index = state.focusedTextBlockIndex, case .text(let text) = state.blocks[index] else { return }
+        guard state.isFormatButtonEnabled else { return }
         guard let selection = state.selection, !selection.isEmpty else {
             state.typingStyles.formSymmetricDifference(style)
             return
         }
+        let text = state.content.text
         let formatted = NoteFormatting.toggle(style, in: selection, of: text)
         guard formatted != text else { return }
-        state.blocks[index] = .text(formatted)
         // Lo que se escriba encima toma el formato nuevo de la selección (RF-38).
         state.typingStyles = NoteFormatting.typingStyles(replacing: selection, of: formatted)
+        setContent(NoteContent(text: formatted, lineKinds: state.content.lineKinds))
+    }
+
+    // MARK: - Contenido
+
+    /// Aplica lo que cambió el campo de texto (plan 007, D-6, D-7): lo insertado lleva los
+    /// formatos activos (spec 006, RF-15, RF-24) y `NoteChecklist` decide el tipo de cada línea.
+    private func applyTextChange(plainText: String, selection: Range<Int>) {
+        let old = state.content.text.plainText
+        guard let change = NoteChecklist.change(from: old, to: plainText, cursor: selection.lowerBound) else {
+            if state.focusedField == .content { state.selection = selection }
+            return
+        }
+        let inserted = NoteText(plainText).subtext(change.inserted).plainText
+        let replacement = NoteText(runs: [NoteTextRun(inserted, styles: state.typingStyles)])
+        let edit = NoteChecklist.applyEdit(replacing: change.replaced, with: replacement, in: state.content)
+        if state.focusedField == .content {
+            // Si la regla no siguió al campo (RF-16), el cursor es el de la regla; si no, el del campo.
+            state.selection = edit.content.text.plainText == plainText ? selection : edit.cursor..<edit.cursor
+        }
+        setContent(edit.content)
+    }
+
+    /// Cambia el contenido y programa el guardado si de verdad cambió.
+    private func setContent(_ content: NoteContent) {
+        guard content != state.content else { return }
+        state.content = content
         contentChanged()
     }
 
@@ -214,7 +249,7 @@ final class NoteEditorViewModel {
         }
         // Si el usuario escribió mientras se guardaba, quedan cambios para el siguiente guardado.
         hasUnsavedChanges = draft != currentDraft()
-        state.saveStatus = (hasUnsavedChanges || lastSaved == nil || draft.isBlank) ? .idle : .saved
+        state.saveStatus = (hasUnsavedChanges || lastSaved == nil || draft.isEmptyWhenCleaned) ? .idle : .saved
         return true
     }
 
@@ -268,7 +303,7 @@ final class NoteEditorViewModel {
             id: noteID,
             isNew: isNew,
             title: state.title,
-            blocks: state.blocks,
+            blocks: state.content.blocks,
             color: state.color,
             category: state.category,
             isPinned: state.isPinned
@@ -277,16 +312,5 @@ final class NoteEditorViewModel {
 
     private func emit(_ effect: NoteEditorEffect) {
         effectContinuation?.yield(effect)
-    }
-}
-
-extension NoteDraft {
-    /// Sin título ni contenido escrito: lo que `SaveNoteUseCase` trata como nota vacía.
-    fileprivate var isBlank: Bool {
-        let hasContent = blocks.contains { block in
-            guard case .text(let text) = block else { return true }
-            return !text.plainText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
-        return title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !hasContent
     }
 }

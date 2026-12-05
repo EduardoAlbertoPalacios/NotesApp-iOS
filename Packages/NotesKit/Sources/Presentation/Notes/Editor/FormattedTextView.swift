@@ -2,27 +2,41 @@ import Domain
 import SwiftUI
 import UIKit
 
-/// Campo del contenido con formato (spec 006, plan D-6, D-7).
+/// Campo del contenido: todo el texto en un `UITextView`, con las tareas como líneas con sangría
+/// y una casilla superpuesta (spec 006, plan D-6, D-7; spec 007, plan D-7 a D-9, D-14).
 ///
-/// Es un `UITextView` con `allowsEditingTextAttributes = false`: así iOS no ofrece formato en el
-/// menú de la selección (RF-21), ignora ⌘B/⌘I/⌘U (RF-22) y pega sin el formato de origen, con
-/// los `typingAttributes` (RF-23, RF-24). La vista solo traduce: el texto, la selección y los
-/// formatos activos viven en `NoteEditorState`.
+/// `allowsEditingTextAttributes = false` hace que iOS no ofrezca formato en el menú de la
+/// selección (spec 006, RF-21), ignore ⌘B/⌘I/⌘U (RF-22) y pegue sin el formato de origen (RF-23).
+/// La vista solo traduce: el texto, el tipo de cada línea, la selección y los formatos activos
+/// viven en `NoteEditorState`. No lee nunca los atributos del campo: el tachado de las tareas
+/// completadas es solo visual (spec 007, RF-31).
 struct FormattedTextView: UIViewRepresentable {
-    let text: NoteText
-    /// Selección del estado; `nil` si este bloque no tiene el cursor.
+    let content: NoteContent
+    /// Selección del estado; `nil` si el contenido no tiene el cursor.
     let selection: Range<Int>?
     let typingStyles: NoteTextStyles
-    let color: Color
-    let accessibilityID: String
-    let onTextChange: (NoteText, Range<Int>) -> Void
+    let colors: Colors
+    let onTextChange: (String, Range<Int>) -> Void
     let onSelectionChange: (Range<Int>) -> Void
     let onFocusChange: (Bool) -> Void
+    let onCheckboxTap: (Int) -> Void
+    let onDeleteBackwardAtLineStart: (Int) -> Void
+
+    struct Colors {
+        var text: Color
+        /// Texto de las tareas completadas.
+        var secondary: Color
+        /// Borde de la casilla pendiente.
+        var checkbox: Color
+        /// Relleno de la casilla completada.
+        var accent: Color
+    }
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
-    func makeUIView(context: Context) -> FormattedUITextView {
-        let textView = FormattedUITextView()
+    func makeUIView(context: Context) -> NoteContentView {
+        let view = NoteContentView()
+        let textView = view.textView
         textView.allowsEditingTextAttributes = false
         textView.isScrollEnabled = false
         textView.backgroundColor = .clear
@@ -30,23 +44,30 @@ struct FormattedTextView: UIViewRepresentable {
         textView.textContainer.lineFragmentPadding = 0
         textView.adjustsFontForContentSizeCategory = true
         textView.font = FormattedTextAttributes.baseFont
-        // Sin esto, con el scroll desactivado se expande en horizontal (T-01).
+        // Sin esto, con el scroll desactivado se expande en horizontal (spec 006, T-01).
         textView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        textView.accessibilityIdentifier = accessibilityID
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        textView.accessibilityIdentifier = NoteEditorAccessibilityID.content
         textView.accessibilityLabel = String(localized: "Contenido", bundle: .module)
         textView.delegate = context.coordinator
-        context.coordinator.apply(self, to: textView)
-        return textView
+        textView.onDeleteBackwardAtLineStart = { [weak coordinator = context.coordinator] line in
+            coordinator?.parent.onDeleteBackwardAtLineStart(line)
+        }
+        view.onCheckboxTap = { [weak coordinator = context.coordinator] line in
+            coordinator?.parent.onCheckboxTap(line)
+        }
+        context.coordinator.apply(self, to: view)
+        return view
     }
 
-    func updateUIView(_ textView: FormattedUITextView, context: Context) {
+    func updateUIView(_ view: NoteContentView, context: Context) {
         context.coordinator.parent = self
-        context.coordinator.apply(self, to: textView)
+        context.coordinator.apply(self, to: view)
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: FormattedUITextView, context: Context) -> CGSize? {
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: NoteContentView, context: Context) -> CGSize? {
         let width = proposal.width ?? UIView.layoutFittingExpandedSize.width
-        let size = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        let size = uiView.textView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         return CGSize(width: width, height: max(size.height, FormattedTextAttributes.baseFont.lineHeight))
     }
 
@@ -57,32 +78,77 @@ struct FormattedTextView: UIViewRepresentable {
         private var isApplyingState = false
         /// Entre `shouldChangeTextIn` y `textViewDidChange`: la selección viaja con el texto.
         private var isEditingText = false
+        /// Lo último que se pintó desde el estado.
+        private var rendered: NoteContent?
+        /// El usuario escribió desde el último pintado: si el estado coincide con el campo en
+        /// texto y tipos de línea, lo escrito ya se ve bien (lleva los `typingAttributes`).
+        private var userEditedSinceRender = false
 
         init(parent: FormattedTextView) {
             self.parent = parent
         }
 
-        /// Lleva el estado al `UITextView`, tocándolo solo si difiere: reescribirlo en cada
+        /// Lleva el estado al campo, reescribiéndolo solo si hace falta: reescribirlo en cada
         /// pulsación movería el cursor y rompería el texto en composición (dictado, teclados CJK).
-        func apply(_ view: FormattedTextView, to textView: FormattedUITextView) {
+        func apply(_ view: FormattedTextView, to container: NoteContentView) {
             isApplyingState = true
             defer { isApplyingState = false }
-            let color = UIColor(view.color)
-            if NoteText(attributedString: textView.attributedText) != view.text, textView.markedTextRange == nil {
-                let previous = textView.selectedRange
-                textView.attributedText = view.text.attributedString(color: color)
-                let length = textView.attributedText.length
-                textView.selectedRange = NSRange(location: min(previous.location, length), length: 0)
+            let textView = container.textView
+            let content = view.content
+            let palette = palette(for: view)
+            if textView.markedTextRange == nil, needsRender(content, in: textView) {
+                textView.attributedText = FormattedTextAttributes.attributedString(for: content, palette: palette)
+                rendered = content
+                userEditedSinceRender = false
             }
-            textView.spokenText = NoteFormatOption.spokenText(of: view.text)
+            textView.lineStarts = content.lineRanges.map(\.lowerBound)
+            textView.spokenText = NoteFormatOption.spokenText(of: content.text)
             if let selection = view.selection, textView.isFirstResponder,
                 selection.upperBound <= textView.attributedText.length,
                 textView.selectedRange != NSRange(selection)
             {
-                // Tras aplicar formato a una selección, se mantiene la misma (RF-12).
+                // Tras convertir líneas o aplicar formato se mantiene la misma selección (spec 007, RF-13).
                 textView.selectedRange = NSRange(selection)
             }
-            textView.typingAttributes = FormattedTextAttributes.attributes(for: view.typingStyles, color: color)
+            textView.typingAttributes = typingAttributes(view, palette: palette, at: textView.selectedRange.location)
+            container.update(tasks: tasks(of: content), palette: palette)
+        }
+
+        private func needsRender(_ content: NoteContent, in textView: UITextView) -> Bool {
+            guard let rendered else { return true }
+            if userEditedSinceRender, textView.text == content.text.plainText, rendered.lineKinds == content.lineKinds {
+                self.rendered = content
+                userEditedSinceRender = false
+                return false
+            }
+            return rendered != content || textView.text != content.text.plainText
+        }
+
+        private func tasks(of content: NoteContent) -> [NoteContentView.Task] {
+            zip(content.lineKinds, zip(content.lineRanges, content.lines)).enumerated().compactMap { line, element in
+                let (kind, (range, text)) = element
+                guard case .task(let isDone) = kind else { return nil }
+                return NoteContentView.Task(line: line, offset: range.lowerBound, isDone: isDone, label: text.plainText)
+            }
+        }
+
+        private func palette(for view: FormattedTextView) -> FormattedTextAttributes.Palette {
+            FormattedTextAttributes.Palette(
+                text: UIColor(view.colors.text),
+                secondary: UIColor(view.colors.secondary),
+                checkbox: UIColor(view.colors.checkbox),
+                accent: UIColor(view.colors.accent)
+            )
+        }
+
+        private func typingAttributes(
+            _ view: FormattedTextView,
+            palette: FormattedTextAttributes.Palette,
+            at location: Int
+        ) -> [NSAttributedString.Key: Any] {
+            let line = view.content.line(at: location)
+            let kind = view.content.lineKinds.indices.contains(line) ? view.content.lineKinds[line] : .text
+            return FormattedTextAttributes.attributes(for: view.typingStyles, kind: kind, palette: palette)
         }
 
         func textViewDidBeginEditing(_ textView: UITextView) {
@@ -101,7 +167,9 @@ struct FormattedTextView: UIViewRepresentable {
 
         func textViewDidChange(_ textView: UITextView) {
             isEditingText = false
-            parent.onTextChange(NoteText(attributedString: textView.attributedText), textView.selectedRange.intRange)
+            guard !isApplyingState else { return }
+            userEditedSinceRender = true
+            parent.onTextChange(textView.text, textView.selectedRange.intRange)
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
@@ -109,22 +177,149 @@ struct FormattedTextView: UIViewRepresentable {
             let range = textView.selectedRange.intRange
             let previous = parent.selection
             parent.onSelectionChange(range)
-            // UIKit recalcula los `typingAttributes` a su manera al mover la selección (T-01):
-            // se vuelven a poner los del estado, con la misma regla que el ViewModel (RF-16, RF-38).
-            let styles = previous == range
+            // UIKit recalcula los `typingAttributes` a su manera al mover la selección (spec 006,
+            // T-01): se vuelven a poner los del estado, con la misma regla que el ViewModel.
+            let styles =
+                previous == range
                 ? parent.typingStyles
-                : NoteFormatting.typingStyles(replacing: range, of: parent.text)
-            textView.typingAttributes = FormattedTextAttributes.attributes(for: styles, color: UIColor(parent.color))
+                : NoteFormatting.typingStyles(replacing: range, of: parent.content.text)
+            let line = parent.content.line(at: range.lowerBound)
+            let kind = parent.content.lineKinds.indices.contains(line) ? parent.content.lineKinds[line] : .text
+            textView.typingAttributes = FormattedTextAttributes.attributes(
+                for: styles, kind: kind, palette: palette(for: parent))
         }
     }
 }
 
-/// `UITextView` cuyo valor accesible antepone las palabras del formato a cada tramo (RF-34, D-12).
+/// El campo de texto y las casillas de las tareas, hermanos para que VoiceOver los recorra
+/// (spec 007, plan D-8, D-14).
+final class NoteContentView: UIView {
+    struct Task: Equatable {
+        var line: Int
+        var offset: Int
+        var isDone: Bool
+        var label: String
+    }
+
+    let textView = FormattedUITextView()
+    var onCheckboxTap: (Int) -> Void = { _ in }
+    private var tasks: [Task] = []
+    private var checkboxes: [UIButton] = []
+    private var palette: FormattedTextAttributes.Palette?
+
+    /// Lado de la zona táctil de cada casilla (RNF de tamaño táctil).
+    static let checkboxSize: CGFloat = 44
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        addSubview(textView)
+        textView.onLayout = { [weak self] in self?.setNeedsLayout() }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) no se usa")
+    }
+
+    func update(tasks: [Task], palette: FormattedTextAttributes.Palette) {
+        guard tasks != self.tasks || palette != self.palette else { return }
+        self.tasks = tasks
+        self.palette = palette
+        while checkboxes.count < tasks.count {
+            let button = UIButton(type: .custom)
+            button.addAction(
+                UIAction { [weak self, weak button] _ in
+                    guard let self, let button, let index = self.checkboxes.firstIndex(of: button) else { return }
+                    self.checkboxTapped(index)
+                },
+                for: .touchUpInside
+            )
+            addSubview(button)
+            checkboxes.append(button)
+        }
+        while checkboxes.count > tasks.count {
+            checkboxes.removeLast().removeFromSuperview()
+        }
+        for (button, task) in zip(checkboxes, tasks) {
+            configure(button, for: task, palette: palette)
+        }
+        accessibilityElements = [textView] + checkboxes
+        setNeedsLayout()
+    }
+
+    private func configure(_ button: UIButton, for task: Task, palette: FormattedTextAttributes.Palette) {
+        let configuration = UIImage.SymbolConfiguration(textStyle: .body)
+        let image = UIImage(
+            systemName: task.isDone ? "checkmark.square.fill" : "square", withConfiguration: configuration)
+        button.setImage(image, for: .normal)
+        button.tintColor = task.isDone ? palette.accent : palette.checkbox
+        button.accessibilityIdentifier = NoteEditorAccessibilityID.taskCheckbox(task.line)
+        // Etiqueta: el texto de la tarea; valor: su estado (spec 007, RF-48, RF-49).
+        button.accessibilityLabel = task.label
+        button.accessibilityValue = Self.stateName(isDone: task.isDone)
+        button.accessibilityTraits = .button
+    }
+
+    private func checkboxTapped(_ index: Int) {
+        guard tasks.indices.contains(index) else { return }
+        let task = tasks[index]
+        onCheckboxTap(task.line)
+        // VoiceOver no relee el valor del botón enfocado al cambiar: se anuncia (spec 007, RF-51).
+        if UIAccessibility.isVoiceOverRunning {
+            UIAccessibility.post(notification: .announcement, argument: Self.stateName(isDone: !task.isDone))
+        }
+    }
+
+    private static func stateName(isDone: Bool) -> String {
+        isDone ? String(localized: "completada", bundle: .module) : String(localized: "pendiente", bundle: .module)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        textView.frame = bounds
+        let size = Self.checkboxSize
+        for (button, task) in zip(checkboxes, tasks) {
+            guard let position = textView.position(from: textView.beginningOfDocument, offset: task.offset) else {
+                continue
+            }
+            let caret = textView.caretRect(for: position)
+            // Casilla de 20 pt pegada al borde izquierdo, como en el Figma `4:1656`: centro a 10 pt.
+            let centerX: CGFloat = 10
+            button.frame = CGRect(x: centerX - size / 2, y: caret.midY - size / 2, width: size, height: size)
+        }
+    }
+
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        textView.sizeThatFits(size)
+    }
+}
+
+/// `UITextView` del contenido.
+/// - Su valor accesible antepone las palabras del formato a cada tramo (spec 006, RF-34, D-12).
+/// - Borrar al inicio de una línea lo decide el ViewModel (spec 007, RF-17, D-6).
 final class FormattedUITextView: UITextView {
     var spokenText = ""
+    /// Offset de inicio de cada línea del contenido.
+    var lineStarts: [Int] = []
+    var onDeleteBackwardAtLineStart: (Int) -> Void = { _ in }
+    var onLayout: () -> Void = {}
 
     override var accessibilityValue: String? {
         get { spokenText }
         set { super.accessibilityValue = newValue }
+    }
+
+    override func deleteBackward() {
+        let selection = selectedRange
+        if markedTextRange == nil, selection.length == 0, let line = lineStarts.firstIndex(of: selection.location) {
+            onDeleteBackwardAtLineStart(line)
+            return
+        }
+        super.deleteBackward()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        onLayout()
     }
 }

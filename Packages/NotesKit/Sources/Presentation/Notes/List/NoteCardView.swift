@@ -48,7 +48,7 @@ struct NoteCardView: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: task.isDone ? "checkmark.square.fill" : "square")
                     .font(.subheadline)
-                Text(task.text)
+                Text(task.attributedString)
                     .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -79,7 +79,7 @@ enum NoteCardAccessibility {
                 let status = task.isDone
                     ? String(localized: "completada", bundle: .module)
                     : String(localized: "pendiente", bundle: .module)
-                parts.append(String(localized: "\(task.text), \(status)", bundle: .module))
+                parts.append(String(localized: "\(task.text.plainText), \(status)", bundle: .module))
             }
         }
         parts.append(dateText)
@@ -108,6 +108,33 @@ private enum NoteCardPreviewData {
             updatedAt: Date(timeIntervalSince1970: 1_800_000_000),
             sequence: 0
         )
+    }
+
+    /// Nota con tareas con formato, pendientes y completadas (spec 007, RF-44, RF-45).
+    static func tasks(_ color: NoteColor) -> Note {
+        Note(
+            title: "La compra",
+            blocks: [
+                .task(
+                    NoteTask(text: NoteText(runs: [NoteTextRun("Tomates "), NoteTextRun("maduros", styles: .bold)]))
+                ),
+                .task(NoteTask(text: NoteText(runs: [NoteTextRun("Pan", styles: .underline)]), isDone: true)),
+                .task(NoteTask(text: "Café", isDone: true)),
+            ],
+            color: color,
+            updatedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            sequence: 2
+        )
+    }
+
+    @MainActor static var taskCards: some View {
+        VStack(spacing: 12) {
+            ForEach(NoteColor.allCases, id: \.self) { color in
+                NoteCardView(note: tasks(color), dateText: "Hoy, 9:41")
+            }
+        }
+        .padding()
+        .background(Palette.background)
     }
 
     /// Nota con negrita, subrayado y tachado (spec 006, RF-31).
@@ -165,5 +192,14 @@ private enum NoteCardPreviewData {
 
 #Preview("Tarjetas con formato · oscuro") {
     ScrollView { NoteCardPreviewData.formattedCards }
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Tarjetas con tareas") {
+    ScrollView { NoteCardPreviewData.taskCards }
+}
+
+#Preview("Tarjetas con tareas · oscuro") {
+    ScrollView { NoteCardPreviewData.taskCards }
         .preferredColorScheme(.dark)
 }

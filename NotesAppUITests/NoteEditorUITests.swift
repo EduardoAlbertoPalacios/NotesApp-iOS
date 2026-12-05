@@ -37,8 +37,8 @@ final class NoteEditorUITests: XCTestCase {
             "noteEditor.toolbar.color",
         ]
 
-        static func textBlock(_ index: Int) -> String { "noteEditor.textBlock.\(index)" }
-        static func task(_ index: Int) -> String { "noteEditor.task.\(index)" }
+        static let content = "noteEditor.content"
+        static func taskCheckbox(_ line: Int) -> String { "noteEditor.taskCheckbox.\(line)" }
     }
 
     private enum LaunchArgument {
@@ -93,7 +93,7 @@ final class NoteEditorUITests: XCTestCase {
         openNewNote(in: app)
 
         XCTAssertEqual(element(ID.titleField, in: app).placeholderValue, "Título")
-        let content = element(ID.textBlock(0), in: app)
+        let content = element(ID.content, in: app)
         XCTAssertTrue(content.exists)
         XCTAssertEqual(content.value as? String, "")
         // El contenido es un `UITextView` (spec 006): el texto de ayuda es un texto superpuesto.
@@ -109,7 +109,7 @@ final class NoteEditorUITests: XCTestCase {
         openNewNote(in: app)
 
         type("Lista de viaje", into: element(ID.titleField, in: app))
-        type("Pasaporte y cargador", into: element(ID.textBlock(0), in: app))
+        type("Pasaporte y cargador", into: element(ID.content, in: app))
         XCTAssertTrue(element(ID.saveStatus, in: app).waitForExistence(timeout: timeout), app.debugDescription)
         XCTAssertEqual(element(ID.saveStatus, in: app).label, "Todos los cambios guardados")
         goBackToList(in: app)
@@ -131,7 +131,7 @@ final class NoteEditorUITests: XCTestCase {
         let app = launch()
         openNewNote(in: app)
 
-        type("Solo contenido", into: element(ID.textBlock(0), in: app))
+        type("Solo contenido", into: element(ID.content, in: app))
         goBackToList(in: app)
 
         let untitled = card(titled: "Sin título", in: app)
@@ -204,7 +204,9 @@ final class NoteEditorUITests: XCTestCase {
         XCTAssertEqual(cardFrames(in: app), before)
     }
 
-    func testGivenChecklistNoteWhenOpenedThenShowsTasksAndTappingOneDoesNotChangeIt() {
+    /// Spec 002, RF-11; RF-12 (tareas de solo lectura) lo sustituye la spec 007 (RF-23, RF-24):
+    /// tocar una casilla marca o desmarca la tarea y la tarjeta lo refleja.
+    func testGivenChecklistNoteWhenOpenedThenShowsTasksAndTappingCheckboxesTogglesThem() {
         let app = launch()
         openNote(titled: "La compra", in: app)
 
@@ -214,22 +216,23 @@ final class NoteEditorUITests: XCTestCase {
             ("Pan integral", "completada"),
             ("Café", "pendiente"),
         ]
-        for (index, (text, status)) in expected.enumerated() {
-            let task = element(ID.task(index), in: app)
-            XCTAssertTrue(task.exists, "Tarea \(index)")
-            XCTAssertEqual(task.label, text)
-            XCTAssertEqual(task.value as? String, status, text)
+        for (line, (text, status)) in expected.enumerated() {
+            let checkbox = element(ID.taskCheckbox(line), in: app)
+            XCTAssertTrue(checkbox.exists, "Tarea \(line)\n\(app.debugDescription)")
+            XCTAssertEqual(checkbox.label, text)
+            XCTAssertEqual(checkbox.value as? String, status, text)
         }
 
-        element(ID.task(0), in: app).tap()
-        element(ID.task(2), in: app).tap()
+        element(ID.taskCheckbox(0), in: app).tap()
+        element(ID.taskCheckbox(2), in: app).tap()
 
-        XCTAssertEqual(element(ID.task(0), in: app).value as? String, "pendiente")
-        XCTAssertEqual(element(ID.task(2), in: app).value as? String, "completada")
+        XCTAssertTrue(wait(for: "value == 'completada'", on: element(ID.taskCheckbox(0), in: app)))
+        XCTAssertTrue(wait(for: "value == 'pendiente'", on: element(ID.taskCheckbox(2), in: app)))
         goBackToList(in: app)
         let shopping = card(titled: "La compra", in: app)
-        XCTAssertTrue(shopping.label.contains("Tomates, pendiente"), "Etiqueta: \(shopping.label)")
-        XCTAssertTrue(shopping.label.contains("Pan integral, completada"), "Etiqueta: \(shopping.label)")
+        XCTAssertTrue(shopping.waitForExistence(timeout: timeout), app.debugDescription)
+        XCTAssertTrue(shopping.label.contains("Tomates, completada"), "Etiqueta: \(shopping.label)")
+        XCTAssertTrue(shopping.label.contains("Pan integral, pendiente"), "Etiqueta: \(shopping.label)")
     }
 
     /// XCUITest tarda más de 1 s entre acciones, así que el título vacío se guarda antes de vaciar
@@ -243,9 +246,9 @@ final class NoteEditorUITests: XCTestCase {
 
         clear(element(ID.titleField, in: app))
         XCTAssertTrue(saveStatus.waitForExistence(timeout: timeout), app.debugDescription)
-        clear(element(ID.textBlock(0), in: app))
+        clear(element(ID.content, in: app))
         XCTAssertEqual(element(ID.titleField, in: app).value as? String, "")
-        XCTAssertEqual(element(ID.textBlock(0), in: app).value as? String, "")
+        XCTAssertEqual(element(ID.content, in: app).value as? String, "")
         goBackToList(in: app)
 
         let kept = card(titled: "Sin título", in: app)
@@ -267,7 +270,7 @@ final class NoteEditorUITests: XCTestCase {
 
         XCTAssertTrue(element(ID.titleField, in: app).exists)
         XCTAssertEqual(element(ID.titleField, in: app).value as? String, "Ideas sueltas")
-        XCTAssertEqual(element(ID.textBlock(0), in: app).value as? String, "Un café, una libreta y tiempo para crear.")
+        XCTAssertEqual(element(ID.content, in: app).value as? String, "Un café, una libreta y tiempo para crear.")
         XCTAssertEqual(element(ID.pinButton, in: app).value as? String, "Sin fijar")
         XCTAssertFalse(element(ID.headerCategory, in: app).exists)
         XCTAssertEqual(app.alerts.count, 0)
@@ -366,6 +369,11 @@ final class NoteEditorUITests: XCTestCase {
         let length = (field.value as? String)?.count ?? 0
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.9)).tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: length + 2))
+    }
+
+    private func wait(for predicate: String, on element: XCUIElement) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: predicate), object: element)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
     private func waitForNonExistence(of element: XCUIElement) -> Bool {

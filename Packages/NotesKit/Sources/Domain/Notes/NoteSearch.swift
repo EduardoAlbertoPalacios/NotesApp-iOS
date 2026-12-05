@@ -37,7 +37,7 @@ public enum NoteSearch {
         let blocks = note.blocks.map { block in
             switch block {
             case .text(let text): text.plainText
-            case .task(let task): task.text
+            case .task(let task): task.text.plainText
             }
         }
         return ([note.title] + blocks).joined(separator: "\n")
