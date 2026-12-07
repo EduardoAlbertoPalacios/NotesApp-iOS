@@ -429,6 +429,104 @@ struct SaveNoteUseCaseTests {
         #expect(note.blocks == blocks)
     }
 
+    // MARK: - Fecha al volver al estado de apertura (spec 008, plan D-11)
+
+    @Test(
+        "given draft equal to the original after cleaning and different from last saved when saving then keeps the original updatedAt (RF-52, CL-11)"
+    )
+    func draftBackToOriginalRestoresDate() async throws {
+        let original = Note.fixture(
+            title: "Compras", blocks: [.text("Leche")], color: .sand, category: .personal, isPinned: true,
+            sequence: 4)
+        var lastSaved = original
+        lastSaved.title = "Compras hoy"
+        lastSaved.updatedAt = now
+        let repository = FakeNoteRepository(notes: [lastSaved])
+        var draft = NoteDraft(editing: original)
+        draft.title = "  Compras \n"
+        draft.blocks.append(.text(""))
+
+        let result = try await makeSut(repository: repository)(
+            draft, lastSaved: lastSaved, restoringDateOf: original)
+
+        #expect(result == .saved(original))
+        #expect(repository.savedBatches == [[original]])
+    }
+
+    @Test(
+        "given draft equal to the original except for the color when saving then saves with updatedAt now (CL-15)")
+    func draftWithOtherColorDoesNotRestoreDate() async throws {
+        let original = Note.fixture(title: "Compras", blocks: [.text("Leche")], color: .yellow)
+        var lastSaved = original
+        lastSaved.title = "Compras hoy"
+        lastSaved.color = .lavender
+        let repository = FakeNoteRepository(notes: [lastSaved])
+        var draft = NoteDraft(editing: original)
+        draft.color = .lavender
+
+        let result = try await makeSut(repository: repository)(
+            draft, lastSaved: lastSaved, restoringDateOf: original)
+
+        let note = try #require(repository.savedBatches.first?.first)
+        #expect(result == .saved(note))
+        #expect(note.updatedAt == now)
+        #expect(note.color == .lavender)
+    }
+
+    @Test("given draft different from the original when saving with it then saves with updatedAt now")
+    func draftDifferentFromOriginalUsesNow() async throws {
+        let original = Note.fixture(title: "Compras", blocks: [.text("Leche")])
+        let repository = FakeNoteRepository(notes: [original])
+        var draft = NoteDraft(editing: original)
+        draft.blocks = [.text("Pan")]
+
+        _ = try await makeSut(repository: repository)(draft, lastSaved: original, restoringDateOf: original)
+
+        let note = try #require(repository.savedBatches.first?.first)
+        #expect(note.updatedAt == now)
+    }
+
+    @Test("given draft equal to last saved and to the original when saving then skips (D-11)")
+    func draftEqualToLastSavedSkipsEvenWithOriginal() async throws {
+        let original = Note.fixture(title: "Compras")
+        let repository = FakeNoteRepository(notes: [original])
+
+        let result = try await makeSut(repository: repository)(
+            NoteDraft(editing: original), lastSaved: original, restoringDateOf: original)
+
+        #expect(result == .skipped)
+        #expect(repository.savedBatches.isEmpty)
+    }
+
+    @Test("given draft equal to last saved but not to the original when saving then skips (D-11)")
+    func draftEqualToLastSavedButNotOriginalSkips() async throws {
+        let original = Note.fixture(title: "Compras")
+        var lastSaved = original
+        lastSaved.title = "Compras hoy"
+        lastSaved.updatedAt = now
+        let repository = FakeNoteRepository(notes: [lastSaved])
+
+        let result = try await makeSut(repository: repository)(
+            NoteDraft(editing: lastSaved), lastSaved: lastSaved, restoringDateOf: original)
+
+        #expect(result == .skipped)
+        #expect(repository.savedBatches.isEmpty)
+    }
+
+    @Test("given draft equal to the original when saving without it then saves with updatedAt now (RF-51)")
+    func nilOriginalKeepsOldBehavior() async throws {
+        let original = Note.fixture(title: "Compras")
+        var lastSaved = original
+        lastSaved.title = "Compras hoy"
+        let repository = FakeNoteRepository(notes: [lastSaved])
+
+        _ = try await makeSut(repository: repository)(
+            NoteDraft(editing: original), lastSaved: lastSaved, restoringDateOf: nil)
+
+        let note = try #require(repository.savedBatches.first?.first)
+        #expect(note.updatedAt == now)
+    }
+
     // MARK: - Errores
 
     @Test("given save fails when saving changes then throws the same AppError")
