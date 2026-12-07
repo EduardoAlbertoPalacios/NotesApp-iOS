@@ -228,7 +228,8 @@ struct NoteEditorViewModelColorTests {
     func newNoteSavedWithDefaultColor() async throws {
         let viewModel = makeViewModel(settings: FakeSettingsRepository(defaultNoteColor: .plain))
         viewModel.send(.titleChanged("Compras"))
-        await waitUntil { clock.sleeperCount == 1 }
+        // El guardado y el cierre del paso de deshacer (spec 008, D-5).
+        await waitUntil { clock.sleeperCount == 2 }
 
         clock.advance(by: .seconds(1))
         await waitUntil { viewModel.state.saveStatus == .saved }
