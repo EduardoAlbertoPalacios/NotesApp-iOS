@@ -1,6 +1,6 @@
 # Plan 008 — Deshacer y rehacer en el editor
 
-Implementa la [spec 008](spec.md) (aprobada el 2026-12-07). Sigue `CLAUDE.md` y `.claude/rules/`. Toca dos módulos: `Domain` (reglas del historial y fecha al volver al estado de apertura) y `Presentation` (editor), además de `NotesAppUITests`. **No cambia `Data`, `Common` ni `NotesApp`. No hay esquema nuevo**: el historial no se guarda (RNF de datos).
+Implementa la [spec 008](spec.md) (aprobada el 2026-12-07). Sigue `CLAUDE.md` y `.claude/rules/`. Toca `Domain` (reglas del historial y fecha al volver al estado de apertura), `Presentation` (editor) y `NotesApp`, pero solo en los ajustes de idioma del proyecto (D-15, añadido tras el Paso 1), además de `NotesAppUITests`. **No cambia `Data` ni `Common`. No hay esquema nuevo**: el historial no se guarda (RNF de datos).
 
 ## Punto de partida
 
@@ -28,6 +28,7 @@ Implementa la [spec 008](spec.md) (aprobada el 2026-12-07). Sigue `CLAUDE.md` y 
 | D-12 | Botón «Deshacer» | Deja de ser `staticIcon`: es un `Button` con `.disabled(!state.canUndo)`, con la misma etiqueta, icono e identificador y una zona táctil de al menos 44 × 44 pt. Como «Aa», no quita el foco | RF-1 a RF-3, RNF de aspecto y accesibilidad |
 | D-13 | Duración | La historia vive en el ViewModel (`@State` de `NoteEditorRoute`): sobrevive al giro y a volver de segundo plano, y muere al salir del editor | RF-47 a RF-49 sin código extra. Se comprueba en las pruebas de UI (giro) y en la demo |
 | D-14 | Textos | Clave nueva: «Rehacer». «Deshacer» ya existe. Se insertan sin reescribir el JSON del catálogo | RNF de idioma, RF-9 |
+| D-15 | Idioma de la app | En el proyecto, `developmentRegion = es` y `knownRegions = (es, Base)`, que antes eran `en` | Paso 1: con solo `en` declarado, los botones de la alerta de agitar que pone iOS salían como «Undo» y «Cancel». Con `es` salen «Deshacer» y «Cancelar» (RF-9, RNF de idioma). Afecta también a los demás textos del sistema dentro de la app. Aprobado por el usuario el 2026-12-07 |
 
 ## Riesgos
 
@@ -54,6 +55,18 @@ Cada paso termina con el agente `test-writer` (pruebas), el agente `test-runner`
   - el título nuevo se ve igual que el de hoy (captura comparada con el Figma);
   - tiempo de deshacer en una nota de 10 000 caracteres.
 - Si algo falla, paro y te lo cuento antes de seguir.
+
+- **Resultado (2026-12-07, rama local `poc/008-undo`, sin fusionar; parche guardado en el scratchpad):** en `iPhone Duo`, con pruebas de UI (agitar con `simctl notify_post … com.apple.UIKit.SimulatorShake`):
+  - agitar muestra la alerta y llama al `undo()` y `redo()` propios con el cursor en el título, en el contenido y sin campo enfocado; sin campo enfocado, el teclado no aparece;
+  - ⌘Z y ⇧⌘Z funcionan en los tres casos (sin campo, gracias al respondedor invisible de D-10);
+  - `UIKit` no intenta registrar pasos propios y el texto escrito nunca se deshace por su cuenta;
+  - el título como `UITextView` se puede escribir y se encuentra por su identificador, pero ya no expone «Título» como texto de ayuda: hay que adaptar las pruebas de UI de la 002 que lo comprueban (Paso 4);
+  - el respondedor invisible solo toma el foco si nadie lo tiene; si no, le quitaba el foco al título (carrera).
+
+  Cambios al plan: D-15 (idioma de la app) y el Paso 1b. **Queda para la demo manual:** los tres dedos (el simulador no los admite), el dictado y el teclado japonés. **Queda para el Paso 5:** en algunas ejecuciones el primer ⌘Z justo después de escribir en el título no llegó (parece cosa de XCUITest), y abrir el teclado y desplazar hasta el cambio (RF-43, RF-44).
+
+### Paso 1b — NotesApp (`chore(app)`)
+- `developmentRegion = es` y `knownRegions = (es, Base)` (D-15). Se comprueba con la prueba de UI de agitar del Paso 5 (botones en español).
 
 ### Paso 2 — Domain (`feat(domain)`)
 - `NoteEditSnapshot`, `NoteEditCursor`, `NoteUndoHistory` y `NoteUndo` (D-1 a D-4, D-6).
@@ -109,7 +122,7 @@ Cada paso termina con el agente `test-writer` (pruebas), el agente `test-runner`
 | RF | Paso |
 |---|---|
 | RF-1 a RF-5 | 3, 4, 5 |
-| RF-6 a RF-10 | 1, 4, 5 y demo manual (agitar, tres dedos) |
+| RF-6 a RF-10 | 1, 1b, 4, 5 y demo manual (tres dedos) |
 | RF-11 a RF-17 | 2, 3, 4, 5 y demo manual |
 | RF-18 a RF-34 | 2, 3 |
 | RF-35 a RF-42 | 2, 3, 5 |
