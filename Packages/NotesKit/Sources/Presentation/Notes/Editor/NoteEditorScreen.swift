@@ -2,7 +2,7 @@ import Domain
 import SwiftUI
 
 /// Vista sin estado del editor (Figma "Editor"). Compartir y la barra inferior, salvo los botones de
-/// formato y de color, se dibujan como vistas estáticas: no tienen función (spec 002, RF-45, RF-46).
+/// formato, lista de tareas y color, se dibujan como vistas estáticas: no tienen función (spec 002, RF-45, RF-46).
 /// El botón de color abre la hoja "Color de la nota" (spec 005, RF-25 a RF-28). El menú ⋯
 /// solo ofrece "Eliminar nota" (spec 003, RF-1 a RF-3).
 struct NoteEditorScreen: View {
@@ -271,36 +271,28 @@ struct NoteEditorScreen: View {
         .accessibilityIdentifier(NoteEditorAccessibilityID.titleField)
     }
 
+    /// Contenido con formato y tareas, en un solo campo (spec 006; spec 007, plan D-1, D-8).
+    /// El título sigue siendo un `TextField`, siempre plano (spec 006, RF-19).
     private var content: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(Array(state.blocks.enumerated()), id: \.offset) { index, block in
-                switch block {
-                case .text(let text):
-                    textBlockField(index: index, text: text)
-                case .task(let task):
-                    taskRow(task, index: index)
-                }
-            }
-        }
-    }
-
-    /// Contenido con formato (spec 006). El título sigue siendo un `TextField`, siempre plano (RF-19).
-    private func textBlockField(index: Int, text: NoteText) -> some View {
-        let field = NoteEditorField.content(index: index)
-        let isFocused = state.focusedField == field
-        return FormattedTextView(
-            text: text,
-            selection: isFocused ? state.selection : nil,
-            typingStyles: isFocused ? state.typingStyles : [],
-            color: Palette.textPrimary,
-            accessibilityID: NoteEditorAccessibilityID.textBlock(index),
-            onTextChange: { onIntent(.textBlockChanged(index: index, text: $0, selection: $1)) },
-            onSelectionChange: { onIntent(.selectionChanged(index: index, range: $0)) },
-            onFocusChange: { onIntent($0 ? .fieldFocused(field) : .fieldUnfocused(field)) }
+        FormattedTextView(
+            content: state.content,
+            selection: state.focusedField == .content ? state.selection : nil,
+            typingStyles: state.focusedField == .content ? state.typingStyles : [],
+            colors: FormattedTextView.Colors(
+                text: Palette.textPrimary,
+                secondary: Palette.textSecondary,
+                checkbox: colors.checkboxPending,
+                accent: colors.checkboxDone
+            ),
+            onTextChange: { onIntent(.contentChanged(plainText: $0, selection: $1)) },
+            onSelectionChange: { onIntent(.selectionChanged($0)) },
+            onFocusChange: { onIntent($0 ? .fieldFocused(.content) : .fieldUnfocused(.content)) },
+            onCheckboxTap: { onIntent(.taskCheckboxTapped(line: $0)) },
+            onDeleteBackwardAtLineStart: { onIntent(.deleteBackwardAtLineStart(line: $0)) }
         )
         // `UITextView` no tiene texto de ayuda: se superpone, sin capturar toques (RF-9 de la spec 002).
         .overlay(alignment: .topLeading) {
-            if state.isContentEmpty, text.plainText.isEmpty {
+            if state.isContentEmpty {
                 Text("Escribir nota…", bundle: .module)
                     .font(.body)
                     .foregroundStyle(Palette.textSecondary)
@@ -308,25 +300,6 @@ struct NoteEditorScreen: View {
                     .accessibilityIdentifier(NoteEditorAccessibilityID.contentPlaceholder)
             }
         }
-    }
-
-    /// Tarea de solo lectura: se ve con su casilla, pero no se marca ni se edita (RF-11, RF-12).
-    private func taskRow(_ task: NoteTask, index: Int) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: task.isDone ? "checkmark.square.fill" : "square")
-                .foregroundStyle(task.isDone ? colors.accent : Palette.textSecondary)
-            Text(task.text)
-                .strikethrough(task.isDone)
-                .foregroundStyle(task.isDone ? Palette.textSecondary : Palette.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.body)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(task.text))
-        .accessibilityValue(
-            task.isDone ? Text("completada", bundle: .module) : Text("pendiente", bundle: .module)
-        )
-        .accessibilityIdentifier(NoteEditorAccessibilityID.task(index))
     }
 
     // MARK: - Estado del guardado
@@ -365,7 +338,7 @@ struct NoteEditorScreen: View {
         HStack {
             formatButton
             Spacer()
-            staticIcon("checklist", label: "Lista de tareas", id: NoteEditorAccessibilityID.checklistButton)
+            checklistButton
             Spacer()
             staticIcon("photo", label: "Insertar imagen", id: NoteEditorAccessibilityID.imageButton)
             Spacer()
@@ -378,6 +351,19 @@ struct NoteEditorScreen: View {
         .background(colors.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
+    }
+
+    /// "Lista de tareas": solo con el cursor en el contenido (spec 007, RF-2 a RF-4, D-13). Como
+    /// "Aa", no quita el foco al contenido (Paso 1 del plan 007).
+    private var checklistButton: some View {
+        Button {
+            onIntent(.checklistButtonTapped)
+        } label: {
+            barIcon("checklist")
+        }
+        .disabled(!state.isChecklistButtonEnabled)
+        .accessibilityLabel(Text("Lista de tareas", bundle: .module))
+        .accessibilityIdentifier(NoteEditorAccessibilityID.checklistButton)
     }
 
     /// "Aa": solo con el cursor en el contenido (spec 006, RF-1 a RF-3, D-13). El menú sale por
@@ -527,7 +513,7 @@ private enum EditorPreviewData {
     /// Contenido con negrita, subrayado y tachado (spec 006).
     static var formatted: NoteEditorState {
         var state = withText
-        state.blocks = [
+        state.content = NoteContent(blocks: [
             .text(
                 NoteText(runs: [
                     NoteTextRun("Nuevo lanzamiento: ", styles: .bold),
@@ -536,14 +522,14 @@ private enum EditorPreviewData {
                     NoteTextRun("\n• Textos claros", styles: .strikethrough),
                 ])
             )
-        ]
+        ])
         return state
     }
 
     /// Cursor en el contenido: "Aa" habilitado (RF-1).
     static var contentFocused: NoteEditorState {
         var state = formatted
-        state.focusedField = .content(index: 0)
+        state.focusedField = .content
         state.selection = 0..<0
         return state
     }
@@ -553,6 +539,27 @@ private enum EditorPreviewData {
         var state = contentFocused
         state.selection = 19..<29
         state.isFormatMenuPresented = true
+        return state
+    }
+
+    /// Tareas pendientes, completadas y con formato, con una línea de texto entre ellas (spec 007).
+    static var formattedTasks: NoteEditorState {
+        var state = withTasks
+        state.content = NoteContent(blocks: [
+            .text("Para el finde:"),
+            .task(NoteTask(text: NoteText(runs: [NoteTextRun("Tomates "), NoteTextRun("maduros", styles: .bold)]))),
+            .task(NoteTask(text: NoteText(runs: [NoteTextRun("Pan", styles: .underline)]), isDone: true)),
+            .task(NoteTask(text: "Una tarea larga que ocupa más de una línea en la pantalla del iPhone")),
+            .text(""),
+        ])
+        return state
+    }
+
+    /// Cursor en una tarea: "Aa" y "Lista de tareas" habilitados (spec 007, RF-2, RF-33).
+    static var taskFocused: NoteEditorState {
+        var state = formattedTasks
+        state.focusedField = .content
+        state.selection = 20..<20
         return state
     }
 
@@ -575,6 +582,26 @@ private enum EditorPreviewData {
 
 #Preview("Con tareas") {
     NoteEditorScreen(state: EditorPreviewData.withTasks, now: EditorPreviewData.now, onIntent: { _ in })
+}
+
+#Preview("Tareas con formato · botones deshabilitados") {
+    NoteEditorScreen(state: EditorPreviewData.formattedTasks, now: EditorPreviewData.now, onIntent: { _ in })
+}
+
+#Preview("Tareas · cursor en una tarea") {
+    NoteEditorScreen(state: EditorPreviewData.taskFocused, now: EditorPreviewData.now, onIntent: { _ in })
+}
+
+#Preview("Tareas · Oscuro y Sin color") {
+    var state = EditorPreviewData.formattedTasks
+    state.color = .plain
+    return NoteEditorScreen(state: state, now: EditorPreviewData.now, onIntent: { _ in })
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Tareas · Texto grande") {
+    NoteEditorScreen(state: EditorPreviewData.formattedTasks, now: EditorPreviewData.now, onIntent: { _ in })
+        .dynamicTypeSize(.accessibility2)
 }
 
 #Preview("Fijada con categoría") {

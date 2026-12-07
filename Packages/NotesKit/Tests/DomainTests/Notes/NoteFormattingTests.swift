@@ -316,4 +316,40 @@ struct NoteFormattingTests {
     func typingStylesReplacingEmptyText() {
         #expect(NoteFormatting.typingStyles(replacing: 0..<3, of: NoteText()) == [])
     }
+
+    // MARK: - Varias líneas (spec 007: los saltos de línea del contenido no tienen formato)
+
+    private let boldLines = NoteText.styled(("Leche", .bold), ("\n", []), ("Pan", .bold))
+
+    @Test(
+        "given a range over several bold lines joined by plain line breaks when reading fully applied then returns bold"
+    )
+    func fullyAppliedIgnoresLineBreaks() {
+        #expect(NoteFormatting.fullyApplied(in: 0..<9, of: boldLines) == .bold)
+    }
+
+    @Test("given a range with only line breaks when reading fully applied then returns no format")
+    func fullyAppliedOnlyLineBreaks() {
+        let text = NoteText.styled(("Leche", .bold), ("\n\n", []), ("Pan", .bold))
+
+        #expect(NoteFormatting.fullyApplied(in: 5..<7, of: text) == [])
+        #expect(NoteFormatting.fullyApplied(in: 5..<6, of: boldLines) == [])
+    }
+
+    @Test("given a range over several bold lines when toggling bold then removes it from all of them (spec 006, RF-11)")
+    func toggleRemovesBoldAcrossLines() {
+        let result = NoteFormatting.toggle(.bold, in: 0..<9, of: boldLines)
+
+        #expect(result == NoteText("Leche\nPan"))
+    }
+
+    @Test("given a range over several lines with one not bold when toggling bold then applies it to all of them")
+    func toggleAppliesBoldAcrossLines() {
+        let text = NoteText.styled(("Leche", .bold), ("\nPan", []))
+
+        let result = NoteFormatting.toggle(.bold, in: 0..<9, of: text)
+
+        #expect(NoteFormatting.fullyApplied(in: 0..<9, of: result) == .bold)
+        #expect(result.plainText == "Leche\nPan")
+    }
 }

@@ -43,10 +43,11 @@ public enum NoteBlock: Hashable, Sendable {
 
 /// Una tarea de una lista de tareas.
 public struct NoteTask: Hashable, Sendable {
-    public var text: String
+    /// Texto de la tarea, con formato (spec 007, RF-35).
+    public var text: NoteText
     public var isDone: Bool
 
-    public init(text: String, isDone: Bool = false) {
+    public init(text: NoteText, isDone: Bool = false) {
         self.text = text
         self.isDone = isDone
     }

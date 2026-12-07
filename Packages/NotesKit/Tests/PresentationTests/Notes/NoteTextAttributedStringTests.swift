@@ -111,4 +111,79 @@ struct NoteTextAttributedStringTests {
         #expect(attributed.characters.isEmpty)
         #expect(visibleRuns(of: attributed).isEmpty)
     }
+
+    // MARK: - Tareas (spec 007)
+
+    private let formattedTask = NoteText.styled(("Leche", .bold), (" de avena ", []), ("entera", .underline))
+
+    @Test(
+        "given pending task with bold and underline runs when converting to attributed string then keeps each run's format without strikethrough (RF-45)"
+    )
+    func pendingTaskKeepsFormat() {
+        let task = NoteTask(text: formattedTask, isDone: false)
+
+        let runs = visibleRuns(of: task.attributedString)
+
+        #expect(
+            runs == [
+                VisibleRun("Leche", bold: true),
+                VisibleRun(" de avena "),
+                VisibleRun("entera", underline: true),
+            ]
+        )
+    }
+
+    @Test(
+        "given pending task struck through by the user when converting to attributed string then only that run is struck through (RF-31)"
+    )
+    func pendingTaskKeepsUserStrikethrough() {
+        let task = NoteTask(text: .styled(("Pan", .strikethrough), (" integral", .bold)), isDone: false)
+
+        let runs = visibleRuns(of: task.attributedString)
+
+        #expect(runs == [VisibleRun("Pan", strikethrough: true), VisibleRun(" integral", bold: true)])
+    }
+
+    @Test(
+        "given completed task with bold and underline runs when converting to attributed string then every run is struck through and keeps its format (RF-44, RF-45)"
+    )
+    func completedTaskIsStruckThrough() {
+        let task = NoteTask(text: formattedTask, isDone: true)
+
+        let runs = visibleRuns(of: task.attributedString)
+
+        #expect(
+            runs == [
+                VisibleRun("Leche", bold: true, strikethrough: true),
+                VisibleRun(" de avena ", strikethrough: true),
+                VisibleRun("entera", underline: true, strikethrough: true),
+            ]
+        )
+        #expect(String(task.attributedString.characters) == formattedTask.plainText)
+    }
+
+    @Test(
+        "given completed task when converting to attributed string then its stored text keeps its own format without the done strikethrough (RF-31)"
+    )
+    func completedTaskTextIsUnchanged() {
+        let task = NoteTask(text: formattedTask, isDone: true)
+
+        _ = task.attributedString
+
+        #expect(task.text == formattedTask)
+        #expect(
+            visibleRuns(of: task.text.attributedString) == [
+                VisibleRun("Leche", bold: true),
+                VisibleRun(" de avena "),
+                VisibleRun("entera", underline: true),
+            ]
+        )
+    }
+
+    @Test("given empty completed task when converting to attributed string then result is empty")
+    func emptyCompletedTask() {
+        let attributed = NoteTask(text: "", isDone: true).attributedString
+
+        #expect(attributed.characters.isEmpty)
+    }
 }

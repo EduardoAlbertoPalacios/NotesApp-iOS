@@ -3,8 +3,8 @@ import Foundation
 
 struct NoteEditorState: Equatable, Sendable {
     var title: String
-    /// Contenido editable: los bloques `.text` se editan, los `.task` solo se muestran.
-    var blocks: [NoteBlock]
+    /// Contenido editable: todo el texto y el tipo de cada línea (spec 007, plan D-1, D-10).
+    var content: NoteContent
     var category: NoteCategory?
     var color: NoteColor
     var isPinned: Bool
@@ -18,30 +18,25 @@ struct NoteEditorState: Equatable, Sendable {
     var colorSheet: NoteColorSheetState?
     /// Campo con el cursor; `nil` si ninguno (spec 006, RF-1 a RF-3).
     var focusedField: NoteEditorField?
-    /// Selección del bloque de texto enfocado, en offsets UTF-16; vacía si solo hay cursor.
+    /// Selección del contenido, en offsets UTF-16; vacía si solo hay cursor. `nil` sin cursor en el contenido.
     var selection: Range<Int>?
     /// Formatos que tendrá lo que se escriba a continuación (spec 006, RF-13 a RF-17).
     var typingStyles: NoteTextStyles = []
     var isFormatMenuPresented = false
 
-    /// "Aa" solo funciona con el cursor en el contenido (spec 006, RF-1 a RF-3).
-    var isFormatButtonEnabled: Bool { focusedTextBlockIndex != nil }
+    /// "Aa" solo funciona con el cursor en el contenido, también en una tarea (spec 006,
+    /// RF-1 a RF-3; spec 007, RF-33).
+    var isFormatButtonEnabled: Bool { focusedField == .content }
 
-    /// Índice del bloque de texto con el cursor, si lo hay.
-    var focusedTextBlockIndex: Int? {
-        guard case .content(let index) = focusedField, blocks.indices.contains(index),
-            case .text = blocks[index]
-        else { return nil }
-        return index
-    }
+    /// "Lista de tareas", con la misma regla que "Aa" (spec 007, RF-2 a RF-4).
+    var isChecklistButtonEnabled: Bool { focusedField == .content }
 
     /// Opciones marcadas en el menú: las que tiene toda la selección o, sin selección, las
-    /// activas para lo que se escriba (spec 006, RF-7, RF-8).
+    /// activas para lo que se escriba (spec 006, RF-7, RF-8). Solo cuenta el formato guardado:
+    /// el tachado de una tarea completada no marca "Tachado" (spec 007, RF-32).
     var formatMenuActiveStyles: NoteTextStyles {
-        guard let index = focusedTextBlockIndex, let selection, !selection.isEmpty,
-            case .text(let text) = blocks[index]
-        else { return typingStyles }
-        return NoteFormatting.fullyApplied(in: selection, of: text)
+        guard focusedField == .content, let selection, !selection.isEmpty else { return typingStyles }
+        return NoteFormatting.fullyApplied(in: selection, of: content.text)
     }
 
     /// Muestra el texto de ayuda "Título" (RF-8).
@@ -49,18 +44,15 @@ struct NoteEditorState: Equatable, Sendable {
 
     /// Muestra el texto de ayuda "Escribir nota…" (RF-9): no hay tareas ni texto escrito.
     var isContentEmpty: Bool {
-        blocks.allSatisfy { block in
-            guard case .text(let text) = block else { return false }
-            return text.plainText.isEmpty
-        }
+        content.text.plainText.isEmpty && !content.lineKinds.contains(where: \.isTask)
     }
 }
 
 /// Campo del editor que puede tener el cursor.
 enum NoteEditorField: Hashable, Sendable {
     case title
-    /// Bloque de texto `index` de `NoteEditorState.blocks`.
-    case content(index: Int)
+    /// El contenido, que se edita en un solo campo (spec 007, plan D-10).
+    case content
 }
 
 enum NoteEditorSaveStatus: Equatable, Sendable {
@@ -80,7 +72,7 @@ extension NoteEditorState {
         case .newNote:
             return NoteEditorState(
                 title: "",
-                blocks: [.text("")],
+                content: NoteContent(blocks: [.text("")]),
                 category: nil,
                 color: defaultColor,
                 isPinned: false,
@@ -90,7 +82,7 @@ extension NoteEditorState {
         case .note(let note):
             return NoteEditorState(
                 title: note.title,
-                blocks: withTrailingTextBlock(note.blocks),
+                content: NoteContent(blocks: withTrailingTextBlock(note.blocks)),
                 category: note.category,
                 color: note.color,
                 isPinned: note.isPinned,

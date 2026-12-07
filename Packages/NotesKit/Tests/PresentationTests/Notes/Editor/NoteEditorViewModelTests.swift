@@ -60,7 +60,7 @@ struct NoteEditorViewModelTests {
     func savesAfterOneSecond() async throws {
         let viewModel = makeViewModel()
         viewModel.send(.titleChanged("Compras"))
-        viewModel.send(.textBlockChanged(index: 0, text: "Leche"))
+        viewModel.send(.contentChanged(plainText: "Leche", selection: 5..<5))
         await waitForScheduledSave()
 
         clock.advance(by: .seconds(1))
@@ -82,7 +82,7 @@ struct NoteEditorViewModelTests {
         viewModel.send(.titleChanged("Compras"))
         await waitForScheduledSave()
         clock.advance(by: .milliseconds(600))
-        viewModel.send(.textBlockChanged(index: 0, text: "Leche"))
+        viewModel.send(.contentChanged(plainText: "Leche", selection: 5..<5))
         await waitForScheduledSave()
         clock.advance(by: .milliseconds(999))
         await yieldMany()
@@ -252,7 +252,7 @@ struct NoteEditorViewModelTests {
         await waitUntil { viewModel.state.saveStatus == .failed }
         repository.failSaves(with: nil)
 
-        viewModel.send(.textBlockChanged(index: 0, text: "Leche"))
+        viewModel.send(.contentChanged(plainText: "Leche", selection: 5..<5))
         await waitForScheduledSave()
         clock.advance(by: .seconds(1))
         await waitUntil { viewModel.state.saveStatus == .saved }
@@ -363,7 +363,7 @@ struct NoteEditorViewModelTests {
         )
         var effects = viewModel.effects().makeAsyncIterator()
         viewModel.send(.titleChanged("Compras"))
-        viewModel.send(.textBlockChanged(index: 0, text: "Leche"))
+        viewModel.send(.contentChanged(plainText: "Leche", selection: 5..<5))
 
         viewModel.send(.deleteTapped)
 
@@ -445,7 +445,7 @@ struct NoteEditorViewModelTests {
         await waitUntil { viewModel.state.isDeleteErrorPresented }
 
         #expect(viewModel.state.title == "Compras del sábado")
-        #expect(viewModel.state.blocks == [.text("Leche")])
+        #expect(viewModel.state.content.blocks == [.text("Leche")])
         #expect(repository.deletedIDs.isEmpty)
         await expectNoEffect(in: stream, of: viewModel)
     }

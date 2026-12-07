@@ -2,12 +2,18 @@ import Domain
 
 enum NoteEditorIntent: Equatable, Sendable {
     case titleChanged(String)
-    /// Cambio en el bloque de texto `index` de `NoteEditorState.blocks`, con su formato y la
-    /// selección (offsets UTF-16) que queda tras el cambio. Lo escrito ya trae los formatos
-    /// activos, así que este intent no los recalcula (spec 006, RF-15).
-    case textBlockChanged(index: Int, text: NoteText, selection: Range<Int>? = nil)
-    /// El cursor o la selección del bloque de texto `index` cambió sin cambiar el texto (spec 006, RF-16).
-    case selectionChanged(index: Int, range: Range<Int>)
+    /// El usuario cambió el texto del contenido: llega el texto plano resultante y la selección
+    /// (offsets UTF-16) que queda. El ViewModel deduce qué cambió y le da los formatos activos
+    /// (spec 006, RF-15, RF-24; plan 007, D-6, D-7).
+    case contentChanged(plainText: String, selection: Range<Int>)
+    /// El cursor o la selección del contenido cambió sin cambiar el texto (spec 006, RF-16).
+    case selectionChanged(Range<Int>)
+    /// Botón "Lista de tareas" (spec 007, RF-5 a RF-9).
+    case checklistButtonTapped
+    /// Casilla de la tarea de la línea `line` (spec 007, RF-23, RF-24).
+    case taskCheckboxTapped(line: Int)
+    /// Borrar con el cursor al inicio de la línea `line`, sin selección (spec 007, RF-17, RF-18).
+    case deleteBackwardAtLineStart(line: Int)
     /// Un campo recibió el cursor (spec 006, RF-1, RF-2).
     case fieldFocused(NoteEditorField)
     /// Un campo perdió el cursor. Solo cuenta si era el enfocado: al pasar de un campo a otro,

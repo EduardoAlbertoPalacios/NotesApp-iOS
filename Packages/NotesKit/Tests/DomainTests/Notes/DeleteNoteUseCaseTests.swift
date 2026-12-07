@@ -100,8 +100,9 @@ struct DeleteNoteUseCaseTests {
 
     // MARK: - Limpieza
 
+    // Spec 007, plan D-12: solo se quitan los bloques de texto en blanco del final.
     @Test(
-        "given title with outer whitespace and blank text blocks when deleting then copy has trimmed title, no blank text and keeps tasks"
+        "given title with outer whitespace and blank text blocks when deleting then copy has trimmed title, no trailing blank text and keeps tasks"
     )
     func cleansDraftInCopy() async throws {
         let saved = Note.fixture(title: "Tareas")
@@ -116,7 +117,7 @@ struct DeleteNoteUseCaseTests {
 
         let note = try #require(result.deletedNote)
         #expect(note.title == "Tareas  de hoy")
-        #expect(note.blocks == [.task(done), .text("Nota"), .task(pending)])
+        #expect(note.blocks == [.text("  "), .task(done), .text("Nota"), .task(pending)])
     }
 
     @Test("given only tasks and blank title when deleting then is not treated as empty")
@@ -161,6 +162,29 @@ struct DeleteNoteUseCaseTests {
         let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
 
         #expect(result == .deleted(saved))
+    }
+
+    // MARK: - Lista de tareas (spec 007)
+
+    @Test(
+        "given draft with completed and pending formatted tasks when deleting then the undo copy keeps tasks, states and format (RF-40)"
+    )
+    func undoCopyKeepsTasks() async throws {
+        let saved = Note.fixture(title: "Compras", blocks: [.task(NoteTask(text: "Leche"))], sequence: 4)
+        let repository = FakeNoteRepository(notes: [saved])
+        let blocks: [NoteBlock] = [
+            .task(NoteTask(text: .styled(("Leche", .bold), (" de avena", [])), isDone: true)),
+            .text(""),
+            .task(NoteTask(text: .styled(("Pan", [.underline, .strikethrough])))),
+        ]
+        var draft = NoteDraft(editing: saved)
+        draft.blocks = blocks + [.text("")]
+
+        let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
+
+        let note = try #require(result.deletedNote)
+        #expect(note.blocks == blocks)
+        #expect(repository.deletedIDs == [saved.id])
     }
 
     // MARK: - Errores
