@@ -15,7 +15,14 @@ public struct SaveNoteUseCase: Sendable {
     /// - Parameters:
     ///   - draft: lo que hay en el editor.
     ///   - lastSaved: la última versión guardada de esa nota, o `nil` si nunca se guardó.
-    public func callAsFunction(_ draft: NoteDraft, lastSaved: Note?) async throws(AppError) -> NoteSaveResult {
+    ///   - original: la nota tal como se abrió, cuando el cambio viene de deshacer o rehacer. Si
+    ///     el borrador vuelve a ser igual que ella, se guarda con su fecha de última edición en
+    ///     lugar de la actual (spec 008, RF-52).
+    public func callAsFunction(
+        _ draft: NoteDraft,
+        lastSaved: Note?,
+        restoringDateOf original: Note? = nil
+    ) async throws(AppError) -> NoteSaveResult {
         let title = draft.cleanedTitle
         let blocks = draft.cleanedBlocks
 
@@ -27,13 +34,7 @@ public struct SaveNoteUseCase: Sendable {
             return .deleted
         }
 
-        if let lastSaved,
-            lastSaved.title == title,
-            lastSaved.blocks == blocks,
-            lastSaved.color == draft.color,
-            lastSaved.category == draft.category,
-            lastSaved.isPinned == draft.isPinned
-        {
+        if let lastSaved, Self.matches(lastSaved, title: title, blocks: blocks, draft: draft) {
             // Sin cambios (tampoco de color): no se toca la fecha de última edición (RF-28; spec 005, RF-49).
             return .skipped
         }
@@ -53,10 +54,25 @@ public struct SaveNoteUseCase: Sendable {
             color: draft.color,
             category: draft.category,
             isPinned: draft.isPinned,
-            updatedAt: dateProvider.now(),
+            updatedAt: restoredDate(original, title: title, blocks: blocks, draft: draft) ?? dateProvider.now(),
             sequence: sequence
         )
         try await repository.save([note])
         return .saved(note)
+    }
+
+    /// La fecha de `original` si el borrador limpio vuelve a ser igual que ella (RF-52).
+    private func restoredDate(_ original: Note?, title: String, blocks: [NoteBlock], draft: NoteDraft) -> Date? {
+        guard let original, Self.matches(original, title: title, blocks: blocks, draft: draft) else { return nil }
+        return original.updatedAt
+    }
+
+    /// Igual en todo lo que el usuario puede cambiar en el editor.
+    private static func matches(_ note: Note, title: String, blocks: [NoteBlock], draft: NoteDraft) -> Bool {
+        note.title == title
+            && note.blocks == blocks
+            && note.color == draft.color
+            && note.category == draft.category
+            && note.isPinned == draft.isPinned
     }
 }
