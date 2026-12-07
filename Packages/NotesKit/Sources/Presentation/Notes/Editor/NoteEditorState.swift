@@ -23,6 +23,15 @@ struct NoteEditorState: Equatable, Sendable {
     /// Formatos que tendrá lo que se escriba a continuación (spec 006, RF-13 a RF-17).
     var typingStyles: NoteTextStyles = []
     var isFormatMenuPresented = false
+    /// Selección del título, en offsets UTF-16. `nil` sin cursor en el título (spec 008, RF-40).
+    var titleSelection: Range<Int>?
+    /// Hay pasos que deshacer: habilita "Deshacer" (spec 008, RF-2, RF-3).
+    var canUndo = false
+    /// Hay pasos que rehacer con los gestos del sistema (spec 008, RF-11, RF-16).
+    var canRedo = false
+    /// Tras deshacer o rehacer, dónde debe quedar el cursor: el campo lo toma, muestra el
+    /// teclado y se desplaza hasta él (spec 008, RF-40, RF-41, RF-43, RF-44; plan D-10).
+    var cursorRequest: NoteEditorCursorRequest?
 
     /// "Aa" solo funciona con el cursor en el contenido, también en una tarea (spec 006,
     /// RF-1 a RF-3; spec 007, RF-33).
@@ -46,6 +55,12 @@ struct NoteEditorState: Equatable, Sendable {
     var isContentEmpty: Bool {
         content.text.plainText.isEmpty && !content.lineKinds.contains(where: \.isTask)
     }
+}
+
+/// Petición de colocar el cursor. `id` cambia en cada petición, aunque el cursor sea el mismo.
+struct NoteEditorCursorRequest: Equatable, Sendable {
+    let id: Int
+    let cursor: NoteEditCursor
 }
 
 /// Campo del editor que puede tener el cursor.
