@@ -11,6 +11,8 @@ enum NoteEditorAccessibilityID {
     static let headerCategory = "noteEditor.header.category"
     static let headerDate = "noteEditor.header.date"
     static let titleField = "noteEditor.titleField"
+    /// Texto de ayuda "Título" superpuesto al título vacío (spec 008, plan D-8).
+    static let titlePlaceholder = "noteEditor.titlePlaceholder"
     static let saveStatus = "noteEditor.saveStatus"
     static let saveError = "noteEditor.saveError"
     static let formatButton = "noteEditor.toolbar.format"

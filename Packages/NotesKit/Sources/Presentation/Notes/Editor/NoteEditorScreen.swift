@@ -2,7 +2,7 @@ import Domain
 import SwiftUI
 
 /// Vista sin estado del editor (Figma "Editor"). Compartir y la barra inferior, salvo los botones de
-/// formato, lista de tareas y color, se dibujan como vistas estáticas: no tienen función (spec 002, RF-45, RF-46).
+/// formato, lista de tareas, deshacer y color, se dibujan como vistas estáticas: no tienen función (spec 002, RF-45, RF-46).
 /// El botón de color abre la hoja "Color de la nota" (spec 005, RF-25 a RF-28). El menú ⋯
 /// solo ofrece "Eliminar nota" (spec 003, RF-1 a RF-3).
 struct NoteEditorScreen: View {
@@ -11,9 +11,9 @@ struct NoteEditorScreen: View {
     let onIntent: (NoteEditorIntent) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
-    /// Solo informa al estado de qué campo tiene el cursor (spec 006, RF-2): el foco del
-    /// contenido lo avisa `FormattedTextView`.
-    @FocusState private var isTitleFocused: Bool
+    /// Historial compartido por el título, el contenido y los gestos del sistema (spec 008, D-9).
+    /// No es estado de la pantalla: solo reenvía al ViewModel.
+    @State private var undoManager = NoteEditorUndoManager()
     private let dateFormatter = NoteDateFormatter()
 
     /// Cambian solo cuando cambia `state.color`, es decir, al pulsar "Aplicar color" (RF-68, RF-69).
@@ -101,6 +101,9 @@ struct NoteEditorScreen: View {
             // En el ScrollView y no en el contenedor: si no, sustituye los identificadores
             // de las barras superior e inferior (como en `NoteListScreen`).
             .accessibilityIdentifier(NoteEditorAccessibilityID.screen)
+            .background(
+                NoteEditorUndoResponder(isActive: state.focusedField == nil, undoManager: configuredUndoManager)
+            )
             bottomBar
         }
         .environment(\.colorScheme, colors.usesLightScheme ? .light : colorScheme)
@@ -254,37 +257,56 @@ struct NoteEditorScreen: View {
 
     // MARK: - Título y contenido
 
+    /// Título en un `UITextView` (spec 008, plan D-8), con el texto de ayuda superpuesto como en
+    /// el contenido (RF-8 de la spec 002).
     private var titleField: some View {
-        TextField(
-            text: Binding(get: { state.title }, set: { onIntent(.titleChanged($0)) }),
-            prompt: Text("Título", bundle: .module),
-            axis: .vertical
-        ) {
-            Text("Título", bundle: .module)
+        TitleTextView(
+            text: state.title,
+            cursorRequest: state.cursorRequest,
+            textColor: Palette.textPrimary,
+            undoManager: configuredUndoManager,
+            onTextChange: { onIntent(.titleChanged($0, selection: $1, origin: $2)) },
+            onSelectionChange: { onIntent(.titleSelectionChanged($0)) },
+            onFocusChange: { onIntent($0 ? .fieldFocused(.title) : .fieldUnfocused(.title)) }
+        )
+        .overlay(alignment: .topLeading) {
+            if state.isTitleEmpty {
+                Text("Título", bundle: .module)
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(Palette.textSecondary)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .accessibilityIdentifier(NoteEditorAccessibilityID.titlePlaceholder)
+            }
         }
-        .font(.largeTitle.bold())
-        .foregroundStyle(Palette.textPrimary)
-        .focused($isTitleFocused)
-        .onChange(of: isTitleFocused) { _, isFocused in
-            onIntent(isFocused ? .fieldFocused(.title) : .fieldUnfocused(.title))
-        }
-        .accessibilityIdentifier(NoteEditorAccessibilityID.titleField)
+    }
+
+    /// El `UndoManager` compartido, al día con el estado (spec 008, plan D-9).
+    private var configuredUndoManager: NoteEditorUndoManager {
+        undoManager.actions = NoteEditorUndoManager.Actions(
+            canUndo: state.canUndo,
+            canRedo: state.canRedo,
+            undo: { [onIntent] in onIntent(.undoRequested) },
+            redo: { [onIntent] in onIntent(.redoRequested) }
+        )
+        return undoManager
     }
 
     /// Contenido con formato y tareas, en un solo campo (spec 006; spec 007, plan D-1, D-8).
-    /// El título sigue siendo un `TextField`, siempre plano (spec 006, RF-19).
     private var content: some View {
         FormattedTextView(
             content: state.content,
             selection: state.focusedField == .content ? state.selection : nil,
             typingStyles: state.focusedField == .content ? state.typingStyles : [],
+            cursorRequest: state.cursorRequest,
             colors: FormattedTextView.Colors(
                 text: Palette.textPrimary,
                 secondary: Palette.textSecondary,
                 checkbox: colors.checkboxPending,
                 accent: colors.checkboxDone
             ),
-            onTextChange: { onIntent(.contentChanged(plainText: $0, selection: $1)) },
+            undoManager: configuredUndoManager,
+            onTextChange: { onIntent(.contentChanged(plainText: $0, selection: $1, origin: $2)) },
             onSelectionChange: { onIntent(.selectionChanged($0)) },
             onFocusChange: { onIntent($0 ? .fieldFocused(.content) : .fieldUnfocused(.content)) },
             onCheckboxTap: { onIntent(.taskCheckboxTapped(line: $0)) },
@@ -342,7 +364,7 @@ struct NoteEditorScreen: View {
             Spacer()
             staticIcon("photo", label: "Insertar imagen", id: NoteEditorAccessibilityID.imageButton)
             Spacer()
-            staticIcon("arrow.uturn.backward", label: "Deshacer", id: NoteEditorAccessibilityID.undoButton)
+            undoButton
             Spacer()
             colorButton
         }
@@ -351,6 +373,19 @@ struct NoteEditorScreen: View {
         .background(colors.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
+    }
+
+    /// "Deshacer": habilitado mientras haya pasos (spec 008, RF-1 a RF-3, D-12). Como "Aa", no
+    /// quita el foco al campo.
+    private var undoButton: some View {
+        Button {
+            onIntent(.undoRequested)
+        } label: {
+            barIcon("arrow.uturn.backward")
+        }
+        .disabled(!state.canUndo)
+        .accessibilityLabel(Text("Deshacer", bundle: .module))
+        .accessibilityIdentifier(NoteEditorAccessibilityID.undoButton)
     }
 
     /// "Lista de tareas": solo con el cursor en el contenido (spec 007, RF-2 a RF-4, D-13). Como
@@ -602,6 +637,20 @@ private enum EditorPreviewData {
 #Preview("Tareas · Texto grande") {
     NoteEditorScreen(state: EditorPreviewData.formattedTasks, now: EditorPreviewData.now, onIntent: { _ in })
         .dynamicTypeSize(.accessibility2)
+}
+
+#Preview("Con texto · Deshacer habilitado") {
+    var state = EditorPreviewData.withText
+    state.canUndo = true
+    return NoteEditorScreen(state: state, now: EditorPreviewData.now, onIntent: { _ in })
+}
+
+#Preview("Título vacío · Deshacer habilitado · Oscuro") {
+    var state = EditorPreviewData.withText
+    state.title = ""
+    state.canUndo = true
+    return NoteEditorScreen(state: state, now: EditorPreviewData.now, onIntent: { _ in })
+        .preferredColorScheme(.dark)
 }
 
 #Preview("Fijada con categoría") {

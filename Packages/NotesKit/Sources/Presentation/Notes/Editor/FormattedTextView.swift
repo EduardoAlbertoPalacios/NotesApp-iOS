@@ -15,8 +15,11 @@ struct FormattedTextView: UIViewRepresentable {
     /// Selección del estado; `nil` si el contenido no tiene el cursor.
     let selection: Range<Int>?
     let typingStyles: NoteTextStyles
+    /// Tras deshacer o rehacer: dónde poner el cursor (spec 008, plan D-10).
+    let cursorRequest: NoteEditorCursorRequest?
     let colors: Colors
-    let onTextChange: (String, Range<Int>) -> Void
+    let undoManager: NoteEditorUndoManager
+    let onTextChange: (String, Range<Int>, NoteEditOrigin) -> Void
     let onSelectionChange: (Range<Int>) -> Void
     let onFocusChange: (Bool) -> Void
     let onCheckboxTap: (Int) -> Void
@@ -37,6 +40,7 @@ struct FormattedTextView: UIViewRepresentable {
     func makeUIView(context: Context) -> NoteContentView {
         let view = NoteContentView()
         let textView = view.textView
+        textView.editorUndoManager = undoManager
         textView.allowsEditingTextAttributes = false
         textView.isScrollEnabled = false
         textView.backgroundColor = .clear
@@ -83,6 +87,7 @@ struct FormattedTextView: UIViewRepresentable {
         /// El usuario escribió desde el último pintado: si el estado coincide con el campo en
         /// texto y tipos de línea, lo escrito ya se ve bien (lleva los `typingAttributes`).
         private var userEditedSinceRender = false
+        private var appliedCursorRequestID: Int?
 
         init(parent: FormattedTextView) {
             self.parent = parent
@@ -112,6 +117,13 @@ struct FormattedTextView: UIViewRepresentable {
             }
             textView.typingAttributes = typingAttributes(view, palette: palette, at: textView.selectedRange.location)
             container.update(tasks: tasks(of: content), palette: palette)
+            if let request = view.cursorRequest, request.id != appliedCursorRequestID {
+                appliedCursorRequestID = request.id
+                if case .content(let range) = request.cursor {
+                    textView.focusAndReveal(range)
+                    textView.typingAttributes = typingAttributes(view, palette: palette, at: range.lowerBound)
+                }
+            }
         }
 
         private func needsRender(_ content: NoteContent, in textView: UITextView) -> Bool {
@@ -169,7 +181,8 @@ struct FormattedTextView: UIViewRepresentable {
             isEditingText = false
             guard !isApplyingState else { return }
             userEditedSinceRender = true
-            parent.onTextChange(textView.text, textView.selectedRange.intRange)
+            let origin = (textView as? EditorUITextView)?.pendingOrigin ?? .keyboard
+            parent.onTextChange(textView.text, textView.selectedRange.intRange, origin)
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
@@ -297,7 +310,7 @@ final class NoteContentView: UIView {
 /// `UITextView` del contenido.
 /// - Su valor accesible antepone las palabras del formato a cada tramo (spec 006, RF-34, D-12).
 /// - Borrar al inicio de una línea lo decide el ViewModel (spec 007, RF-17, D-6).
-final class FormattedUITextView: UITextView {
+final class FormattedUITextView: EditorUITextView {
     var spokenText = ""
     /// Offset de inicio de cada línea del contenido.
     var lineStarts: [Int] = []
