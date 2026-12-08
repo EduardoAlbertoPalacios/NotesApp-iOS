@@ -2,18 +2,18 @@ import Domain
 import SwiftUI
 
 /// Vista sin estado del editor (Figma "Editor"). Compartir y la barra inferior, salvo los botones de
-/// formato, lista de tareas y color, se dibujan como vistas estáticas: no tienen función (spec 002, RF-45, RF-46).
+/// formato, lista de tareas, deshacer y color, se dibujan como vistas estáticas: no tienen función (spec 002, RF-45, RF-46).
 /// El botón de color abre la hoja "Color de la nota" (spec 005, RF-25 a RF-28). El menú ⋯
 /// solo ofrece "Eliminar nota" (spec 003, RF-1 a RF-3).
 struct NoteEditorScreen: View {
     let state: NoteEditorState
     let now: Date
     let onIntent: (NoteEditorIntent) -> Void
+    /// Historial compartido por el título, el contenido y los gestos del sistema (spec 008, D-9).
+    /// Lo posee `NoteEditorRoute`; la pantalla solo lo entrega a los campos.
+    let undoManager: NoteEditorUndoManager
 
     @Environment(\.colorScheme) private var colorScheme
-    /// Solo informa al estado de qué campo tiene el cursor (spec 006, RF-2): el foco del
-    /// contenido lo avisa `FormattedTextView`.
-    @FocusState private var isTitleFocused: Bool
     private let dateFormatter = NoteDateFormatter()
 
     /// Cambian solo cuando cambia `state.color`, es decir, al pulsar "Aplicar color" (RF-68, RF-69).
@@ -101,6 +101,10 @@ struct NoteEditorScreen: View {
             // En el ScrollView y no en el contenedor: si no, sustituye los identificadores
             // de las barras superior e inferior (como en `NoteListScreen`).
             .accessibilityIdentifier(NoteEditorAccessibilityID.screen)
+            .background(
+                NoteEditorUndoResponder(
+                    isActive: state.focusedField == nil, undoManager: undoManager, actions: undoActions)
+            )
             bottomBar
         }
         .environment(\.colorScheme, colors.usesLightScheme ? .light : colorScheme)
@@ -254,37 +258,56 @@ struct NoteEditorScreen: View {
 
     // MARK: - Título y contenido
 
+    /// Título en un `UITextView` (spec 008, plan D-8), con el texto de ayuda superpuesto como en
+    /// el contenido (RF-8 de la spec 002).
     private var titleField: some View {
-        TextField(
-            text: Binding(get: { state.title }, set: { onIntent(.titleChanged($0)) }),
-            prompt: Text("Título", bundle: .module),
-            axis: .vertical
-        ) {
-            Text("Título", bundle: .module)
+        TitleTextView(
+            text: state.title,
+            cursorRequest: state.cursorRequest,
+            textColor: Palette.textPrimary,
+            undoManager: undoManager,
+            onTextChange: { onIntent(.titleChanged($0, selection: $1, origin: $2)) },
+            onSelectionChange: { onIntent(.titleSelectionChanged($0)) },
+            onFocusChange: { onIntent($0 ? .fieldFocused(.title) : .fieldUnfocused(.title)) }
+        )
+        .overlay(alignment: .topLeading) {
+            if state.isTitleEmpty {
+                Text("Título", bundle: .module)
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(Palette.textSecondary)
+                    .allowsHitTesting(false)
+                    // El campo ya se anuncia como "Título" (`accessibilityLabel`).
+                    .accessibilityHidden(true)
+            }
         }
-        .font(.largeTitle.bold())
-        .foregroundStyle(Palette.textPrimary)
-        .focused($isTitleFocused)
-        .onChange(of: isTitleFocused) { _, isFocused in
-            onIntent(isFocused ? .fieldFocused(.title) : .fieldUnfocused(.title))
-        }
-        .accessibilityIdentifier(NoteEditorAccessibilityID.titleField)
+    }
+
+    /// Lo que el `UndoManager` compartido debe responder ahora; lo aplica
+    /// `NoteEditorUndoResponder` al actualizarse (spec 008, plan D-9).
+    private var undoActions: NoteEditorUndoManager.Actions {
+        NoteEditorUndoManager.Actions(
+            canUndo: state.canUndo,
+            canRedo: state.canRedo,
+            undo: { [onIntent] in onIntent(.undoRequested) },
+            redo: { [onIntent] in onIntent(.redoRequested) }
+        )
     }
 
     /// Contenido con formato y tareas, en un solo campo (spec 006; spec 007, plan D-1, D-8).
-    /// El título sigue siendo un `TextField`, siempre plano (spec 006, RF-19).
     private var content: some View {
         FormattedTextView(
             content: state.content,
             selection: state.focusedField == .content ? state.selection : nil,
             typingStyles: state.focusedField == .content ? state.typingStyles : [],
+            cursorRequest: state.cursorRequest,
             colors: FormattedTextView.Colors(
                 text: Palette.textPrimary,
                 secondary: Palette.textSecondary,
                 checkbox: colors.checkboxPending,
                 accent: colors.checkboxDone
             ),
-            onTextChange: { onIntent(.contentChanged(plainText: $0, selection: $1)) },
+            undoManager: undoManager,
+            onTextChange: { onIntent(.contentChanged(plainText: $0, selection: $1, origin: $2)) },
             onSelectionChange: { onIntent(.selectionChanged($0)) },
             onFocusChange: { onIntent($0 ? .fieldFocused(.content) : .fieldUnfocused(.content)) },
             onCheckboxTap: { onIntent(.taskCheckboxTapped(line: $0)) },
@@ -342,7 +365,7 @@ struct NoteEditorScreen: View {
             Spacer()
             staticIcon("photo", label: "Insertar imagen", id: NoteEditorAccessibilityID.imageButton)
             Spacer()
-            staticIcon("arrow.uturn.backward", label: "Deshacer", id: NoteEditorAccessibilityID.undoButton)
+            undoButton
             Spacer()
             colorButton
         }
@@ -351,6 +374,19 @@ struct NoteEditorScreen: View {
         .background(colors.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
+    }
+
+    /// "Deshacer": habilitado mientras haya pasos (spec 008, RF-1 a RF-3, D-12). Como "Aa", no
+    /// quita el foco al campo.
+    private var undoButton: some View {
+        Button {
+            onIntent(.undoRequested)
+        } label: {
+            barIcon("arrow.uturn.backward")
+        }
+        .disabled(!state.canUndo)
+        .accessibilityLabel(Text("Deshacer", bundle: .module))
+        .accessibilityIdentifier(NoteEditorAccessibilityID.undoButton)
     }
 
     /// "Lista de tareas": solo con el cursor en el contenido (spec 007, RF-2 a RF-4, D-13). Como
@@ -572,97 +608,118 @@ private enum EditorPreviewData {
     }
 }
 
+extension NoteEditorScreen {
+    /// Para los `#Preview`: sin intents y con su propio `UndoManager`.
+    fileprivate init(previewing state: NoteEditorState) {
+        self.init(state: state, now: EditorPreviewData.now, onIntent: { _ in }, undoManager: NoteEditorUndoManager())
+    }
+}
+
 #Preview("Nota nueva vacía") {
-    NoteEditorScreen(state: EditorPreviewData.state(.newNote), now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.state(.newNote))
 }
 
 #Preview("Con texto") {
-    NoteEditorScreen(state: EditorPreviewData.withText, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.withText)
 }
 
 #Preview("Con tareas") {
-    NoteEditorScreen(state: EditorPreviewData.withTasks, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.withTasks)
 }
 
 #Preview("Tareas con formato · botones deshabilitados") {
-    NoteEditorScreen(state: EditorPreviewData.formattedTasks, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.formattedTasks)
 }
 
 #Preview("Tareas · cursor en una tarea") {
-    NoteEditorScreen(state: EditorPreviewData.taskFocused, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.taskFocused)
 }
 
 #Preview("Tareas · Oscuro y Sin color") {
     var state = EditorPreviewData.formattedTasks
     state.color = .plain
-    return NoteEditorScreen(state: state, now: EditorPreviewData.now, onIntent: { _ in })
+    return NoteEditorScreen(previewing: state)
         .preferredColorScheme(.dark)
 }
 
 #Preview("Tareas · Texto grande") {
-    NoteEditorScreen(state: EditorPreviewData.formattedTasks, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.formattedTasks)
         .dynamicTypeSize(.accessibility2)
 }
 
+#Preview("Con texto · Deshacer habilitado") {
+    var state = EditorPreviewData.withText
+    state.canUndo = true
+    return NoteEditorScreen(previewing: state)
+}
+
+#Preview("Título vacío · Deshacer habilitado · Oscuro") {
+    var state = EditorPreviewData.withText
+    state.title = ""
+    state.canUndo = true
+    return NoteEditorScreen(previewing: state)
+        .preferredColorScheme(.dark)
+}
+
 #Preview("Fijada con categoría") {
-    NoteEditorScreen(state: EditorPreviewData.pinnedWithCategory, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.pinnedWithCategory)
 }
 
 #Preview("Error al guardar") {
-    NoteEditorScreen(state: EditorPreviewData.failed, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.failed)
 }
 
 #Preview("Diálogo de descarte") {
-    NoteEditorScreen(state: EditorPreviewData.discardDialog, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.discardDialog)
 }
 
 #Preview("Error al eliminar") {
-    NoteEditorScreen(state: EditorPreviewData.deleteError, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.deleteError)
 }
 
 #Preview("Error al eliminar · Oscuro") {
-    NoteEditorScreen(state: EditorPreviewData.deleteError, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.deleteError)
         .preferredColorScheme(.dark)
 }
 
 #Preview("Hoja de color abierta") {
-    NoteEditorScreen(state: EditorPreviewData.colorSheetOpen, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.colorSheetOpen)
 }
 
 #Preview("Hoja de color abierta · Oscuro") {
-    NoteEditorScreen(state: EditorPreviewData.colorSheetOpen, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.colorSheetOpen)
         .preferredColorScheme(.dark)
 }
 
 #Preview("Botón con Sin color") {
-    NoteEditorScreen(state: EditorPreviewData.plainColor, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.plainColor)
 }
 
 #Preview("Texto grande") {
-    NoteEditorScreen(state: EditorPreviewData.pinnedWithCategory, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.pinnedWithCategory)
         .dynamicTypeSize(.accessibility2)
 }
 
 #Preview("Oscuro") {
-    NoteEditorScreen(state: EditorPreviewData.pinnedWithCategory, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.pinnedWithCategory)
         .preferredColorScheme(.dark)
 }
 
 #Preview("Con formato · Aa deshabilitado") {
-    NoteEditorScreen(state: EditorPreviewData.formatted, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.formatted)
 }
 
 #Preview("Con formato · Oscuro y Sin color") {
     var state = EditorPreviewData.formatted
     state.color = .plain
-    return NoteEditorScreen(state: state, now: EditorPreviewData.now, onIntent: { _ in })
+    return NoteEditorScreen(previewing: state)
         .preferredColorScheme(.dark)
 }
 
 #Preview("Menú de formato con selección") {
-    NoteEditorScreen(state: EditorPreviewData.formatMenuWithSelection, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.formatMenuWithSelection)
 }
 
 #Preview("Menú de formato sin selección") {
-    NoteEditorScreen(state: EditorPreviewData.formatMenuTyping, now: EditorPreviewData.now, onIntent: { _ in })
+    NoteEditorScreen(previewing: EditorPreviewData.formatMenuTyping)
 }

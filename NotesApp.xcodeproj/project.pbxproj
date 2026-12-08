@@ -145,10 +145,10 @@
 				};
 			};
 			buildConfigurationList = A0C3637C30A250F100228415 /* Build configuration list for PBXProject "NotesApp" */;
-			developmentRegion = en;
+			developmentRegion = es;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
+				es,
 				Base,
 			);
 			mainGroup = A0C3637830A250F100228415;

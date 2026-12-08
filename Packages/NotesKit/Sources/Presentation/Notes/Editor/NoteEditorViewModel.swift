@@ -10,6 +10,8 @@ import Observation
 final class NoteEditorViewModel {
     /// Espera sin cambios antes del guardado automático (RF-21).
     static let autosaveDelay: Duration = .seconds(1)
+    /// Pausa sin escribir ni borrar que cierra el paso de escritura (spec 008, RF-30).
+    static let stepCloseDelay: Duration = .seconds(1)
 
     private(set) var state: NoteEditorState
 
@@ -22,6 +24,15 @@ final class NoteEditorViewModel {
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
     @ObservationIgnored private var isLeaving = false
     @ObservationIgnored private var isDeleting = false
+    /// Historial de deshacer de esta apertura del editor (spec 008, plan D-7, D-13).
+    @ObservationIgnored private var history = NoteUndoHistory()
+    /// Cierra el paso de escritura tras `stepCloseDelay` sin escribir ni borrar (RF-30, D-5).
+    @ObservationIgnored private var pendingStepClose: Task<Void, Never>?
+    /// La nota tal como se abrió; `nil` si es nueva (RF-52, D-11).
+    @ObservationIgnored private let openedNote: Note?
+    /// El último cambio sin guardar vino de deshacer o rehacer (RF-52, D-11).
+    @ObservationIgnored private var lastChangeCameFromHistory = false
+    @ObservationIgnored private var cursorRequestCount = 0
 
     private let saveNote: SaveNoteUseCase
     private let deleteNote: DeleteNoteUseCase
@@ -45,10 +56,12 @@ final class NoteEditorViewModel {
             noteID = UUID()
             isNew = true
             lastSaved = nil
+            openedNote = nil
         case .note(let note):
             noteID = note.id
             isNew = false
             lastSaved = note
+            openedNote = note
         }
     }
 
@@ -62,26 +75,39 @@ final class NoteEditorViewModel {
 
     func send(_ intent: NoteEditorIntent) {
         switch intent {
-        case .titleChanged(let title):
-            guard title != state.title else { return }
-            state.title = title
-            contentChanged()
-        case .contentChanged(let plainText, let selection):
-            applyTextChange(plainText: plainText, selection: selection)
+        case .titleChanged(let title, let selection, let origin):
+            applyTitleChange(title, selection: selection, origin: origin)
+        case .titleSelectionChanged(let range):
+            guard state.focusedField == .title, state.titleSelection != range else { return }
+            state.titleSelection = range
+            // Mover el cursor cierra el paso de escritura (spec 008, RF-32).
+            closeStep()
+        case .contentChanged(let plainText, let selection, let origin):
+            applyTextChange(plainText: plainText, selection: selection, origin: origin)
         case .selectionChanged(let range):
             guard state.focusedField == .content, state.selection != range else { return }
             state.selection = range
+            closeStep()
             // Mover el cursor toma los formatos del carácter anterior (RF-16, RF-17); seleccionar,
             // los del primer carácter seleccionado, para lo que se escriba encima (RF-38).
             state.typingStyles = NoteFormatting.typingStyles(replacing: range, of: state.content.text)
         case .checklistButtonTapped:
             guard state.isChecklistButtonEnabled else { return }
             let selection = state.selection ?? 0..<0
+            let before = snapshot()
             setContent(NoteChecklist.toggleTasks(in: selection, of: state.content))
+            recordStandalone(before: before)
         case .taskCheckboxTapped(let line):
-            // No toca la selección ni el foco (spec 007, RF-25, RF-26).
+            // No toca la selección ni el foco (spec 007, RF-25, RF-26). Al deshacerlo, el cursor
+            // va a la tarea aunque estuviera en el título o en ningún campo (spec 008, CL-7).
+            var before = snapshot()
+            let ranges = state.content.lineRanges
+            let lineEnd = ranges.indices.contains(line) ? ranges[line].upperBound : 0
+            before.cursor = .content(lineEnd..<lineEnd)
             setContent(NoteChecklist.toggleDone(line: line, of: state.content))
+            recordStandalone(before: before, afterCursor: before.cursor)
         case .deleteBackwardAtLineStart(let line):
+            let before = snapshot()
             let edit = NoteChecklist.deleteBackward(atStartOf: line, of: state.content)
             if state.focusedField == .content {
                 let cursor = edit.cursor..<edit.cursor
@@ -89,12 +115,24 @@ final class NoteEditorViewModel {
                 state.typingStyles = NoteFormatting.typingStyles(replacing: cursor, of: edit.content.text)
             }
             setContent(edit.content)
+            // Es un borrado, aunque solo cambie el tipo de la línea (plan 008, D-3).
+            let ranges = before.content.lineRanges
+            let start = ranges.indices.contains(line) ? ranges[line].lowerBound : 0
+            recordTextChange(
+                in: .content,
+                change: NoteTextChange(replaced: max(start - 1, 0)..<max(start, 1), inserted: start..<start),
+                inserted: "",
+                origin: .keyboard,
+                before: before
+            )
         case .fieldFocused(let field):
             guard state.focusedField != field else { return }
             setFocus(field)
+            closeStep()
         case .fieldUnfocused(let field):
             guard state.focusedField == field else { return }
             setFocus(nil)
+            closeStep()
         case .formatButtonTapped:
             guard state.isFormatButtonEnabled else { return }
             state.isFormatMenuPresented = true
@@ -141,6 +179,12 @@ final class NoteEditorViewModel {
             guard sheet.selected != state.color else { return }
             state.color = sheet.selected
             contentChanged()
+        case .undoRequested:
+            guard !isLeaving, !isDeleting, let result = NoteUndo.undo(history) else { return }
+            restore(result)
+        case .redoRequested:
+            guard !isLeaving, !isDeleting, let result = NoteUndo.redo(history) else { return }
+            restore(result)
         }
     }
 
@@ -150,6 +194,7 @@ final class NoteEditorViewModel {
     private func setFocus(_ field: NoteEditorField?) {
         state.focusedField = field
         state.selection = nil
+        state.titleSelection = nil
         state.typingStyles = []
         // Sin cursor en el contenido, "Aa" se deshabilita y su menú no puede seguir abierto (RF-2, RF-3).
         if !state.isFormatButtonEnabled { state.isFormatMenuPresented = false }
@@ -167,16 +212,21 @@ final class NoteEditorViewModel {
         let text = state.content.text
         let formatted = NoteFormatting.toggle(style, in: selection, of: text)
         guard formatted != text else { return }
+        let before = snapshot()
         // Lo que se escriba encima toma el formato nuevo de la selección (RF-38).
         state.typingStyles = NoteFormatting.typingStyles(replacing: selection, of: formatted)
         setContent(NoteContent(text: formatted, lineKinds: state.content.lineKinds))
+        // Aplicar o quitar formato a una selección es un paso propio (spec 008, RF-21); sin
+        // selección no cambia la nota ni registra nada (RF-24).
+        recordStandalone(before: before)
     }
 
     // MARK: - Contenido
 
     /// Aplica lo que cambió el campo de texto (plan 007, D-6, D-7): lo insertado lleva los
     /// formatos activos (spec 006, RF-15, RF-24) y `NoteChecklist` decide el tipo de cada línea.
-    private func applyTextChange(plainText: String, selection: Range<Int>) {
+    private func applyTextChange(plainText: String, selection: Range<Int>, origin: NoteEditOrigin) {
+        let before = snapshot()
         let old = state.content.text.plainText
         guard let change = NoteChecklist.change(from: old, to: plainText, cursor: selection.lowerBound) else {
             if state.focusedField == .content { state.selection = selection }
@@ -190,6 +240,7 @@ final class NoteEditorViewModel {
             state.selection = edit.content.text.plainText == plainText ? selection : edit.cursor..<edit.cursor
         }
         setContent(edit.content)
+        recordTextChange(in: .content, change: change, inserted: inserted, origin: origin, before: before)
     }
 
     /// Cambia el contenido y programa el guardado si de verdad cambió.
@@ -199,10 +250,125 @@ final class NoteEditorViewModel {
         contentChanged()
     }
 
+    // MARK: - Título
+
+    /// Aplica un cambio del título y lo registra en el historial (spec 008, RF-18, RF-20).
+    private func applyTitleChange(_ title: String, selection: Range<Int>?, origin: NoteEditOrigin) {
+        // "Antes" se toma con el cursor previo a la pulsación (RF-40).
+        let before = snapshot()
+        if state.focusedField == .title, let selection { state.titleSelection = selection }
+        guard title != state.title else { return }
+        let cursor = selection?.lowerBound ?? title.utf16.count
+        let change = NoteChecklist.change(from: state.title, to: title, cursor: cursor)
+        state.title = title
+        contentChanged()
+        guard let change else { return }
+        let inserted = NoteText(title).subtext(change.inserted).plainText
+        recordTextChange(in: .title, change: change, inserted: inserted, origin: origin, before: before)
+    }
+
+    // MARK: - Deshacer (spec 008)
+
+    /// Título, contenido y cursor actuales (plan 008, D-2).
+    private func snapshot() -> NoteEditSnapshot {
+        NoteEditSnapshot(title: state.title, content: state.content, cursor: currentCursor())
+    }
+
+    private func currentCursor() -> NoteEditCursor? {
+        switch state.focusedField {
+        case .title:
+            let end = state.title.utf16.count
+            return .title(state.titleSelection ?? end..<end)
+        case .content:
+            return state.selection.map { .content($0) }
+        case nil:
+            return nil
+        }
+    }
+
+    /// Registra un cambio de texto si de verdad cambió algo y reinicia la pausa que cierra el
+    /// paso (RF-30).
+    private func recordTextChange(
+        in field: NoteEditField,
+        change: NoteTextChange,
+        inserted: String,
+        origin: NoteEditOrigin,
+        before: NoteEditSnapshot
+    ) {
+        let after = snapshot()
+        guard after.title != before.title || after.content != before.content else { return }
+        setHistory(
+            NoteUndo.recordTextChange(
+                in: field, change: change, inserted: inserted, origin: origin, before: before, after: after,
+                in: history))
+        scheduleStepClose()
+    }
+
+    /// Registra un paso propio si de verdad cambió algo (RF-21 a RF-23).
+    private func recordStandalone(before: NoteEditSnapshot, afterCursor: NoteEditCursor? = nil) {
+        var after = snapshot()
+        if let afterCursor { after.cursor = afterCursor }
+        guard after.title != before.title || after.content != before.content else { return }
+        pendingStepClose?.cancel()
+        setHistory(NoteUndo.recordStandalone(before: before, after: after, in: history))
+    }
+
+    private func closeStep() {
+        pendingStepClose?.cancel()
+        history = NoteUndo.close(history)
+    }
+
+    private func scheduleStepClose() {
+        pendingStepClose?.cancel()
+        let clock = clock
+        pendingStepClose = Task { [weak self] in
+            // `try?` justificado: igual que en `scheduleSave`, solo falla al cancelarse.
+            try? await clock.sleep(for: Self.stepCloseDelay)
+            guard !Task.isCancelled else { return }
+            self?.closeStep()
+        }
+    }
+
+    private func setHistory(_ newHistory: NoteUndoHistory) {
+        history = newHistory
+        state.canUndo = newHistory.canUndo
+        state.canRedo = newHistory.canRedo
+    }
+
+    /// Vuelve al estado de una instantánea: título, contenido y cursor (RF-35 a RF-42). El color,
+    /// la categoría y la fijada no cambian (RF-45). Se guarda como cualquier cambio (RF-50, RF-51).
+    private func restore(_ result: NoteUndoResult) {
+        pendingStepClose?.cancel()
+        setHistory(result.history)
+        let snapshot = result.snapshot
+        state.title = snapshot.title
+        state.content = snapshot.content
+        state.isFormatMenuPresented = false
+        if let cursor = snapshot.cursor {
+            switch cursor {
+            case .title(let range):
+                state.focusedField = .title
+                state.titleSelection = range
+                state.selection = nil
+                state.typingStyles = []
+            case .content(let range):
+                state.focusedField = .content
+                state.selection = range
+                state.titleSelection = nil
+                // Formatos activos como al mover el cursor (RF-42).
+                state.typingStyles = NoteFormatting.typingStyles(replacing: range, of: snapshot.content.text)
+            }
+            cursorRequestCount += 1
+            state.cursorRequest = NoteEditorCursorRequest(id: cursorRequestCount, cursor: cursor)
+        }
+        contentChanged(fromHistory: true)
+    }
+
     // MARK: - Guardado
 
-    private func contentChanged() {
+    private func contentChanged(fromHistory: Bool = false) {
         hasUnsavedChanges = true
+        lastChangeCameFromHistory = fromHistory
         // Tras un fallo, el mensaje sigue visible hasta que un guardado funcione (RF-38 a RF-40).
         if state.saveStatus != .failed {
             state.saveStatus = .idle
@@ -232,7 +398,9 @@ final class NoteEditorViewModel {
         let draft = currentDraft()
         let result: NoteSaveResult
         do {
-            result = try await saveNote(draft, lastSaved: lastSaved)
+            // Tras deshacer o rehacer, volver al estado de apertura recupera su fecha (RF-52).
+            result = try await saveNote(
+                draft, lastSaved: lastSaved, restoringDateOf: lastChangeCameFromHistory ? openedNote : nil)
         } catch {
             // `error` es `AppError` (typed throws): se muestra un mensaje sin detalles técnicos.
             state.saveStatus = .failed

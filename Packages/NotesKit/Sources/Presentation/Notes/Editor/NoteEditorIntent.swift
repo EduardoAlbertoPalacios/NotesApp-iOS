@@ -1,11 +1,15 @@
 import Domain
 
 enum NoteEditorIntent: Equatable, Sendable {
-    case titleChanged(String)
-    /// El usuario cambió el texto del contenido: llega el texto plano resultante y la selección
-    /// (offsets UTF-16) que queda. El ViewModel deduce qué cambió y le da los formatos activos
-    /// (spec 006, RF-15, RF-24; plan 007, D-6, D-7).
-    case contentChanged(plainText: String, selection: Range<Int>)
+    /// El usuario cambió el título: llega el texto, la selección que queda (si el campo la
+    /// conoce) y si vino de pegar o cortar (spec 008, RF-18, RF-20).
+    case titleChanged(String, selection: Range<Int>? = nil, origin: NoteEditOrigin = .keyboard)
+    /// El cursor o la selección del título cambió sin cambiar el texto (spec 008, RF-32, RF-40).
+    case titleSelectionChanged(Range<Int>)
+    /// El usuario cambió el texto del contenido: llega el texto plano resultante, la selección
+    /// (offsets UTF-16) que queda y si vino de pegar o cortar. El ViewModel deduce qué cambió y
+    /// le da los formatos activos (spec 006, RF-15, RF-24; plan 007, D-6, D-7; spec 008, RF-20).
+    case contentChanged(plainText: String, selection: Range<Int>, origin: NoteEditOrigin = .keyboard)
     /// El cursor o la selección del contenido cambió sin cambiar el texto (spec 006, RF-16).
     case selectionChanged(Range<Int>)
     /// Botón "Lista de tareas" (spec 007, RF-5 a RF-9).
@@ -42,4 +46,8 @@ enum NoteEditorIntent: Equatable, Sendable {
     case applyColorTapped
     /// Cierre de la hoja sin aplicar: la X, deslizar o tocar fuera (spec 005, RF-39, RF-40).
     case colorSheetDismissed
+    /// Botón "Deshacer", o deshacer con un gesto o atajo del sistema (spec 008, RF-1, RF-6).
+    case undoRequested
+    /// Rehacer con un gesto o atajo del sistema (spec 008, RF-11).
+    case redoRequested
 }

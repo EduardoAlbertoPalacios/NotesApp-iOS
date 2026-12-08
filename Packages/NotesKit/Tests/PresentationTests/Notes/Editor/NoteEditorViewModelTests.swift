@@ -29,8 +29,10 @@ struct NoteEditorViewModelTests {
     }
 
     /// Espera a que el guardado automático esté programado (su `sleep` registrado en el reloj).
-    private func waitForScheduledSave() async {
-        await waitUntil { clock.sleeperCount == 1 }
+    /// Un cambio de texto programa además el cierre del paso de deshacer, con su propio `sleep`
+    /// de la misma duración (spec 008, plan D-5); la categoría y la fijada, no.
+    private func waitForScheduledSave(afterTextChange: Bool = true) async {
+        await waitUntil { clock.sleeperCount == (afterTextChange ? 2 : 1) }
     }
 
     /// Cierra `stream` pidiendo uno nuevo y comprueba que no llegó ningún efecto.
@@ -52,7 +54,7 @@ struct NoteEditorViewModelTests {
         await yieldMany()
 
         #expect(repository.saveCallCount == 0)
-        #expect(clock.sleeperCount == 1)
+        #expect(clock.sleeperCount == 2)
         #expect(viewModel.state.saveStatus == .idle)
     }
 
@@ -121,7 +123,7 @@ struct NoteEditorViewModelTests {
 
         #expect(viewModel.state.category == .personal)
         #expect(viewModel.state.saveStatus == .idle)
-        await waitForScheduledSave()
+        await waitForScheduledSave(afterTextChange: false)
     }
 
     @Test("given the selected category tapped then nothing changes and no save is scheduled")
@@ -147,7 +149,7 @@ struct NoteEditorViewModelTests {
 
         #expect(afterFirstTap == true)
         #expect(viewModel.state.isPinned == false)
-        await waitForScheduledSave()
+        await waitForScheduledSave(afterTextChange: false)
     }
 
     // MARK: - Volver
@@ -404,6 +406,8 @@ struct NoteEditorViewModelTests {
         viewModel.send(.deleteTapped)
         #expect(await effects.next() == .deleted(.fixture(id: note.id, title: "Compras del sábado")))
         viewModel.send(.titleChanged("Otra cosa"))
+        // Solo queda el cierre del paso de deshacer (spec 008, D-5): no hay guardado programado.
+        await waitUntil { clock.sleeperCount == 1 }
         clock.advance(by: .seconds(1))
         await yieldMany()
 
