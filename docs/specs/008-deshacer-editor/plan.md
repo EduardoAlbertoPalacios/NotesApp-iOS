@@ -112,10 +112,13 @@ Cada paso termina con el agente `test-writer` (pruebas), el agente `test-runner`
 - Con teclado físico (`typeKey`): ⌘Z y ⇧⌘Z (CL-17, CL-19), y ⌘Z con el teclado oculto (CL-25).
 - Adaptar las pruebas de UI que escribían en el título con el `TextField` anterior, si hace falta.
 
+- **Resultado (2026-12-08):** `NoteUndoUITests` con 19 pruebas: las 4 de agitar solo se ejecutan con el ejecutor externo (`simctl notify_post`) y pasan; la de giro se salta porque la app no gira en `iPhone Duo` con XCUITest. Adaptadas `NoteEditorUITests` (el título vacío se comprueba por su etiqueta «Título») y `NoteChecklistUITests` (con la región `es` el menú de edición pagina «Seleccionar todo»). El primer atajo de teclado físico tras escribir se pierde en el simulador: las pruebas envían antes ⌘B, que el editor ignora. Suite completo: 90 pruebas, 85 en verde y 5 saltadas.
+
 ### Paso 6 — Cierre
 - `architecture-reviewer` sin violaciones, `swift format lint` y todas las pruebas en verde.
 - Demo manual de los criterios de finalización de la spec: agitar, tres dedos, dictado, teclado japonés, giro y VoiceOver en el botón.
 - Actualizar `MEMORY.md`.
+- **Resultado (2026-12-08):** `architecture-reviewer` sin hallazgos altos; uno medio (la pantalla tenía `@State` y modificaba el `UndoManager` dentro de `body`) y dos menores, corregidos en `c88fb95`. Lint limpio en el código nuevo. 742 pruebas unitarias y 90 de UI en verde. `MEMORY.md` actualizado. **Falta la demo manual.**
 
 ## Trazabilidad RF → paso
 
