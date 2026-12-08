@@ -8,6 +8,12 @@ import UIKit
 /// Lo que `UIKit` intenta registrar al escribir se ignora (registro desactivado): el único
 /// historial es el de `NoteUndo`. Solo se usa en el hilo principal (lo llaman `UIKit` y las
 /// vistas del editor).
+///
+/// No se marca la clase entera `@MainActor`: sus métodos sobrescriben los de `UndoManager`, que
+/// no están aislados, y Swift 6 no permite cambiar ese aislamiento al sobrescribir. Solo
+/// `actions` es `@MainActor`, y los métodos que la leen usan `MainActor.assumeIsolated`: es
+/// seguro porque solo los llaman `UIKit` y las vistas, siempre en el hilo principal (si no,
+/// la app se detiene en lugar de leer `actions` con una carrera de datos).
 final class NoteEditorUndoManager: UndoManager {
     /// Lo que el editor sabe hacer ahora. Lo actualizan las vistas en cada pintado.
     struct Actions {

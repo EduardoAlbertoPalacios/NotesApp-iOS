@@ -8,15 +8,19 @@ struct NoteEditorUndoResponder: UIViewRepresentable {
     /// Ningún campo tiene el cursor.
     let isActive: Bool
     let undoManager: NoteEditorUndoManager
+    /// Lo que debe responder el `UndoManager`; se aplica fuera de `body`, al actualizar la vista.
+    let actions: NoteEditorUndoManager.Actions
 
     func makeUIView(context: Context) -> NoteEditorUndoResponderView {
         let view = NoteEditorUndoResponderView()
         view.editorUndoManager = undoManager
         view.isAccessibilityElement = false
+        undoManager.actions = actions
         return view
     }
 
     func updateUIView(_ view: NoteEditorUndoResponderView, context: Context) {
+        undoManager.actions = actions
         guard isActive, !view.isFirstResponder else { return }
         // En el siguiente ciclo, cuando el campo ya soltó el foco. Solo si nadie más lo tiene:
         // si no, le quitaría el foco a un campo recién tocado (Paso 1 del plan 008).

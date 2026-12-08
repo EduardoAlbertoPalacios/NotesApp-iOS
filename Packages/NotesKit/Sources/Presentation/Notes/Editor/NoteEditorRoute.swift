@@ -5,6 +5,9 @@ import SwiftUI
 /// Editor de notas (spec 002). Es lo único público de la feature.
 public struct NoteEditorRoute: View {
     @State private var viewModel: NoteEditorViewModel
+    /// Puente con los gestos y atajos de deshacer del sistema (spec 008, plan D-9). Vive lo mismo
+    /// que el ViewModel: con el editor abierto.
+    @State private var undoManager = NoteEditorUndoManager()
     @Environment(\.dismiss) private var dismiss
     private let onDeleted: @MainActor (Note) -> Void
 
@@ -35,7 +38,12 @@ public struct NoteEditorRoute: View {
     public var body: some View {
         // Se reevalúa cada minuto para que "Hoy"/"Ayer" de la cabecera cambien al pasar la medianoche.
         TimelineView(.everyMinute) { context in
-            NoteEditorScreen(state: viewModel.state, now: context.date, onIntent: { viewModel.send($0) })
+            NoteEditorScreen(
+                state: viewModel.state,
+                now: context.date,
+                onIntent: { viewModel.send($0) },
+                undoManager: undoManager
+            )
         }
         // Sin barra ni botón de volver del sistema: toda salida pasa por `.backTapped`, que guarda
         // y puede preguntar si descartar (RF-25, RF-42). Esto también desactiva el gesto de volver.
