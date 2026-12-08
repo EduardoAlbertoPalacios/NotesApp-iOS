@@ -320,16 +320,32 @@ final class NoteChecklistUITests: XCTestCase {
     }
 
     /// Selecciona todo el contenido con "Seleccionar todo" del menú de edición, que aparece al
-    /// tocar sobre el cursor (al final del texto).
+    /// tocar sobre el cursor (al final del texto). En español el menú compacto solo muestra
+    /// «Seleccionar» y una flecha de paginación: «Seleccionar todo» está en la página siguiente.
+    /// Las opciones de la página siguiente no siempre son `menuItems`, así que se buscan por
+    /// etiqueta en cualquier tipo de elemento.
     private func selectAll(in field: XCUIElement, app: XCUIApplication) {
-        let labels = ["Select All", "Seleccionar todo"]
-        let item = app.menuItems.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
+        let selectAllLabels = ["Select All", "Seleccionar todo"]
+        let nextPageLabels = ["Next Page", "Página siguiente"]
+        let item = element(labeledAnyOf: selectAllLabels, in: app)
+        let nextPage = element(labeledAnyOf: nextPageLabels, in: app)
+        let menu = element(labeledAnyOf: selectAllLabels + nextPageLabels, in: app)
         for _ in 1...3 where !item.exists {
-            field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
-            _ = item.waitForExistence(timeout: 3)
+            if !menu.exists {
+                field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+                _ = menu.waitForExistence(timeout: 3)
+            }
+            if !item.exists, nextPage.exists {
+                nextPage.tap()
+                _ = item.waitForExistence(timeout: 3)
+            }
         }
         XCTAssertTrue(item.exists, "No apareció \"Seleccionar todo\".\n\(app.debugDescription)")
         item.tap()
+    }
+
+    private func element(labeledAnyOf labels: [String], in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label IN %@", labels)).firstMatch
     }
 
     /// Abre el menú ⋯ y elige "Eliminar nota". El menú se anima: si el toque llega antes de que

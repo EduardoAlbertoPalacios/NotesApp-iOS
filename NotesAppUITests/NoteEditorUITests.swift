@@ -70,7 +70,9 @@ final class NoteEditorUITests: XCTestCase {
         openNewNote(in: app)
 
         let titleField = element(ID.titleField, in: app)
-        XCTAssertEqual(titleField.placeholderValue, "Título")
+        // El título es un `UITextView` (spec 008, plan D-8): el texto de ayuda superpuesto está oculto a
+        // la accesibilidad; el campo se anuncia como «Título» y está vacío.
+        XCTAssertEqual(titleField.label, "Título")
         XCTAssertEqual(titleField.value as? String, "")
 
         goBackToList(in: app)
@@ -92,7 +94,11 @@ final class NoteEditorUITests: XCTestCase {
 
         openNewNote(in: app)
 
-        XCTAssertEqual(element(ID.titleField, in: app).placeholderValue, "Título")
+        // El título es un `UITextView` (spec 008, plan D-8): el texto de ayuda superpuesto está oculto a
+        // la accesibilidad; el campo se anuncia como «Título» y está vacío.
+        let titleField = element(ID.titleField, in: app)
+        XCTAssertEqual(titleField.label, "Título")
+        XCTAssertEqual(titleField.value as? String, "")
         let content = element(ID.content, in: app)
         XCTAssertTrue(content.exists)
         XCTAssertEqual(content.value as? String, "")
