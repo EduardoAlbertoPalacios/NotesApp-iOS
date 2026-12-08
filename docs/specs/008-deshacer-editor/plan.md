@@ -118,7 +118,7 @@ Cada paso termina con el agente `test-writer` (pruebas), el agente `test-runner`
 - `architecture-reviewer` sin violaciones, `swift format lint` y todas las pruebas en verde.
 - Demo manual de los criterios de finalización de la spec: agitar, tres dedos, dictado, teclado japonés, giro y VoiceOver en el botón.
 - Actualizar `MEMORY.md`.
-- **Resultado (2026-12-08):** `architecture-reviewer` sin hallazgos altos; uno medio (la pantalla tenía `@State` y modificaba el `UndoManager` dentro de `body`) y dos menores, corregidos en `c88fb95`. Lint limpio en el código nuevo. 742 pruebas unitarias y 90 de UI en verde. `MEMORY.md` actualizado. **Falta la demo manual.**
+- **Resultado (2026-12-08):** `architecture-reviewer` sin hallazgos altos; uno medio (la pantalla tenía `@State` y modificaba el `UndoManager` dentro de `body`) y dos menores, corregidos en `c88fb95`. Lint limpio en el código nuevo. 742 pruebas unitarias y 90 de UI en verde. `MEMORY.md` actualizado. Demo manual hecha por el usuario el 2026-12-08: todo correcto.
 
 ## Trazabilidad RF → paso
 
