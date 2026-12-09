@@ -28,8 +28,8 @@ struct NotesAppApp: App {
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: NotesDestination.self) { destination in
                     switch destination {
-                    case .newNote:
-                        editor(.newNote)
+                    case .newNote(let category):
+                        editor(.newNote(category: category))
                     case .note(let note):
                         editor(.note(note))
                     case .settings:

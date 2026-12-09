@@ -15,7 +15,7 @@ struct NoteEditorViewModelChecklistTests {
     /// Fecha que `SaveNoteUseCase` pone a lo que guarda; distinta de la fecha de la nota (`Date.fixture`).
     private let savedAt = Date.fixture.addingTimeInterval(120)
 
-    private func makeViewModel(_ destination: NoteEditorTarget = .newNote) -> NoteEditorViewModel {
+    private func makeViewModel(_ destination: NoteEditorTarget = .newNote(category: nil)) -> NoteEditorViewModel {
         NoteEditorViewModel(
             destination: destination,
             saveNote: SaveNoteUseCase(repository: repository, dateProvider: FixedDateProvider(savedAt)),

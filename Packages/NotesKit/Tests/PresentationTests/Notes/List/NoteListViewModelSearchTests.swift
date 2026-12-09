@@ -237,7 +237,7 @@ struct NoteListViewModelSearchTests {
 
         viewModel.send(.newNoteTapped)
 
-        #expect(await effects.next() == .open(.newNote))
+        #expect(await effects.next() == .open(.newNote(category: nil)))
         #expect(viewModel.state.searchText == "reu")
         #expect(viewModel.state.results == [meeting])
     }
@@ -276,7 +276,7 @@ struct NoteListViewModelSearchTests {
         clock.advance(by: NoteListViewModel.announcementDelay)
         await yieldMany()
         viewModel.send(.newNoteTapped)
-        #expect(await effects.next() == .open(.newNote))
+        #expect(await effects.next() == .open(.newNote(category: nil)))
         await stop(observation)
     }
 
@@ -351,7 +351,7 @@ struct NoteListViewModelSearchTests {
         clock.advance(by: .milliseconds(999))
         await yieldMany()
         viewModel.send(.newNoteTapped)
-        #expect(await effects.next() == .open(.newNote))
+        #expect(await effects.next() == .open(.newNote(category: nil)))
 
         clock.advance(by: .milliseconds(1))
 
@@ -371,7 +371,7 @@ struct NoteListViewModelSearchTests {
         clock.advance(by: .milliseconds(600))
         await yieldMany()
         viewModel.send(.newNoteTapped)
-        #expect(await effects.next() == .open(.newNote))
+        #expect(await effects.next() == .open(.newNote(category: nil)))
 
         clock.advance(by: .milliseconds(400))
 
@@ -403,7 +403,7 @@ struct NoteListViewModelSearchTests {
         clock.advance(by: NoteListViewModel.announcementDelay)
         await yieldMany()
         viewModel.send(.newNoteTapped)
-        #expect(await effects.next() == .open(.newNote))
+        #expect(await effects.next() == .open(.newNote(category: nil)))
     }
 
     @Test("given a pending announcement when text is emptied then nothing is announced")
@@ -419,7 +419,7 @@ struct NoteListViewModelSearchTests {
 
         await yieldMany()
         viewModel.send(.newNoteTapped)
-        #expect(await effects.next() == .open(.newNote))
+        #expect(await effects.next() == .open(.newNote(category: nil)))
     }
 
     @Test("given a pending announcement when clear search tapped then nothing is announced")
@@ -435,7 +435,7 @@ struct NoteListViewModelSearchTests {
 
         await yieldMany()
         viewModel.send(.newNoteTapped)
-        #expect(await effects.next() == .open(.newNote))
+        #expect(await effects.next() == .open(.newNote(category: nil)))
     }
 
     @Test("given notes still loading when search text waits 1 s then nothing is announced")
@@ -450,7 +450,7 @@ struct NoteListViewModelSearchTests {
 
         await yieldMany()
         viewModel.send(.newNoteTapped)
-        #expect(await effects.next() == .open(.newNote))
+        #expect(await effects.next() == .open(.newNote(category: nil)))
     }
 
     // MARK: - Convivencia con el aviso "Deshacer" (spec 003)

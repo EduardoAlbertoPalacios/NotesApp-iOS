@@ -84,11 +84,11 @@ extension NoteEditorState {
     /// el color de una nota nueva (spec 005, D-7); una nota existente conserva el suyo.
     static func initial(for destination: NoteEditorTarget, now: Date, defaultColor: NoteColor) -> NoteEditorState {
         switch destination {
-        case .newNote:
+        case .newNote(let category):
             return NoteEditorState(
                 title: "",
                 content: NoteContent(blocks: [.text("")]),
-                category: nil,
+                category: category,
                 color: defaultColor,
                 isPinned: false,
                 headerDate: now,

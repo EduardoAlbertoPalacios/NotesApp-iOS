@@ -26,20 +26,20 @@ Desglose del [plan 009](plan.md) (aprobado el 2026-12-09). Cada tarea es una uni
 
 ## Paso 1 — Nota nueva con categoría (`feat(presentation)`)
 
-- [ ] **T-01 · Destinos con categoría** — *yo* · RF-26 a RF-28 · D-7
+- [x] **T-01 · Destinos con categoría** — *yo* · RF-26 a RF-28 · D-7
   `NotesDestination.newNote(category: NoteCategory?)` y `NoteEditorTarget.newNote(category: NoteCategory?)`. Actualizar las llamadas de producción: `NoteListViewModel` (de momento `.newNote(category: nil)`), `NoteEditorViewModel.init` y `NoteEditorScreen`.
-- [ ] **T-02 · Categoría inicial en el editor** — *yo* · depende de T-01 · RF-26, RF-27, RF-29
+- [x] **T-02 · Categoría inicial en el editor** — *yo* · depende de T-01 · RF-26, RF-27, RF-29
   `NoteEditorState.initial(for:)` usa la categoría de `.newNote(category:)`. Añadir un `#Preview` del editor nuevo con la categoría "Trabajo".
-- [ ] **T-03 · Raíz de la app** [P] — *yo* · depende de T-01
+- [x] **T-03 · Raíz de la app** [P] — *yo* · depende de T-01
   `NotesAppApp`: `.newNote(let category)` ⇒ `editor(.newNote(category: category))`.
   **Hecho cuando:** la app compila.
-- [ ] **T-04 · Pruebas del paso 1** — *test-writer* · depende de T-02 y T-03 · RF-29 a RF-31 · D-8
+- [x] **T-04 · Pruebas del paso 1** — *test-writer* · depende de T-02 y T-03 · RF-29 a RF-31 · D-8
   Adaptar a `.newNote(category:)` las pruebas existentes que lo usan (unas 25 llamadas en `PresentationTests`). Pruebas nuevas:
   - estado inicial con `.work`, `.personal` y `nil`;
   - cambiar en el editor la categoría asignada;
   - deshacer todos los pasos de una nota nueva conserva la categoría (RF-30);
   - una nota nueva que solo tiene categoría se descarta al salir (RF-31).
-- [ ] **T-05 · Cierre del paso 1** — *test-runner* + *yo*
+- [x] **T-05 · Cierre del paso 1** — *test-runner* + *yo*
   **Hecho cuando:** `PresentationTests` está en verde, la app compila y está hecho el commit `feat(presentation): open new note with an initial category`.
 
 ## Paso 2 — Filtro en "Mis notas" (`feat(presentation)`)

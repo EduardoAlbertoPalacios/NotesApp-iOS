@@ -17,7 +17,7 @@ struct NoteEditorViewModelTests {
     /// Fecha que `DeleteNoteUseCase` pone a la copia de una nota que nunca se guardó.
     private let deletedAt = Date.fixture.addingTimeInterval(300)
 
-    private func makeViewModel(_ destination: NoteEditorTarget = .newNote) -> NoteEditorViewModel {
+    private func makeViewModel(_ destination: NoteEditorTarget = .newNote(category: nil)) -> NoteEditorViewModel {
         NoteEditorViewModel(
             destination: destination,
             saveNote: SaveNoteUseCase(repository: repository, dateProvider: FixedDateProvider(savedAt)),
@@ -356,7 +356,7 @@ struct NoteEditorViewModelTests {
     func deleteUnsavedNewNoteEmitsCopy() async throws {
         let repository = FakeNoteRepository(nextSequence: 4)
         let viewModel = NoteEditorViewModel(
-            destination: .newNote,
+            destination: .newNote(category: nil),
             saveNote: SaveNoteUseCase(repository: repository, dateProvider: FixedDateProvider(savedAt)),
             deleteNote: DeleteNoteUseCase(repository: repository, dateProvider: FixedDateProvider(deletedAt)),
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settings),

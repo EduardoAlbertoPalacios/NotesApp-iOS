@@ -52,7 +52,7 @@ final class NoteListViewModel {
         case .newNoteTapped:
             // Abrir otra pantalla deja la eliminación como definitiva (spec 003, RF-20, RF-21).
             hideBanner()
-            emit(.open(.newNote))
+            emit(.open(.newNote(category: nil)))
         case .noteTapped(let note):
             hideBanner()
             emit(.open(.note(note)))

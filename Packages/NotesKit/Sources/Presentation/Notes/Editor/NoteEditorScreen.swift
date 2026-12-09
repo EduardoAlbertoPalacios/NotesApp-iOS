@@ -616,7 +616,11 @@ extension NoteEditorScreen {
 }
 
 #Preview("Nota nueva vacía") {
-    NoteEditorScreen(previewing: EditorPreviewData.state(.newNote))
+    NoteEditorScreen(previewing: EditorPreviewData.state(.newNote(category: nil)))
+}
+
+#Preview("Nota nueva desde el filtro Trabajo") {
+    NoteEditorScreen(previewing: EditorPreviewData.state(.newNote(category: .work)))
 }
 
 #Preview("Con texto") {

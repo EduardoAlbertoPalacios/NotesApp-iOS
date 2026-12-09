@@ -262,7 +262,7 @@ struct NoteListViewModelBannerTests {
         viewModel.send(.newNoteTapped)
 
         #expect(viewModel.state.banner == nil)
-        #expect(await effects.next() == .open(.newNote))
+        #expect(await effects.next() == .open(.newNote(category: nil)))
         #expect(clock.sleeperCount == 0)
 
         viewModel.send(.undoTapped)
@@ -408,6 +408,6 @@ struct NoteListViewModelBannerTests {
         viewModel.send(.newNoteTapped)
 
         #expect(viewModel.state.banner == nil)
-        #expect(await effects.next() == .open(.newNote))
+        #expect(await effects.next() == .open(.newNote(category: nil)))
     }
 }

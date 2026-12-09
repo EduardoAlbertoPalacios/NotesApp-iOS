@@ -16,7 +16,7 @@ struct NoteEditorViewModelUndoTests {
     /// Fecha que `SaveNoteUseCase` pone a lo que guarda; distinta de la fecha de la nota (`Date.fixture`).
     private let savedAt = Date.fixture.addingTimeInterval(120)
 
-    private func makeViewModel(_ destination: NoteEditorTarget = .newNote) -> NoteEditorViewModel {
+    private func makeViewModel(_ destination: NoteEditorTarget = .newNote(category: nil)) -> NoteEditorViewModel {
         NoteEditorViewModel(
             destination: destination,
             saveNote: SaveNoteUseCase(repository: repository, dateProvider: FixedDateProvider(savedAt)),
@@ -124,7 +124,7 @@ struct NoteEditorViewModelUndoTests {
 
     @Test(
         "given a note just opened when nothing was edited then there is nothing to undo or redo (RF-2, RF-4, RF-5)",
-        arguments: [NoteEditorTarget.newNote, .note(.fixture())])
+        arguments: [NoteEditorTarget.newNote(category: nil), .note(.fixture())])
     func emptyHistoryAtOpen(destination: NoteEditorTarget) {
         let viewModel = makeViewModel(destination)
 
