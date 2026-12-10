@@ -19,6 +19,7 @@ final class NoteEditorUITests: XCTestCase {
         static let listCard = "noteList.card"
         static let listError = "noteList.error"
         static let newNoteButton = "noteList.newNoteButton"
+        static let undoBanner = "noteList.undoBanner"
         static let backButton = "noteEditor.backButton"
         static let pinButton = "noteEditor.pinButton"
         static let shareButton = "noteEditor.shareButton"
@@ -355,8 +356,37 @@ final class NoteEditorUITests: XCTestCase {
     private func openNote(titled title: String, in app: XCUIApplication) {
         let card = card(titled: title, in: app)
         XCTAssertTrue(card.waitForExistence(timeout: timeout))
-        card.tap()
+        tapOnScreen(card, in: app)
         XCTAssertTrue(element(ID.titleField, in: app).waitForExistence(timeout: timeout), app.debugDescription)
+    }
+
+    /// Toca la tarjeta cerca de su borde superior, después de desplazar la lista si hace falta: con la
+    /// fila de filtros de la spec 009 las últimas tarjetas quedan bajo el borde inferior, y "Nueva nota",
+    /// el aviso "Deshacer" y el teclado flotan sobre la lista (un toque ahí abriría una nota nueva o
+    /// desharía el borrado en lugar de abrir la tarjeta).
+    private func tapOnScreen(_ card: XCUIElement, in app: XCUIApplication) {
+        let tapOffset: CGFloat = 24
+        let margin: CGFloat = 8
+        let window = app.windows.firstMatch.frame
+        let floating = [
+            element(ID.newNoteButton, in: app), element(ID.undoBanner, in: app), app.keyboards.firstMatch,
+        ]
+        func isClear() -> Bool {
+            let cardFrame = card.frame
+            let limit = floating.filter(\.exists).map(\.frame)
+                .filter { $0.minX < cardFrame.maxX && $0.maxX > cardFrame.minX }
+                .reduce(window.maxY) { min($0, $1.minY) }
+            return cardFrame.minY + tapOffset < limit - margin
+        }
+        var swipes = 0
+        while !isClear(), swipes < 4 {
+            app.swipeUp()
+            swipes += 1
+        }
+        XCTAssertTrue(isClear(), "La tarjeta no llegó a verse: \(card.frame)\n\(app.debugDescription)")
+        card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: tapOffset))
+            .tap()
     }
 
     private func goBackToList(in app: XCUIApplication) {
