@@ -30,4 +30,21 @@ public enum DataAssembly {
     public static func makeSettingsRepository(defaults: UserDefaults) -> any SettingsRepository {
         SettingsRepositoryImpl(defaults: defaults)
     }
+
+    /// Las imágenes de las notas, un archivo por imagen (spec 010, plan D-8, D-11). Con `nil` se
+    /// guardan en `Application Support/NoteImages`; pruebas y `-UITesting` pasan un directorio temporal.
+    public static func makeNoteImageRepository(directory: URL? = nil) -> any NoteImageRepository {
+        NoteImageFileStore(directory: directory ?? defaultNoteImagesDirectory())
+    }
+
+    private static func defaultNoteImagesDirectory() -> URL {
+        let fileManager = FileManager.default
+        // En iOS, Application Support siempre existe en el contenedor de la app. Si aun así no se
+        // pudiera resolver, se usa el directorio temporal: las imágenes se podrían perder, pero la
+        // app sigue funcionando en vez de fallar al arrancar.
+        let base =
+            fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? fileManager.temporaryDirectory
+        return base.appending(path: "NoteImages", directoryHint: .isDirectory)
+    }
 }
