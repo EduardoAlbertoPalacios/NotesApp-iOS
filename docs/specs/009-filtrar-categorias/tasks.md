@@ -91,7 +91,7 @@ Desglose del [plan 009](plan.md) (aprobado el 2026-12-09). Cada tarea es una uni
 
 ## Paso 3 — Pruebas de UI (`test(app)`)
 
-- [ ] **T-14 · `NoteCategoryFilterUITests`** — *test-writer* · depende de T-13
+- [x] **T-14 · `NoteCategoryFilterUITests`** — *test-writer* · depende de T-13
   Flujos con `-UITesting`. Las notas de ejemplo no tienen categoría, así que cada prueba la asigna desde el editor:
   - "Trabajo" y "Personal" vacíos al empezar, con el mensaje y "0 notas" (CL-1);
   - asignar "Trabajo" a una nota y verla en "Todas" y en "Trabajo", no en "Personal", con el contador correcto;
@@ -102,12 +102,12 @@ Desglose del [plan 009](plan.md) (aprobado el 2026-12-09). Cada tarea es una uni
   - el filtro seleccionado tiene el rasgo "seleccionado";
   - con `-UITestingLoadFailure`, filtros deshabilitados (CL-13);
   - cambiar de filtro desde el final de la cuadrícula vuelve arriba (CL-14).
-- [ ] **T-15 · Cierre del paso 3** — *test-runner* + *yo*
+- [x] **T-15 · Cierre del paso 3** — *test-runner* + *yo*
   **Hecho cuando:** `NotesAppUITests` completo está en verde, incluidas las pruebas de búsqueda, creación y eliminación, y está hecho el commit `test(app): cover category filter flows`.
 
 ## Paso 4 — Cierre
 
-- [ ] **T-16 · Revisión de arquitectura** — *architecture-reviewer*
+- [x] **T-16 · Revisión de arquitectura** — *architecture-reviewer*
   **Hecho cuando:** responde "Sin violaciones de arquitectura" o se corrigen sus hallazgos. Además, `swift format lint` está limpio en el código nuevo.
 - [ ] **T-17 · Demo manual** — *tú*
   En el iPhone, en modo claro y oscuro, los flujos de los criterios de finalización de la spec.

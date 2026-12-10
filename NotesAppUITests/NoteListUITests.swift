@@ -107,15 +107,14 @@ final class NoteListUITests: XCTestCase {
         XCTAssertEqual(element(ID.newNoteButton, in: app).label, "Nueva nota")
     }
 
-    /// Los filtros siguen sin función (spec 001, RF-31). El buscador ya funciona (spec 004): lo cubre
-    /// `NoteSearchUITests`. "Nueva nota" y las tarjetas ya abren el editor (spec 002, RF-1 y RF-4): lo
-    /// cubre `NoteEditorUITests`.
+    /// El orden sigue sin función (spec 001, RF-30). Los filtros ya funcionan (spec 009): los cubre
+    /// `NoteCategoryFilterUITests`. El buscador ya funciona (spec 004): lo cubre `NoteSearchUITests`.
+    /// "Nueva nota" y las tarjetas ya abren el editor (spec 002, RF-1 y RF-4): lo cubre `NoteEditorUITests`.
     func testGivenStaticControlsWhenTappedThenScreenDoesNotChange() {
         let app = launch()
         XCTAssertTrue(element(ID.counter, in: app).waitForExistence(timeout: timeout))
 
-        element(ID.filterWork, in: app).tap()
-        element(ID.filterPersonal, in: app).tap()
+        app.staticTexts["Última edición"].tap()
 
         XCTAssertEqual(app.keyboards.count, 0)
         XCTAssertEqual(element(ID.counter, in: app).label, counterText)
