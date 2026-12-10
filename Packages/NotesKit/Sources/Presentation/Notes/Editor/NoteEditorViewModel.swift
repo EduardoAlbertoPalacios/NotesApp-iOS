@@ -213,6 +213,7 @@ final class NoteEditorViewModel {
             state.imagePicker = nil
         case .imagePicked(let data):
             state.imagePicker = nil
+            guard !isLeaving, !isDeleting else { return }
             Task { await insertImage(data, at: imageInsertionCursor) }
         case .imagePasted(let data):
             guard !isLeaving, !isDeleting else { return }

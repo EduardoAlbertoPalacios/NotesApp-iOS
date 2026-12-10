@@ -6,7 +6,8 @@ import UniformTypeIdentifiers
 /// Fototeca del sistema: una sola foto y sin pedir permiso (plan 010, D-16; RF-4 a RF-7).
 struct NotePhotoPicker: UIViewControllerRepresentable {
     let onPick: (Data) -> Void
-    let onCancel: () -> Void
+    /// Se cierra al elegir, sin esperar a los bytes (una foto de iCloud puede tardar), o al cancelar.
+    let onClose: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
@@ -32,12 +33,11 @@ struct NotePhotoPicker: UIViewControllerRepresentable {
         }
 
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
-            guard let provider = results.first?.itemProvider else {
-                parent.onCancel()
-                return
-            }
+            parent.onClose()
+            guard let provider = results.first?.itemProvider else { return }
             // Una Live Photo llega como su foto principal y un GIF con todos sus fotogramas:
             // `ImportNoteImageUseCase` se queda con el primero (RF-29, RF-30).
+            // El error no se descarta: sin datos, la importación avisa al usuario (abajo).
             _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
                 Task { @MainActor [weak self] in
                     // Sin datos, se envían vacíos: la importación los rechaza como ilegibles y el

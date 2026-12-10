@@ -31,7 +31,7 @@ struct NoteListViewModelSearchTests {
             ),
             restoreNote: RestoreNoteUseCase(repository: repository),
             deleteNoteImages: DeleteNoteImagesUseCase(repository: FakeNoteImageRepository()),
-            purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: FakeNoteImageRepository()),
+            imagePurge: NoteImagePurge(purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: FakeNoteImageRepository())),
             clock: clock
         )
     }

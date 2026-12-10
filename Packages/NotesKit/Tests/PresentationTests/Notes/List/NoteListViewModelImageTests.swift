@@ -26,7 +26,7 @@ struct NoteListViewModelImageTests {
             ),
             restoreNote: RestoreNoteUseCase(repository: repository),
             deleteNoteImages: DeleteNoteImagesUseCase(repository: images),
-            purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: images),
+            imagePurge: NoteImagePurge(purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: images)),
             clock: clock
         )
     }

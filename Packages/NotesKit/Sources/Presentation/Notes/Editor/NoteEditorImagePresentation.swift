@@ -38,7 +38,7 @@ struct NoteEditorImagePresentation: ViewModifier {
             .sheet(isPresented: pickerBinding(.library)) {
                 NotePhotoPicker(
                     onPick: { onIntent(.imagePicked($0)) },
-                    onCancel: { onIntent(.imagePickerDismissed) }
+                    onClose: { onIntent(.imagePickerDismissed) }
                 )
                 .ignoresSafeArea()
             }

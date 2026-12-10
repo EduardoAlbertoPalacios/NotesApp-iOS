@@ -54,7 +54,9 @@ struct NoteCardView: View {
             }
             .foregroundStyle(note.color.onFill)
         case .image(let image):
+            // Otra imagen en el mismo sitio empieza su carga desde cero.
             NoteCardImageView(image: image)
+                .id(image.id)
         }
     }
 }

@@ -95,6 +95,8 @@ final class NoteImageTileView: UIView, UIContextMenuInteractionDelegate {
 
     func configure(noteImage: NoteImage, identifier: String) {
         if noteImage != self.noteImage {
+            // La vista se reutiliza para otra imagen: la carga anterior ya no vale.
+            loadTask?.cancel()
             self.noteImage = noteImage
             loadedKey = nil
             imageView.image = nil

@@ -23,7 +23,7 @@ struct NotesAppApp: App {
                     seedSampleNotes: container.seedSampleNotes,
                     restoreNote: container.restoreNote,
                     deleteNoteImages: container.deleteNoteImages,
-                    purgeUnusedNoteImages: container.purgeUnusedNoteImages,
+                    imagePurge: container.imagePurge,
                     deletion: lastDeletion,
                     onOpen: { path.append($0) }
                 )

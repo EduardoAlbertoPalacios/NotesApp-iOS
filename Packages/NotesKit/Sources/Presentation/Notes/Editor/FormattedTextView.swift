@@ -365,7 +365,12 @@ final class NoteContentView: UIView {
             else { continue }
             let rect = textView.firstRect(for: range)
             guard !rect.isNull, !rect.isInfinite, rect.width > 0 else { continue }
-            tile.frame = textView.convert(rect, to: self).integral
+            // Del carácter solo cuentan el origen y el ancho: el alto puede incluir la parte de la
+            // fuente bajo la línea base. El alto es el que reserva el adjunto (RF-26).
+            let aspect = CGFloat(image.image.pixelHeight) / CGFloat(max(image.image.pixelWidth, 1))
+            let height = (rect.width * aspect).rounded(.up)
+            let frame = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: height)
+            tile.frame = textView.convert(frame, to: self).integral
             tile.load(with: imageLoader, scale: scale)
         }
     }
@@ -390,7 +395,8 @@ final class FormattedUITextView: EditorUITextView {
     /// siempre (spec 010, RF-13, RF-15; plan D-18).
     override func paste(_ sender: Any?) {
         let pasteboard = UIPasteboard.general
-        if pasteboard.hasImages, !pasteboard.hasStrings,
+        // Con imagen y texto a la vez (por ejemplo, copiada de Safari), gana la imagen (RF-13).
+        if pasteboard.hasImages,
             let type = NotePasteboardImage.preferredType(among: pasteboard.types),
             let data = pasteboard.data(forPasteboardType: type)
         {

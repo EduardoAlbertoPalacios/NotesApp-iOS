@@ -19,15 +19,12 @@ final class NoteListViewModel {
     @ObservationIgnored private var isVoiceOverRunning = false
     @ObservationIgnored private var bannerTimeout: Task<Void, Never>?
     @ObservationIgnored private var pendingAnnouncement: Task<Void, Never>?
-    /// La limpieza de imágenes sin nota se hace una vez por arranque (spec 010, plan D-24): al
-    /// volver del editor, la nota recién eliminada solo está en el aviso y sus imágenes no se tocan.
-    @ObservationIgnored private var hasPurgedImages = false
 
     private let observeNotes: ObserveNotesUseCase
     private let seedSampleNotes: SeedSampleNotesUseCase
     private let restoreNote: RestoreNoteUseCase
     private let deleteNoteImages: DeleteNoteImagesUseCase
-    private let purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase
+    private let imagePurge: NoteImagePurge
     private let clock: any Clock<Duration>
 
     init(
@@ -35,14 +32,14 @@ final class NoteListViewModel {
         seedSampleNotes: SeedSampleNotesUseCase,
         restoreNote: RestoreNoteUseCase,
         deleteNoteImages: DeleteNoteImagesUseCase,
-        purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase,
+        imagePurge: NoteImagePurge,
         clock: any Clock<Duration>
     ) {
         self.observeNotes = observeNotes
         self.seedSampleNotes = seedSampleNotes
         self.restoreNote = restoreNote
         self.deleteNoteImages = deleteNoteImages
-        self.purgeUnusedNoteImages = purgeUnusedNoteImages
+        self.imagePurge = imagePurge
         self.clock = clock
     }
 
@@ -241,12 +238,8 @@ final class NoteListViewModel {
             showLoadError()
             return
         }
-        if !hasPurgedImages {
-            hasPurgedImages = true
-            // `try?` justificado (plan 010, D-24): si falla, los archivos sin nota siguen ahí hasta
-            // el siguiente arranque. No afecta a las notas ni se muestra al usuario.
-            try? await purgeUnusedNoteImages()
-        }
+        // Una vez por proceso, después de sembrar y antes de observar (plan 010, D-24).
+        await imagePurge.runOnce()
         for await result in observeNotes() {
             switch result {
             case .success(let notes):
