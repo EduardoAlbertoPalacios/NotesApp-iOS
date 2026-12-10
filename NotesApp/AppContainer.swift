@@ -15,6 +15,9 @@ struct AppContainer {
     let setDefaultNoteColor: SetDefaultNoteColorUseCase
     /// Guarda las imágenes que se añaden a las notas (spec 010).
     let importNoteImage: ImportNoteImageUseCase
+    /// Borra los archivos de una nota eliminada para siempre y los que no son de ninguna nota (spec 010, D-24).
+    let deleteNoteImages: DeleteNoteImagesUseCase
+    let purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase
     /// Carga las imágenes para el editor y las tarjetas (spec 010, plan D-13).
     let noteImageLoader: NoteImageLoader
     /// Versión que muestra el pie de Ajustes (spec 005, RF-8).
@@ -65,6 +68,8 @@ struct AppContainer {
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settingsRepository),
             setDefaultNoteColor: SetDefaultNoteColorUseCase(settings: settingsRepository),
             importNoteImage: ImportNoteImageUseCase(repository: imageRepository),
+            deleteNoteImages: DeleteNoteImagesUseCase(repository: imageRepository),
+            purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: noteRepository, images: imageRepository),
             noteImageLoader: NoteImageLoader(loadData: LoadNoteImageDataUseCase(repository: imageRepository)),
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         )
