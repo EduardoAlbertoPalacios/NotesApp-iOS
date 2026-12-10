@@ -42,6 +42,7 @@ struct NotesAppApp: App {
                     }
                 }
             }
+            .environment(\.noteImageLoader, container.noteImageLoader)
         }
     }
 
@@ -51,6 +52,7 @@ struct NotesAppApp: App {
             saveNote: container.saveNote,
             deleteNote: container.deleteNote,
             getDefaultNoteColor: container.getDefaultNoteColor,
+            importImage: container.importNoteImage,
             onDeleted: { lastDeletion = NoteDeletion(note: $0) }
         )
     }
