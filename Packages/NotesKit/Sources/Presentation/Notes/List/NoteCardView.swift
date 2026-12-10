@@ -53,6 +53,9 @@ struct NoteCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(note.color.onFill)
+        case .image:
+            // La imagen de la tarjeta llega en el paso 4 del plan 010 (T-23).
+            EmptyView()
         }
     }
 }
@@ -80,6 +83,9 @@ enum NoteCardAccessibility {
                     ? String(localized: "completada", bundle: .module)
                     : String(localized: "pendiente", bundle: .module)
                 parts.append(String(localized: "\(task.text.plainText), \(status)", bundle: .module))
+            case .image:
+                // Spec 010, RF-59.
+                parts.append(String(localized: "Imagen", bundle: .module))
             }
         }
         parts.append(dateText)

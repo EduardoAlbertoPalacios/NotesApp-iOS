@@ -32,8 +32,10 @@ public enum NoteChecklist {
     /// de las que ya lo eran (RF-5, RF-7, RF-8). Si todas son tareas, las pasa a texto y
     /// pierden su estado (RF-6, RF-9, RF-12). El texto y su formato no cambian (RF-10, RF-11).
     public static func toggleTasks(in selection: Range<Int>, of content: NoteContent) -> NoteContent {
-        let lines = coveredLines(selection, of: content)
+        // Las imágenes no se convierten en tareas (spec 010, RF-43).
+        let lines = coveredLines(selection, of: content).filter { !content.lineKinds[$0].isImage }
         var kinds = content.lineKinds
+        guard !lines.isEmpty else { return content }
         let allTasks = lines.allSatisfy { kinds[$0].isTask }
         for line in lines {
             if allTasks {
@@ -80,12 +82,19 @@ public enum NoteChecklist {
     ///   RF-20) o texto si empezó en texto (RF-21).
     ///
     /// Excepción: Intro en una tarea vacía la pasa a texto sin añadir línea (RF-16).
+    ///
+    /// Las imágenes que quedan dentro de `range` se borran (spec 010, RF-34) y el resultado pasa
+    /// por las reglas de `NoteImages`: cada imagen sigue en su propia línea (plan 010, D-4).
     public static func applyEdit(
         replacing range: Range<Int>,
         with replacement: NoteText,
         in content: NoteContent
     ) -> NoteContentEdit {
         let range = range.clamped(to: 0..<content.text.length)
+        // Un texto pegado no puede traer imágenes: solo el botón "Imagen" y pegar una imagen las añaden.
+        let replacement = NoteImages.strippingMarkers(replacement)
+        let images = NoteImages.positions(
+            NoteImages.positions(in: content), afterReplacing: range, length: replacement.length)
         let first = content.line(at: range.lowerBound)
         let last = content.line(at: range.upperBound)
         let firstKind = content.lineKinds[first]
@@ -109,15 +118,17 @@ public enum NoteChecklist {
             kinds.replaceSubrange(first...last, with: [firstKind] + Array(repeating: newKind, count: added))
         }
         let text = content.text.replacing(range, with: replacement)
-        return NoteContentEdit(
-            content: NoteContent(text: text, lineKinds: kinds),
+        return NoteImages.restructure(
+            text: text,
+            kinds: kinds,
+            images: images,
             cursor: range.lowerBound + replacement.length
         )
     }
 
     /// Borrar con el cursor al inicio de una línea (D-6): una tarea pasa a texto con su texto
     /// (RF-17); una línea de texto se une a la anterior, como siempre (RF-18). Al inicio del
-    /// contenido, una línea de texto no cambia.
+    /// contenido, una línea de texto no cambia. Detrás de una imagen, borra la imagen (spec 010).
     public static func deleteBackward(atStartOf line: Int, of content: NoteContent) -> NoteContentEdit {
         guard content.lineKinds.indices.contains(line) else {
             return NoteContentEdit(content: content, cursor: 0)
@@ -129,6 +140,25 @@ public enum NoteChecklist {
             return NoteContentEdit(content: NoteContent(text: content.text, lineKinds: kinds), cursor: start)
         }
         guard line > 0 else { return NoteContentEdit(content: content, cursor: start) }
+        if case .image(let image) = content.lineKinds[line - 1] {
+            // Justo después de una imagen, borrar quita la imagen (spec 010, RF-31).
+            let result = NoteImages.remove(image.id, from: content)
+            return NoteContentEdit(content: result, cursor: content.lineRanges[line - 1].lowerBound)
+        }
+        if content.lineKinds[line].isImage {
+            // Antes de una imagen: una línea vacía encima se borra; si tiene texto, nada cambia,
+            // porque la imagen no puede unirse a un párrafo (plan 010, D-4).
+            let previous = content.lineRanges[line - 1]
+            guard previous.isEmpty, content.lineKinds[line - 1] == .text else {
+                return NoteContentEdit(content: content, cursor: previous.upperBound)
+            }
+            var lines = content.lines
+            var kinds = content.lineKinds
+            lines.remove(at: line - 1)
+            kinds.remove(at: line - 1)
+            return NoteContentEdit(
+                content: NoteContent(text: .joined(lines: lines), lineKinds: kinds), cursor: previous.lowerBound)
+        }
         return applyEdit(replacing: (start - 1)..<start, with: NoteText(), in: content)
     }
 
