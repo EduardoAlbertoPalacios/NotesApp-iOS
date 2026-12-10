@@ -18,6 +18,8 @@ struct NoteListViewModelTests {
                 dateProvider: FixedDateProvider()
             ),
             restoreNote: RestoreNoteUseCase(repository: repository),
+            deleteNoteImages: DeleteNoteImagesUseCase(repository: FakeNoteImageRepository()),
+            purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: FakeNoteImageRepository()),
             clock: ManualClock()
         )
     }

@@ -13,6 +13,9 @@ final class FakeNoteImageRepository: NoteImageRepository {
         var storedIDsFailure: AppError?
         var importedData: [Data] = []
         var deletedBatches: [Set<NoteImageID>] = []
+        var storedIDsCallCount = 0
+        var isHoldingStoredIDs = false
+        var heldStoredIDs: [CheckedContinuation<Void, Never>] = []
     }
 
     private let state: Mutex<State>
@@ -50,6 +53,31 @@ final class FakeNoteImageRepository: NoteImageRepository {
         state.withLock { $0.deletedBatches }
     }
 
+    /// Veces que se llamó a `storedIDs()`, haya fallado o no.
+    var storedIDsCallCount: Int {
+        state.withLock { $0.storedIDsCallCount }
+    }
+
+    /// Llamadas a `storedIDs()` suspendidas por `holdStoredIDs()`.
+    var heldStoredIDsCount: Int {
+        state.withLock { $0.heldStoredIDs.count }
+    }
+
+    /// A partir de ahora cada `storedIDs()` queda suspendido hasta `releaseStoredIDs()`.
+    func holdStoredIDs() {
+        state.withLock { $0.isHoldingStoredIDs = true }
+    }
+
+    /// Deja de suspender y reanuda los `storedIDs()` retenidos.
+    func releaseStoredIDs() {
+        let held = state.withLock { state in
+            state.isHoldingStoredIDs = false
+            defer { state.heldStoredIDs = [] }
+            return state.heldStoredIDs
+        }
+        for continuation in held { continuation.resume() }
+    }
+
     /// Las imágenes que siguen guardadas.
     var currentIDs: Set<NoteImageID> {
         state.withLock { Set($0.images.keys) }
@@ -81,7 +109,15 @@ final class FakeNoteImageRepository: NoteImageRepository {
     }
 
     func storedIDs() async throws(AppError) -> Set<NoteImageID> {
-        try state.withLock { (state) throws(AppError) -> Set<NoteImageID> in
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let holds = state.withLock { state in
+                state.storedIDsCallCount += 1
+                if state.isHoldingStoredIDs { state.heldStoredIDs.append(continuation) }
+                return state.isHoldingStoredIDs
+            }
+            if !holds { continuation.resume() }
+        }
+        return try state.withLock { (state) throws(AppError) -> Set<NoteImageID> in
             if let failure = state.storedIDsFailure { throw failure }
             return Set(state.images.keys)
         }
