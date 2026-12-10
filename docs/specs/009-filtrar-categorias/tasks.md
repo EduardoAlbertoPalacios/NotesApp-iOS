@@ -114,7 +114,7 @@ Desglose del [plan 009](plan.md) (aprobado el 2026-12-09). Cada tarea es una uni
   - **VoiceOver:** nombre, "seleccionado" y "atenuado" de los filtros, y el anuncio al cambiar de filtro.
   - **Texto grande.**
   - **RF-38:** activar "Trabajo" y buscar, pasar la app a segundo plano, detenerla desde Xcode y volver a abrirla. Debe seguir el texto buscado con "Todas" seleccionado.
-- [ ] **T-18 · Memoria y PR** — *yo*
+- [x] **T-18 · Memoria y PR** — *yo*
   Actualizar `MEMORY.md`, incluida la línea pendiente sobre el simulador `iPhone Duo`: deja de recibir toques al desplegarlo. Abrir el PR hacia `main` con `/create-pr`.
 
 ## Cobertura de RF
