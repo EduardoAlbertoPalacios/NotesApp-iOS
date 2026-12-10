@@ -12,6 +12,10 @@ class EditorUITextView: UITextView {
     override var undoManager: UndoManager? { editorUndoManager ?? super.undoManager }
 
     override func paste(_ sender: Any?) {
+        // Solo una imagen en el portapapeles: en el título no se pega nada (spec 010, RF-14, CL-18).
+        // El contenido la intercepta antes, en `FormattedUITextView`.
+        let pasteboard = UIPasteboard.general
+        if pasteboard.hasImages, !pasteboard.hasStrings { return }
         pendingOrigin = .pasteboard
         defer { pendingOrigin = .keyboard }
         super.paste(sender)

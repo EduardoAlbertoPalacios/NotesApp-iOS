@@ -1,0 +1,97 @@
+import PhotosUI
+import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
+
+/// Fototeca del sistema: una sola foto y sin pedir permiso (plan 010, D-16; RF-4 a RF-7).
+struct NotePhotoPicker: UIViewControllerRepresentable {
+    let onPick: (Data) -> Void
+    let onCancel: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+
+    func makeUIViewController(context: Context) -> PHPickerViewController {
+        var configuration = PHPickerConfiguration()
+        configuration.filter = .images
+        configuration.selectionLimit = 1
+        let picker = PHPickerViewController(configuration: configuration)
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ picker: PHPickerViewController, context: Context) {
+        context.coordinator.parent = self
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, PHPickerViewControllerDelegate {
+        var parent: NotePhotoPicker
+
+        init(parent: NotePhotoPicker) {
+            self.parent = parent
+        }
+
+        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+            guard let provider = results.first?.itemProvider else {
+                parent.onCancel()
+                return
+            }
+            // Una Live Photo llega como su foto principal y un GIF con todos sus fotogramas:
+            // `ImportNoteImageUseCase` se queda con el primero (RF-29, RF-30).
+            _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
+                Task { @MainActor [weak self] in
+                    // Sin datos, se envían vacíos: la importación los rechaza como ilegibles y el
+                    // usuario ve "No se pudo añadir la imagen" (RF-52, RF-53).
+                    self?.parent.onPick(data ?? Data())
+                }
+            }
+        }
+    }
+}
+
+/// Cámara del sistema (plan 010, D-17; RF-8 a RF-10). El permiso se comprueba antes de abrirla.
+struct NoteCameraPicker: UIViewControllerRepresentable {
+    let onPick: (Data) -> Void
+    let onCancel: () -> Void
+
+    static var isAvailable: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
+
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ picker: UIImagePickerController, context: Context) {
+        context.coordinator.parent = self
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        var parent: NoteCameraPicker
+
+        init(parent: NoteCameraPicker) {
+            self.parent = parent
+        }
+
+        func imagePickerController(
+            _ picker: UIImagePickerController,
+            didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
+        ) {
+            // La cámara devuelve un `UIImage`, no bytes: se codifica en JPEG (plan 010, D-17).
+            guard let image = info[.originalImage] as? UIImage, let data = image.jpegData(compressionQuality: 0.9)
+            else {
+                parent.onPick(Data())
+                return
+            }
+            parent.onPick(data)
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            parent.onCancel()
+        }
+    }
+}

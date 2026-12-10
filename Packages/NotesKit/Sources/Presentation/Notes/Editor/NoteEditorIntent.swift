@@ -1,4 +1,5 @@
 import Domain
+import Foundation
 
 enum NoteEditorIntent: Equatable, Sendable {
     /// El usuario cambió el título: llega el texto, la selección que queda (si el campo la
@@ -50,4 +51,20 @@ enum NoteEditorIntent: Equatable, Sendable {
     case undoRequested
     /// Rehacer con un gesto o atajo del sistema (spec 008, RF-11).
     case redoRequested
+    /// Botón "Imagen": ofrece "Fototeca" y "Cámara" (spec 010, RF-1).
+    case imageButtonTapped
+    /// Cierre del diálogo de origen sin elegir (RF-3).
+    case imageSourceDialogDismissed
+    /// "Fototeca" o "Cámara" en el diálogo (RF-4, RF-8).
+    case imageSourceChosen(NoteImageSource)
+    /// Cierre de la fototeca o de la cámara sin imagen (RF-7, RF-10).
+    case imagePickerDismissed
+    /// Bytes de la foto elegida en la fototeca o hecha con la cámara (RF-6, RF-9).
+    case imagePicked(Data)
+    /// Bytes de la imagen pegada en el contenido (RF-13).
+    case imagePasted(Data)
+    /// "Eliminar imagen" en el menú de la imagen o en VoiceOver (RF-33, RF-60).
+    case deleteImageTapped(NoteImageID)
+    /// Cierre de la alerta de error de imagen (RF-53, RF-55, RF-11).
+    case imageAlertDismissed
 }

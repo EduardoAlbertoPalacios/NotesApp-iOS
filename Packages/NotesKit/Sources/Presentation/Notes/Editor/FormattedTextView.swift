@@ -24,6 +24,10 @@ struct FormattedTextView: UIViewRepresentable {
     let onFocusChange: (Bool) -> Void
     let onCheckboxTap: (Int) -> Void
     let onDeleteBackwardAtLineStart: (Int) -> Void
+    /// Carga las imágenes; `nil` en previews: se ven como "Imagen no disponible" (spec 010).
+    var imageLoader: NoteImageLoader? = nil
+    var onDeleteImage: (NoteImageID) -> Void = { _ in }
+    var onPasteImage: (Data) -> Void = { _ in }
 
     struct Colors {
         var text: Color
@@ -59,6 +63,12 @@ struct FormattedTextView: UIViewRepresentable {
         }
         view.onCheckboxTap = { [weak coordinator = context.coordinator] line in
             coordinator?.parent.onCheckboxTap(line)
+        }
+        view.onDeleteImage = { [weak coordinator = context.coordinator] id in
+            coordinator?.parent.onDeleteImage(id)
+        }
+        textView.onPasteImage = { [weak coordinator = context.coordinator] data in
+            coordinator?.parent.onPasteImage(data)
         }
         context.coordinator.apply(self, to: view)
         return view
@@ -102,7 +112,8 @@ struct FormattedTextView: UIViewRepresentable {
             let content = view.content
             let palette = palette(for: view)
             if textView.markedTextRange == nil, needsRender(content, in: textView) {
-                textView.attributedText = FormattedTextAttributes.attributedString(for: content, palette: palette)
+                textView.attributedText = FormattedTextAttributes.attributedString(
+                    for: content, palette: palette, displayScale: textView.traitCollection.displayScale)
                 rendered = content
                 userEditedSinceRender = false
             }
@@ -117,6 +128,7 @@ struct FormattedTextView: UIViewRepresentable {
             }
             textView.typingAttributes = typingAttributes(view, palette: palette, at: textView.selectedRange.location)
             container.update(tasks: tasks(of: content), palette: palette)
+            container.update(images: images(of: content), loader: view.imageLoader)
             if let request = view.cursorRequest, request.id != appliedCursorRequestID {
                 appliedCursorRequestID = request.id
                 if case .content(let range) = request.cursor {
@@ -141,6 +153,13 @@ struct FormattedTextView: UIViewRepresentable {
                 let (kind, (range, text)) = element
                 guard case .task(let isDone) = kind else { return nil }
                 return NoteContentView.Task(line: line, offset: range.lowerBound, isDone: isDone, label: text.plainText)
+            }
+        }
+
+        private func images(of content: NoteContent) -> [NoteContentView.Image] {
+            zip(content.lineKinds, content.lineRanges).enumerated().compactMap { line, element in
+                guard case .image(let image) = element.0 else { return nil }
+                return NoteContentView.Image(line: line, offset: element.1.lowerBound, image: image)
             }
         }
 
@@ -214,10 +233,21 @@ final class NoteContentView: UIView {
         var label: String
     }
 
+    /// Imagen del contenido: su línea, el offset de su carácter U+FFFC y la imagen (spec 010).
+    struct Image: Equatable {
+        var line: Int
+        var offset: Int
+        var image: NoteImage
+    }
+
     let textView = FormattedUITextView()
     var onCheckboxTap: (Int) -> Void = { _ in }
+    var onDeleteImage: (NoteImageID) -> Void = { _ in }
     private var tasks: [Task] = []
     private var checkboxes: [UIButton] = []
+    private var images: [Image] = []
+    private var imageTiles: [NoteImageTileView] = []
+    private var imageLoader: NoteImageLoader?
     private var palette: FormattedTextAttributes.Palette?
 
     /// Lado de la zona táctil de cada casilla (RNF de tamaño táctil).
@@ -256,8 +286,35 @@ final class NoteContentView: UIView {
         for (button, task) in zip(checkboxes, tasks) {
             configure(button, for: task, palette: palette)
         }
-        accessibilityElements = [textView] + checkboxes
+        updateAccessibilityElements()
         setNeedsLayout()
+    }
+
+    /// Una vista por imagen sobre su hueco del texto (plan 010, D-12). Se reutilizan por posición
+    /// y solo se recargan si cambia la imagen o su ancho.
+    func update(images: [Image], loader: NoteImageLoader?) {
+        guard images != self.images || loader !== imageLoader else { return }
+        self.images = images
+        imageLoader = loader
+        while imageTiles.count < images.count, let first = images.dropFirst(imageTiles.count).first {
+            let tile = NoteImageTileView(noteImage: first.image)
+            tile.onDelete = { [weak self] id in self?.onDeleteImage(id) }
+            addSubview(tile)
+            imageTiles.append(tile)
+        }
+        while imageTiles.count > images.count {
+            imageTiles.removeLast().removeFromSuperview()
+        }
+        for (tile, image) in zip(imageTiles, images) {
+            tile.configure(noteImage: image.image, identifier: NoteEditorAccessibilityID.image(image.line))
+        }
+        updateAccessibilityElements()
+        setNeedsLayout()
+    }
+
+    /// VoiceOver recorre el texto, las casillas y las imágenes (spec 007, D-14; spec 010, D-22).
+    private func updateAccessibilityElements() {
+        accessibilityElements = [textView] + checkboxes + imageTiles
     }
 
     private func configure(_ button: UIButton, for task: Task, palette: FormattedTextAttributes.Palette) {
@@ -300,6 +357,17 @@ final class NoteContentView: UIView {
             let centerX: CGFloat = 10
             button.frame = CGRect(x: centerX - size / 2, y: caret.midY - size / 2, width: size, height: size)
         }
+        let scale = traitCollection.displayScale
+        for (tile, image) in zip(imageTiles, images) {
+            guard let start = textView.position(from: textView.beginningOfDocument, offset: image.offset),
+                let end = textView.position(from: start, offset: 1),
+                let range = textView.textRange(from: start, to: end)
+            else { continue }
+            let rect = textView.firstRect(for: range)
+            guard !rect.isNull, !rect.isInfinite, rect.width > 0 else { continue }
+            tile.frame = textView.convert(rect, to: self).integral
+            tile.load(with: imageLoader, scale: scale)
+        }
     }
 
     override func sizeThatFits(_ size: CGSize) -> CGSize {
@@ -316,6 +384,26 @@ final class FormattedUITextView: EditorUITextView {
     var lineStarts: [Int] = []
     var onDeleteBackwardAtLineStart: (Int) -> Void = { _ in }
     var onLayout: () -> Void = {}
+    var onPasteImage: (Data) -> Void = { _ in }
+
+    /// Pegar una imagen la inserta en el contenido; si no hay imagen, se pega el texto como
+    /// siempre (spec 010, RF-13, RF-15; plan D-18).
+    override func paste(_ sender: Any?) {
+        let pasteboard = UIPasteboard.general
+        if pasteboard.hasImages, !pasteboard.hasStrings,
+            let type = NotePasteboardImage.preferredType(among: pasteboard.types),
+            let data = pasteboard.data(forPasteboardType: type)
+        {
+            onPasteImage(data)
+            return
+        }
+        super.paste(sender)
+    }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if action == #selector(paste(_:)), UIPasteboard.general.hasImages { return true }
+        return super.canPerformAction(action, withSender: sender)
+    }
 
     override var accessibilityValue: String? {
         get { spokenText }
