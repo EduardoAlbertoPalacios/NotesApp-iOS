@@ -60,6 +60,8 @@ struct NoteListViewModelFilterTests {
                 dateProvider: FixedDateProvider()
             ),
             restoreNote: RestoreNoteUseCase(repository: repository),
+            deleteNoteImages: DeleteNoteImagesUseCase(repository: FakeNoteImageRepository()),
+            imagePurge: NoteImagePurge(purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: FakeNoteImageRepository())),
             clock: clock
         )
     }

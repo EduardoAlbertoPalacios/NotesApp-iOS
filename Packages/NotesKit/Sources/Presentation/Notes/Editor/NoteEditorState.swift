@@ -32,6 +32,12 @@ struct NoteEditorState: Equatable, Sendable {
     /// Tras deshacer o rehacer, dónde debe quedar el cursor: el campo lo toma, muestra el
     /// teclado y se desplaza hasta él (spec 008, RF-40, RF-41, RF-43, RF-44; plan D-10).
     var cursorRequest: NoteEditorCursorRequest?
+    /// Diálogo "Fototeca" / "Cámara" abierto (spec 010, RF-1).
+    var isImageSourceDialogPresented = false
+    /// Fototeca o cámara abierta; `nil` si ninguna (spec 010, RF-4, RF-8).
+    var imagePicker: NoteImageSource?
+    /// Error de imagen que se muestra en una alerta; `nil` si no hay (spec 010, RF-11, RF-53, RF-55).
+    var imageAlert: NoteImageMessage?
 
     /// "Aa" solo funciona con el cursor en el contenido, también en una tarea (spec 006,
     /// RF-1 a RF-3; spec 007, RF-33).

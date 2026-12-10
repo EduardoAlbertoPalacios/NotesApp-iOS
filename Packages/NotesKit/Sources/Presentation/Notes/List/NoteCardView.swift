@@ -53,6 +53,10 @@ struct NoteCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(note.color.onFill)
+        case .image(let image):
+            // Otra imagen en el mismo sitio empieza su carga desde cero.
+            NoteCardImageView(image: image)
+                .id(image.id)
         }
     }
 }
@@ -80,6 +84,9 @@ enum NoteCardAccessibility {
                     ? String(localized: "completada", bundle: .module)
                     : String(localized: "pendiente", bundle: .module)
                 parts.append(String(localized: "\(task.text.plainText), \(status)", bundle: .module))
+            case .image:
+                // Spec 010, RF-59.
+                parts.append(String(localized: "Imagen", bundle: .module))
             }
         }
         parts.append(dateText)
@@ -202,4 +209,43 @@ private enum NoteCardPreviewData {
 #Preview("Tarjetas con tareas · oscuro") {
     ScrollView { NoteCardPreviewData.taskCards }
         .preferredColorScheme(.dark)
+}
+
+// MARK: Imágenes (spec 010)
+
+extension NoteCardPreviewData {
+    fileprivate static func withImages(_ color: NoteColor) -> Note {
+        Note(
+            title: "Pizarra del lunes",
+            blocks: NoteImagePreviewSupport.content.blocks,
+            color: color,
+            updatedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            sequence: 1
+        )
+    }
+
+    @MainActor fileprivate static var imageCards: some View {
+        HStack(alignment: .top, spacing: 12) {
+            NoteCardView(note: withImages(.plain), dateText: "Hoy, 9:41")
+            NoteCardView(note: withImages(.sand), dateText: "Hoy, 9:41")
+        }
+        .padding()
+        .background(Palette.background)
+    }
+}
+
+#Preview("Tarjetas con imágenes") {
+    ScrollView { NoteCardPreviewData.imageCards }
+        .environment(\.noteImageLoader, NoteImagePreviewSupport.loader)
+}
+
+#Preview("Tarjetas con imágenes · oscuro") {
+    ScrollView { NoteCardPreviewData.imageCards }
+        .environment(\.noteImageLoader, NoteImagePreviewSupport.loader)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Tarjetas con imagen no disponible") {
+    // Sin cargador: las imágenes se ven como "Imagen no disponible" (RF-56).
+    ScrollView { NoteCardPreviewData.imageCards }
 }

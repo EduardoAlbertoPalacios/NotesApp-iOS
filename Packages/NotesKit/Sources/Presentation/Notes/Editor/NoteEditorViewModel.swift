@@ -33,9 +33,15 @@ final class NoteEditorViewModel {
     /// El último cambio sin guardar vino de deshacer o rehacer (RF-52, D-11).
     @ObservationIgnored private var lastChangeCameFromHistory = false
     @ObservationIgnored private var cursorRequestCount = 0
+    /// Dónde va la imagen que se está eligiendo: el cursor del contenido al tocar "Imagen", o
+    /// `nil` si estaba en el título o en ningún campo (spec 010, RF-16 a RF-21). Se toma al tocar
+    /// el botón porque la fototeca y la cámara quitan el foco al campo.
+    @ObservationIgnored private var imageInsertionCursor: Int?
 
     private let saveNote: SaveNoteUseCase
     private let deleteNote: DeleteNoteUseCase
+    private let importImage: ImportNoteImageUseCase
+    private let cameraAccess: any CameraAccess
     private let clock: any Clock<Duration>
 
     init(
@@ -43,11 +49,15 @@ final class NoteEditorViewModel {
         saveNote: SaveNoteUseCase,
         deleteNote: DeleteNoteUseCase,
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
+        importImage: ImportNoteImageUseCase,
+        cameraAccess: any CameraAccess = SystemCameraAccess(),
         clock: any Clock<Duration>,
         dateProvider: any DateProvider
     ) {
         self.saveNote = saveNote
         self.deleteNote = deleteNote
+        self.importImage = importImage
+        self.cameraAccess = cameraAccess
         self.clock = clock
         // El predeterminado solo se usa en una nota nueva (spec 005, RF-50, D-7).
         state = .initial(for: destination, now: dateProvider.now(), defaultColor: getDefaultNoteColor())
@@ -185,7 +195,97 @@ final class NoteEditorViewModel {
         case .redoRequested:
             guard !isLeaving, !isDeleting, let result = NoteUndo.redo(history) else { return }
             restore(result)
+        case .imageButtonTapped:
+            guard !isLeaving, !isDeleting else { return }
+            imageInsertionCursor = state.focusedField == .content ? state.selection?.lowerBound : nil
+            state.isImageSourceDialogPresented = true
+        case .imageSourceDialogDismissed:
+            state.isImageSourceDialogPresented = false
+        case .imageSourceChosen(let source):
+            state.isImageSourceDialogPresented = false
+            switch source {
+            case .library:
+                state.imagePicker = .library
+            case .camera:
+                Task { await openCamera() }
+            }
+        case .imagePickerDismissed:
+            state.imagePicker = nil
+        case .imagePicked(let data):
+            state.imagePicker = nil
+            guard !isLeaving, !isDeleting else { return }
+            Task { await insertImage(data, at: imageInsertionCursor) }
+        case .imagePasted(let data):
+            guard !isLeaving, !isDeleting else { return }
+            let cursor = state.focusedField == .content ? state.selection?.lowerBound : nil
+            Task { await insertImage(data, at: cursor) }
+        case .deleteImageTapped(let id):
+            removeImage(id)
+        case .imageAlertDismissed:
+            state.imageAlert = nil
         }
+    }
+
+    // MARK: - Imágenes (spec 010)
+
+    /// Con permiso, abre la cámara; sin él, explica cómo concederlo (RF-11, RF-12).
+    private func openCamera() async {
+        if await cameraAccess.requestAccess() {
+            state.imagePicker = .camera
+        } else {
+            state.imageAlert = .cameraDenied
+        }
+    }
+
+    /// Guarda la imagen y la inserta como un paso propio de deshacer (RF-36, RF-41). Si no se
+    /// puede guardar, la nota no cambia y se explica por qué (RF-52 a RF-55, RF-58).
+    private func insertImage(_ data: Data, at cursor: Int?) async {
+        let image: NoteImage
+        do {
+            image = try await importImage(data)
+        } catch {
+            // `error` es `NoteImageError` (typed throws).
+            switch error {
+            case .notEnoughSpace:
+                state.imageAlert = .notEnoughSpace
+            case .unreadable, .notFound, .storage:
+                state.imageAlert = .unreadable
+            }
+            return
+        }
+        guard !isLeaving, !isDeleting else { return }
+        // Lo escrito antes es un paso aparte: la imagen no se agrupa con el texto (RF-41).
+        closeStep()
+        let before = snapshot()
+        let edit = NoteImages.insert(image, at: cursor, in: state.content)
+        let cursorRange = edit.cursor..<edit.cursor
+        // El cursor queda detrás de la imagen, en el contenido (RF-22, CL-17).
+        state.focusedField = .content
+        state.titleSelection = nil
+        state.selection = cursorRange
+        state.typingStyles = []
+        setContent(edit.content)
+        recordStandalone(before: before, afterCursor: .content(cursorRange))
+        cursorRequestCount += 1
+        state.cursorRequest = NoteEditorCursorRequest(id: cursorRequestCount, cursor: .content(cursorRange))
+    }
+
+    /// Quita la imagen como un paso propio de deshacer (RF-33, RF-37).
+    private func removeImage(_ id: NoteImageID) {
+        guard !isLeaving, !isDeleting else { return }
+        let lines = state.content.lineKinds
+        guard let line = lines.firstIndex(where: { if case .image(let image) = $0 { image.id == id } else { false } })
+        else { return }
+        closeStep()
+        let before = snapshot()
+        let start = state.content.lineRanges[line].lowerBound
+        let content = NoteImages.remove(id, from: state.content)
+        if state.focusedField == .content {
+            let cursor = min(start, content.text.length)
+            state.selection = cursor..<cursor
+        }
+        setContent(content)
+        recordStandalone(before: before)
     }
 
     // MARK: - Formato
@@ -210,7 +310,10 @@ final class NoteEditorViewModel {
             return
         }
         let text = state.content.text
-        let formatted = NoteFormatting.toggle(style, in: selection, of: text)
+        // Las imágenes no toman formato: solo el texto de la selección (spec 010, RF-42).
+        let formatted = NoteImages.normalize(
+            NoteContent(text: NoteFormatting.toggle(style, in: selection, of: text), lineKinds: state.content.lineKinds)
+        ).text
         guard formatted != text else { return }
         let before = snapshot()
         // Lo que se escriba encima toma el formato nuevo de la selección (RF-38).

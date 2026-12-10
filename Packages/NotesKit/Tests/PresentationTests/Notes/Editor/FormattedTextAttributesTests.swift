@@ -20,7 +20,7 @@ struct FormattedTextAttributesTests {
     )
 
     private func attributes(at offset: Int) -> [NSAttributedString.Key: Any] {
-        FormattedTextAttributes.attributedString(for: content, palette: palette).attributes(
+        FormattedTextAttributes.attributedString(for: content, palette: palette, displayScale: 2).attributes(
             at: offset, effectiveRange: nil)
     }
 
@@ -38,7 +38,7 @@ struct FormattedTextAttributesTests {
 
     @Test("given content with tasks when building the attributed string then its string is the content plain text")
     func stringEqualsPlainText() {
-        let attributed = FormattedTextAttributes.attributedString(for: content, palette: palette)
+        let attributed = FormattedTextAttributes.attributedString(for: content, palette: palette, displayScale: 2)
 
         #expect(attributed.string == content.text.plainText)
     }
@@ -106,7 +106,8 @@ struct FormattedTextAttributesTests {
 
     @Test("given an empty content when building the attributed string then it is empty")
     func emptyContent() {
-        let attributed = FormattedTextAttributes.attributedString(for: NoteContent(blocks: []), palette: palette)
+        let attributed = FormattedTextAttributes.attributedString(
+            for: NoteContent(blocks: []), palette: palette, displayScale: 2)
 
         #expect(attributed.length == 0)
     }

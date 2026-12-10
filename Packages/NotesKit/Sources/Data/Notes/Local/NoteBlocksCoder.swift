@@ -8,6 +8,8 @@ enum NoteBlocksCoder {
         enum Kind: String, Codable {
             case text
             case task
+            /// Imagen (spec 010, plan D-10): solo la referencia y el tamaño; los bytes van aparte.
+            case image
         }
 
         let kind: Kind
@@ -18,6 +20,10 @@ enum NoteBlocksCoder {
         /// plan D-4). `nil` en lo guardado antes del formato y en lo que no tiene ninguno: se lee
         /// como texto plano.
         let styles: [StyledRangeDTO]?
+        /// Solo en un bloque de imagen: `UUID` de la imagen y tamaño en píxeles.
+        var imageID: String? = nil
+        var width: Int? = nil
+        var height: Int? = nil
     }
 
     /// Tramo con formato: offsets UTF-16 del texto plano y nombres de los formatos.
@@ -46,6 +52,16 @@ enum NoteBlocksCoder {
                     isDone: task.isDone,
                     styles: encodeStyles(of: task.text)
                 )
+            case .image(let image):
+                BlockDTO(
+                    kind: .image,
+                    text: "",
+                    isDone: nil,
+                    styles: nil,
+                    imageID: image.id.rawValue.uuidString,
+                    width: image.pixelWidth,
+                    height: image.pixelHeight
+                )
             }
         }
         do {
@@ -72,6 +88,13 @@ enum NoteBlocksCoder {
             case .task:
                 let text = try decodeText(dto.text, styles: dto.styles)
                 blocks.append(.task(NoteTask(text: text, isDone: dto.isDone ?? false)))
+            case .image:
+                // Un bloque de imagen incompleto es un dato dañado, como un formato inválido.
+                guard
+                    let rawID = dto.imageID, let uuid = UUID(uuidString: rawID),
+                    let width = dto.width, let height = dto.height, width > 0, height > 0
+                else { throw .corruptedData }
+                blocks.append(.image(NoteImage(id: NoteImageID(uuid), pixelWidth: width, pixelHeight: height)))
             }
         }
         return blocks

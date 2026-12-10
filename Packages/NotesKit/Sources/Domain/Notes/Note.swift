@@ -39,6 +39,8 @@ public enum NoteBlock: Hashable, Sendable {
     /// Texto con formato (spec 006).
     case text(NoteText)
     case task(NoteTask)
+    /// Imagen en su posición dentro del contenido (spec 010).
+    case image(NoteImage)
 }
 
 /// Una tarea de una lista de tareas.

@@ -1,0 +1,18 @@
+{
+  "sourceLanguage" : "es",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "comment" : "Por qué la app pide acceso a la cámara (spec 010, RF-8)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para hacer fotos y añadirlas a tus notas."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

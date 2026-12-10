@@ -23,17 +23,23 @@ final class NoteListViewModel {
     private let observeNotes: ObserveNotesUseCase
     private let seedSampleNotes: SeedSampleNotesUseCase
     private let restoreNote: RestoreNoteUseCase
+    private let deleteNoteImages: DeleteNoteImagesUseCase
+    private let imagePurge: NoteImagePurge
     private let clock: any Clock<Duration>
 
     init(
         observeNotes: ObserveNotesUseCase,
         seedSampleNotes: SeedSampleNotesUseCase,
         restoreNote: RestoreNoteUseCase,
+        deleteNoteImages: DeleteNoteImagesUseCase,
+        imagePurge: NoteImagePurge,
         clock: any Clock<Duration>
     ) {
         self.observeNotes = observeNotes
         self.seedSampleNotes = seedSampleNotes
         self.restoreNote = restoreNote
+        self.deleteNoteImages = deleteNoteImages
+        self.imagePurge = imagePurge
         self.clock = clock
     }
 
@@ -63,7 +69,8 @@ final class NoteListViewModel {
             showBanner(.deleted(deletion.note))
         case .undoTapped:
             guard case .deleted(let note) = state.banner else { return }
-            hideBanner()
+            // Recuperar la nota conserva sus imágenes: no es una eliminación definitiva (RF-48).
+            hideBanner(isFinal: false)
             Task { await restore(note) }
         case .voiceOverChanged(let isRunning):
             guard isRunning != isVoiceOverRunning else { return }
@@ -171,15 +178,33 @@ final class NoteListViewModel {
     }
 
     private func showBanner(_ banner: NoteListBanner) {
+        // Otro aviso sustituye al de una eliminación: esa queda definitiva.
+        if case .deleted(let previous) = state.banner, banner != state.banner {
+            deleteImages(of: previous)
+        }
         state.banner = banner
         scheduleBannerTimeout()
     }
 
-    /// Ocultar el aviso descarta la copia: la eliminación queda definitiva (RF-14, RF-23).
-    private func hideBanner() {
+    /// Ocultar el aviso descarta la copia: la eliminación queda definitiva (RF-14, RF-23) y se
+    /// borran los archivos de sus imágenes (spec 010, RF-48), salvo al recuperarla con "Deshacer".
+    private func hideBanner(isFinal: Bool = true) {
         bannerTimeout?.cancel()
         bannerTimeout = nil
+        if isFinal, case .deleted(let note) = state.banner {
+            deleteImages(of: note)
+        }
         state.banner = nil
+    }
+
+    private func deleteImages(of note: Note) {
+        guard !note.imageIDs.isEmpty else { return }
+        let deleteNoteImages = deleteNoteImages
+        Task {
+            // `try?` justificado (plan 010, D-24): si falla, solo queda un archivo sin nota, que la
+            // limpieza del siguiente arranque elimina. No se muestra al usuario.
+            try? await deleteNoteImages(for: note)
+        }
     }
 
     /// Con VoiceOver activo el aviso no caduca (RF-13); si no, se oculta a los 5 s (RF-12).
@@ -213,6 +238,8 @@ final class NoteListViewModel {
             showLoadError()
             return
         }
+        // Una vez por proceso, después de sembrar y antes de observar (plan 010, D-24).
+        await imagePurge.runOnce()
         for await result in observeNotes() {
             switch result {
             case .success(let notes):

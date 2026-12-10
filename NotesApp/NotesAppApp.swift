@@ -22,6 +22,8 @@ struct NotesAppApp: App {
                     observeNotes: container.observeNotes,
                     seedSampleNotes: container.seedSampleNotes,
                     restoreNote: container.restoreNote,
+                    deleteNoteImages: container.deleteNoteImages,
+                    imagePurge: container.imagePurge,
                     deletion: lastDeletion,
                     onOpen: { path.append($0) }
                 )
@@ -42,6 +44,7 @@ struct NotesAppApp: App {
                     }
                 }
             }
+            .environment(\.noteImageLoader, container.noteImageLoader)
         }
     }
 
@@ -51,6 +54,7 @@ struct NotesAppApp: App {
             saveNote: container.saveNote,
             deleteNote: container.deleteNote,
             getDefaultNoteColor: container.getDefaultNoteColor,
+            importImage: container.importNoteImage,
             onDeleted: { lastDeletion = NoteDeletion(note: $0) }
         )
     }

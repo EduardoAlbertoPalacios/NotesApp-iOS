@@ -47,6 +47,7 @@
     "%@, %@" : {
       "comment" : "Tarea de una tarjeta para VoiceOver: texto de la tarea y su estado (\"Tomates, pendiente\")"
     },
+    "Abrir Ajustes" : { },
     "Aceptar" : { },
     "Acerca de" : { },
     "Ajustes" : { },
@@ -69,6 +70,14 @@
     "Color de la nota" : { },
     "Color predeterminado" : { },
     "Compartir" : { },
+    "Cámara" : { },
+    "Eliminar imagen" : { },
+    "Fototeca" : { },
+    "Imagen" : { },
+    "Imagen no disponible" : { },
+    "No hay espacio suficiente para guardar la imagen." : { },
+    "No se pudo añadir la imagen." : { },
+    "Notas no tiene acceso a la cámara. Puedes permitirlo en Ajustes." : { },
     "completada" : { },
     "Contenido" : { },
     "Crea la primera." : { },
