@@ -20,6 +20,8 @@ public struct NoteListRoute: View {
         observeNotes: ObserveNotesUseCase,
         seedSampleNotes: SeedSampleNotesUseCase,
         restoreNote: RestoreNoteUseCase,
+        deleteNoteImages: DeleteNoteImagesUseCase,
+        purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase,
         deletion: NoteDeletion? = nil,
         clock: any Clock<Duration> = ContinuousClock(),
         onOpen: @escaping @MainActor (NotesDestination) -> Void
@@ -29,6 +31,8 @@ public struct NoteListRoute: View {
                 observeNotes: observeNotes,
                 seedSampleNotes: seedSampleNotes,
                 restoreNote: restoreNote,
+                deleteNoteImages: deleteNoteImages,
+                purgeUnusedNoteImages: purgeUnusedNoteImages,
                 clock: clock
             )
         )

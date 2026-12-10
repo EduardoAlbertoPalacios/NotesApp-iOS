@@ -53,9 +53,8 @@ struct NoteCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(note.color.onFill)
-        case .image:
-            // La imagen de la tarjeta llega en el paso 4 del plan 010 (T-23).
-            EmptyView()
+        case .image(let image):
+            NoteCardImageView(image: image)
         }
     }
 }
@@ -208,4 +207,43 @@ private enum NoteCardPreviewData {
 #Preview("Tarjetas con tareas · oscuro") {
     ScrollView { NoteCardPreviewData.taskCards }
         .preferredColorScheme(.dark)
+}
+
+// MARK: Imágenes (spec 010)
+
+extension NoteCardPreviewData {
+    fileprivate static func withImages(_ color: NoteColor) -> Note {
+        Note(
+            title: "Pizarra del lunes",
+            blocks: NoteImagePreviewSupport.content.blocks,
+            color: color,
+            updatedAt: Date(timeIntervalSince1970: 1_800_000_000),
+            sequence: 1
+        )
+    }
+
+    @MainActor fileprivate static var imageCards: some View {
+        HStack(alignment: .top, spacing: 12) {
+            NoteCardView(note: withImages(.plain), dateText: "Hoy, 9:41")
+            NoteCardView(note: withImages(.sand), dateText: "Hoy, 9:41")
+        }
+        .padding()
+        .background(Palette.background)
+    }
+}
+
+#Preview("Tarjetas con imágenes") {
+    ScrollView { NoteCardPreviewData.imageCards }
+        .environment(\.noteImageLoader, NoteImagePreviewSupport.loader)
+}
+
+#Preview("Tarjetas con imágenes · oscuro") {
+    ScrollView { NoteCardPreviewData.imageCards }
+        .environment(\.noteImageLoader, NoteImagePreviewSupport.loader)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Tarjetas con imagen no disponible") {
+    // Sin cargador: las imágenes se ven como "Imagen no disponible" (RF-56).
+    ScrollView { NoteCardPreviewData.imageCards }
 }
