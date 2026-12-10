@@ -214,7 +214,7 @@ Desglose del [plan 010](plan.md) (aprobado el 2026-12-10). Cada tarea es una uni
 
 - [x] **T-29 · Revisión de arquitectura** — *architecture-reviewer*
   **Hecho cuando:** responde "Sin violaciones de arquitectura" o se corrigen sus hallazgos. Además, `swift format lint` está limpio en el código nuevo.
-- [ ] **T-30 · Demo manual** — *tú*
+- [x] **T-30 · Demo manual** — *tú*
   - **Simulador `iPhone Duo`, en modo claro y oscuro:** los flujos de los criterios de finalización de la spec, con VoiceOver y texto grande.
   - **Notas de antes:** las guardadas antes de esta funcionalidad se abren igual que antes.
   - **Formatos especiales:** un GIF animado y una Live Photo se insertan como imagen fija.
