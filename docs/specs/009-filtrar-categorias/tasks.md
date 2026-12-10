@@ -109,7 +109,7 @@ Desglose del [plan 009](plan.md) (aprobado el 2026-12-09). Cada tarea es una uni
 
 - [x] **T-16 · Revisión de arquitectura** — *architecture-reviewer*
   **Hecho cuando:** responde "Sin violaciones de arquitectura" o se corrigen sus hallazgos. Además, `swift format lint` está limpio en el código nuevo.
-- [ ] **T-17 · Demo manual** — *tú*
+- [x] **T-17 · Demo manual** — *tú*
   En el iPhone, en modo claro y oscuro, los flujos de los criterios de finalización de la spec.
   - **VoiceOver:** nombre, "seleccionado" y "atenuado" de los filtros, y el anuncio al cambiar de filtro.
   - **Texto grande.**
