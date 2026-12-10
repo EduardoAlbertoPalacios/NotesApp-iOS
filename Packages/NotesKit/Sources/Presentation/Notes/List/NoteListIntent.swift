@@ -18,6 +18,8 @@ enum NoteListIntent: Equatable, Sendable {
     case searchTextChanged(String)
     /// Botón de borrar del buscador (spec 004, RF-21, RF-22).
     case clearSearchTapped
+    /// Uno de los filtros "Todas" (`nil`), "Trabajo" o "Personal" (spec 009, RF-3 a RF-5).
+    case filterTapped(NoteCategory?)
     /// Botón de ajustes (spec 005, RF-1). No toca la búsqueda, que sigue al volver (RF-3).
     case settingsTapped
 }

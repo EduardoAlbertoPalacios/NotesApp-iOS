@@ -158,7 +158,7 @@ struct NoteListViewModelTests {
 
         viewModel.send(.newNoteTapped)
 
-        #expect(await effects.next() == .open(.newNote))
+        #expect(await effects.next() == .open(.newNote(category: nil)))
     }
 
     @Test("given note tapped when intent sent then emits open effect with that note")
@@ -186,7 +186,7 @@ struct NoteListViewModelTests {
         var effects = viewModel.effects().makeAsyncIterator()
         viewModel.send(.newNoteTapped)
 
-        #expect(await effects.next() == .open(.newNote))
+        #expect(await effects.next() == .open(.newNote(category: nil)))
     }
 
     @Test("given new subscription when an effect is emitted then previous stream finishes without receiving it")

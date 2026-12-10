@@ -16,7 +16,7 @@ struct NoteEditorViewModelFormatTests {
     private let savedAt = Date.fixture.addingTimeInterval(120)
     private let task = NoteBlock.task(NoteTask(text: "Leche"))
 
-    private func makeViewModel(_ destination: NoteEditorTarget = .newNote) -> NoteEditorViewModel {
+    private func makeViewModel(_ destination: NoteEditorTarget = .newNote(category: nil)) -> NoteEditorViewModel {
         NoteEditorViewModel(
             destination: destination,
             saveNote: SaveNoteUseCase(repository: repository, dateProvider: FixedDateProvider(savedAt)),

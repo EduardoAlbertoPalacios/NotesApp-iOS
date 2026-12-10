@@ -11,7 +11,7 @@ struct NoteEditorStateTests {
     func initialNewNote() {
         let now = Date.fixture
 
-        let state = NoteEditorState.initial(for: .newNote, now: now, defaultColor: .mint)
+        let state = NoteEditorState.initial(for: .newNote(category: nil), now: now, defaultColor: .mint)
 
         #expect(
             state
@@ -27,6 +27,30 @@ struct NoteEditorStateTests {
         )
         #expect(state.isDiscardDialogPresented == false)
         #expect(state.colorSheet == nil)
+    }
+
+    @Test(
+        "given new note destination with an initial category when building initial state then uses that category and the editor is empty (spec 009, RF-26 to RF-28)",
+        arguments: [NoteCategory.work, .personal, nil])
+    func initialNewNoteWithCategory(category: NoteCategory?) {
+        let now = Date.fixture
+
+        let state = NoteEditorState.initial(for: .newNote(category: category), now: now, defaultColor: .mint)
+
+        #expect(
+            state
+                == NoteEditorState(
+                    title: "",
+                    content: NoteContent(blocks: [.text("")]),
+                    category: category,
+                    color: .mint,
+                    isPinned: false,
+                    headerDate: now,
+                    saveStatus: .idle
+                )
+        )
+        #expect(state.isTitleEmpty)
+        #expect(state.isContentEmpty)
     }
 
     @Test("given existing note when building initial state then shows its data, own color, update date and saved status")
@@ -87,7 +111,7 @@ struct NoteEditorStateTests {
             ("Compras", false),
         ])
     func isTitleEmpty(title: String, expected: Bool) {
-        var state = NoteEditorState.initial(for: .newNote, now: .fixture, defaultColor: .aqua)
+        var state = NoteEditorState.initial(for: .newNote(category: nil), now: .fixture, defaultColor: .aqua)
 
         state.title = title
 
@@ -96,14 +120,14 @@ struct NoteEditorStateTests {
 
     @Test("given a single empty text line when checking content then content is empty")
     func contentEmptyWithEmptyLine() {
-        let state = NoteEditorState.initial(for: .newNote, now: .fixture, defaultColor: .aqua)
+        let state = NoteEditorState.initial(for: .newNote(category: nil), now: .fixture, defaultColor: .aqua)
 
         #expect(state.isContentEmpty)
     }
 
     @Test("given written text when checking content then content is not empty")
     func contentNotEmptyWithText() {
-        var state = NoteEditorState.initial(for: .newNote, now: .fixture, defaultColor: .aqua)
+        var state = NoteEditorState.initial(for: .newNote(category: nil), now: .fixture, defaultColor: .aqua)
 
         state.content = NoteContent(blocks: [.text("Hola")])
 
@@ -112,7 +136,7 @@ struct NoteEditorStateTests {
 
     @Test("given a task and empty text when checking content then content is not empty")
     func contentNotEmptyWithTask() {
-        var state = NoteEditorState.initial(for: .newNote, now: .fixture, defaultColor: .aqua)
+        var state = NoteEditorState.initial(for: .newNote(category: nil), now: .fixture, defaultColor: .aqua)
 
         state.content = NoteContent(blocks: [task, .text("")])
 
@@ -123,7 +147,7 @@ struct NoteEditorStateTests {
         "given only an empty task when checking content then content is not empty so the placeholder hides (spec 007)"
     )
     func contentNotEmptyWithEmptyTask() {
-        var state = NoteEditorState.initial(for: .newNote, now: .fixture, defaultColor: .aqua)
+        var state = NoteEditorState.initial(for: .newNote(category: nil), now: .fixture, defaultColor: .aqua)
 
         state.content = .lines(("", .pending))
 
@@ -138,7 +162,7 @@ struct NoteEditorStateTests {
         selection: Range<Int>? = nil,
         typingStyles: NoteTextStyles = []
     ) -> NoteEditorState {
-        var state = NoteEditorState.initial(for: .newNote, now: .fixture, defaultColor: .aqua)
+        var state = NoteEditorState.initial(for: .newNote(category: nil), now: .fixture, defaultColor: .aqua)
         state.content = content
         state.focusedField = focusedField
         state.selection = selection

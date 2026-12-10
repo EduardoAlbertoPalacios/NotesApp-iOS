@@ -14,6 +14,8 @@ struct NoteListScreen: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// Solo el foco del teclado: el texto buscado vive en el estado del ViewModel.
     @FocusState private var isSearchFocused: Bool
+    /// Solo la posición de desplazamiento: al cambiar de filtro se vuelve arriba (spec 009, RF-44).
+    @State private var scrollPosition = ScrollPosition(edge: .top)
     private let dateFormatter = NoteDateFormatter()
 
     var body: some View {
@@ -28,6 +30,10 @@ struct NoteListScreen: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 16)
                 .padding(.bottom, 112)
+            }
+            .scrollPosition($scrollPosition)
+            .onChange(of: state.selectedCategory) {
+                scrollPosition.scrollTo(edge: .top)
             }
             // Desplazar los resultados oculta el teclado sin tocar la búsqueda (spec 004, RF-24).
             // `scrollDismissesKeyboard` no suelta el foco de un campo que está dentro del propio ScrollView.
@@ -123,8 +129,11 @@ struct NoteListScreen: View {
     }
 
     /// Con búsqueda, el número de resultados sustituye al contador (spec 004, RF-15 a RF-17).
+    /// Sin búsqueda, cuenta las notas del filtro seleccionado (spec 009, RF-13 a RF-16).
     private var subtitle: String {
-        state.isSearching ? NoteListStrings.results(state.results.count) : NoteListStrings.counter(state.notes.count)
+        state.isSearching
+            ? NoteListStrings.results(state.results.count)
+            : NoteListStrings.counter(state.notesInFilter.count)
     }
 
     /// Buscador (spec 004). El texto vive en el estado: la vista solo envía cada cambio.
@@ -177,9 +186,9 @@ struct NoteListScreen: View {
     private var filters: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 8) {
-                chip("Todas", isSelected: true, id: NoteListAccessibilityID.filterAll)
-                chip("Trabajo", isSelected: false, id: NoteListAccessibilityID.filterWork)
-                chip("Personal", isSelected: false, id: NoteListAccessibilityID.filterPersonal)
+                chip(String(localized: "Todas", bundle: .module), category: nil, id: NoteListAccessibilityID.filterAll)
+                chip(NoteCategory.work.title, category: .work, id: NoteListAccessibilityID.filterWork)
+                chip(NoteCategory.personal.title, category: .personal, id: NoteListAccessibilityID.filterPersonal)
             }
             HStack {
                 Text("Última edición", bundle: .module)
@@ -195,15 +204,27 @@ struct NoteListScreen: View {
         }
     }
 
-    private func chip(_ title: LocalizedStringKey, isSelected: Bool, id: String) -> some View {
-        Text(title, bundle: .module)
-            .font(.subheadline.weight(isSelected ? .semibold : .regular))
-            .foregroundStyle(isSelected ? Palette.onCard : Palette.textSecondary)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background(isSelected ? Palette.accent : Palette.surface, in: Capsule())
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
-            .accessibilityIdentifier(id)
+    /// Filtro por categoría (spec 009, RF-1 a RF-7, RF-39 a RF-47); `category` `nil` es "Todas".
+    private func chip(_ title: String, category: NoteCategory?, id: String) -> some View {
+        let isSelected = state.selectedCategory == category
+        return Button {
+            onIntent(.filterTapped(category))
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                .foregroundStyle(isSelected ? Palette.onCard : Palette.textSecondary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(isSelected ? Palette.accent : Palette.surface, in: Capsule())
+                // Fuera de la cápsula: zona táctil de 44 pt sin cambiar su aspecto (D-12).
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!state.areFiltersEnabled)
+        .opacity(state.areFiltersEnabled ? 1 : 0.6)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier(id)
     }
 
     private var newNoteButton: some View {
@@ -243,6 +264,8 @@ struct NoteListScreen: View {
             emptyView
         } else if state.hasNoResults {
             noResultsView
+        } else if let category = state.selectedCategory, state.isCategoryEmpty {
+            emptyCategoryView(category)
         } else {
             AlternatingColumnsLayout(
                 columns: GridColumns.count(
@@ -292,6 +315,16 @@ struct NoteListScreen: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 240)
             .accessibilityIdentifier(NoteListAccessibilityID.noResults)
+    }
+
+    /// La categoría seleccionada no tiene notas (spec 009, RF-17).
+    private func emptyCategoryView(_ category: NoteCategory) -> some View {
+        Text(NoteListStrings.emptyCategory(category))
+            .font(.body)
+            .foregroundStyle(Palette.textSecondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, minHeight: 240)
+            .accessibilityIdentifier(NoteListAccessibilityID.emptyCategory)
     }
 
     private var errorView: some View {
@@ -357,6 +390,28 @@ private enum PreviewData {
     }
 
     static let loadingWithSearch = NoteListState(searchText: "reunion")
+
+    /// Notas con categoría: las de ejemplo no tienen ninguna (spec 002).
+    static var categorized: [Note] {
+        notes.enumerated().map { index, note in
+            var note = note
+            note.category = index.isMultiple(of: 2) ? .work : .personal
+            return note
+        }
+    }
+
+    static func filtered(_ category: NoteCategory?, notes: [Note] = categorized, search: String = "") -> NoteListState {
+        let categoryNotes = category.map { category in notes.filter { $0.category == category } } ?? []
+        let inFilter = category == nil ? notes : categoryNotes
+        return NoteListState(
+            isLoading: false,
+            notes: notes,
+            searchText: search,
+            results: NoteSearch.filter(inFilter, query: search),
+            selectedCategory: category,
+            categoryNotes: categoryNotes
+        )
+    }
 }
 
 #Preview("Con notas") {
@@ -447,4 +502,36 @@ private enum PreviewData {
 #Preview("iPad horizontal", traits: .landscapeLeft) {
     NoteListScreen(state: PreviewData.loaded, now: PreviewData.now, isPad: true, onIntent: { _ in })
         .environment(\.horizontalSizeClass, .regular)
+}
+
+#Preview("Filtro Trabajo") {
+    NoteListScreen(state: PreviewData.filtered(.work), now: PreviewData.now, isPad: false, onIntent: { _ in })
+}
+
+#Preview("Categoría vacía") {
+    NoteListScreen(
+        state: PreviewData.filtered(.personal, notes: PreviewData.notes), now: PreviewData.now, isPad: false,
+        onIntent: { _ in })
+}
+
+#Preview("Categoría vacía · oscuro") {
+    NoteListScreen(
+        state: PreviewData.filtered(.personal, notes: PreviewData.notes), now: PreviewData.now, isPad: false,
+        onIntent: { _ in }
+    )
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Filtro Trabajo · buscando") {
+    NoteListScreen(
+        state: PreviewData.filtered(.work, search: "a"), now: PreviewData.now, isPad: false, onIntent: { _ in })
+}
+
+#Preview("Filtros deshabilitados · sin notas") {
+    NoteListScreen(state: NoteListState(isLoading: false), now: PreviewData.now, isPad: false, onIntent: { _ in })
+}
+
+#Preview("Filtro Personal · texto grande") {
+    NoteListScreen(state: PreviewData.filtered(.personal), now: PreviewData.now, isPad: false, onIntent: { _ in })
+        .dynamicTypeSize(.accessibility2)
 }

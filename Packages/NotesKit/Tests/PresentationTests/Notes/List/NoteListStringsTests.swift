@@ -1,3 +1,4 @@
+import Domain
 import Testing
 @testable import Presentation
 
@@ -43,5 +44,44 @@ struct NoteListStringsTests {
     @Test("given no matches announcement when building its text then is the no matches message")
     func announcementOfNoMatches() {
         #expect(NoteListStrings.announcement(.noMatches("hola")) == "No hay notas que coincidan con «hola»")
+    }
+
+    // MARK: - Filtro por categoría (spec 009)
+
+    @Test("given one note when building notes text then uses singular")
+    func notesSingular() {
+        #expect(NoteListStrings.notes(1) == "1 nota")
+    }
+
+    @Test("given three notes when building notes text then uses plural")
+    func notesPlural() {
+        #expect(NoteListStrings.notes(3) == "3 notas")
+    }
+
+    @Test("given zero notes when building notes text then uses plural")
+    func notesZero() {
+        #expect(NoteListStrings.notes(0) == "0 notas")
+    }
+
+    @Test("given work when building empty category text then names Trabajo")
+    func emptyCategoryWork() {
+        #expect(NoteListStrings.emptyCategory(.work) == "No tienes notas de Trabajo")
+    }
+
+    @Test("given personal when building empty category text then names Personal")
+    func emptyCategoryPersonal() {
+        #expect(NoteListStrings.emptyCategory(.personal) == "No tienes notas de Personal")
+    }
+
+    @Test("given notes announcement when building its text then is the notes count")
+    func announcementOfNotes() {
+        #expect(NoteListStrings.announcement(.notes(1)) == "1 nota")
+        #expect(NoteListStrings.announcement(.notes(3)) == "3 notas")
+    }
+
+    @Test("given empty category announcement when building its text then is the empty category message")
+    func announcementOfEmptyCategory() {
+        #expect(NoteListStrings.announcement(.emptyCategory(.work)) == "No tienes notas de Trabajo")
+        #expect(NoteListStrings.announcement(.emptyCategory(.personal)) == "No tienes notas de Personal")
     }
 }

@@ -16,7 +16,7 @@ struct NoteEditorViewModelColorTests {
     private let savedAt = Date.fixture.addingTimeInterval(120)
 
     private func makeViewModel(
-        _ destination: NoteEditorTarget = .newNote,
+        _ destination: NoteEditorTarget = .newNote(category: nil),
         settings: FakeSettingsRepository = FakeSettingsRepository()
     ) -> NoteEditorViewModel {
         NoteEditorViewModel(

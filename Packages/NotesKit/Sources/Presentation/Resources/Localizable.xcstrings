@@ -7,6 +7,19 @@
         "es" : { "stringUnit" : { "state" : "translated", "value" : "%1$@: %2$@" } }
       }
     },
+    "%lld notas" : {
+      "comment" : "Anuncio de VoiceOver al cambiar de filtro: número de notas visibles (\"3 notas\")",
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld nota" } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld notas" } }
+            }
+          }
+        }
+      }
+    },
     "%lld notas · un espacio para tus ideas" : {
       "localizations" : {
         "es" : {
@@ -113,6 +126,8 @@
     "No se pudo eliminar la nota" : { },
     "No se pudo guardar el color predeterminado" : { },
     "No se pudo recuperar la nota" : { },
+    "No tienes notas de Personal" : { },
+    "No tienes notas de Trabajo" : { },
     "Nos encanta escucharte" : { },
     "Nota nueva" : { },
     "Notas · Versión %@" : {

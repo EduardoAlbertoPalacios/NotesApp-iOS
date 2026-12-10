@@ -4,8 +4,8 @@ import Domain
 /// para que el editor no tenga que tratar destinos que nunca recibe, como Ajustes (spec 005).
 /// `NotesApp` convierte cada destino de navegación en el `NoteEditorTarget` correspondiente.
 public enum NoteEditorTarget: Hashable, Sendable {
-    /// Nota nueva, desde "Nueva nota".
-    case newNote
+    /// Nota nueva, desde "Nueva nota", con su categoría inicial (`nil`: sin categoría; spec 009, RF-26 a RF-28).
+    case newNote(category: NoteCategory?)
     /// Nota existente, desde su tarjeta.
     case note(Note)
 }

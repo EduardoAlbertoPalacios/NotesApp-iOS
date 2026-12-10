@@ -52,7 +52,8 @@ final class NoteListViewModel {
         case .newNoteTapped:
             // Abrir otra pantalla deja la eliminación como definitiva (spec 003, RF-20, RF-21).
             hideBanner()
-            emit(.open(.newNote))
+            // La nota nueva toma la categoría del filtro seleccionado (spec 009, RF-26 a RF-28).
+            emit(.open(.newNote(category: state.selectedCategory)))
         case .noteTapped(let note):
             hideBanner()
             emit(.open(.note(note)))
@@ -78,6 +79,10 @@ final class NoteListViewModel {
         case .clearSearchTapped:
             guard !state.searchText.isEmpty else { return }
             setSearchText("")
+        case .filterTapped(let category):
+            // El filtro ya seleccionado o deshabilitado no cambia nada (spec 009, RF-5, RF-42).
+            guard category != state.selectedCategory, state.areFiltersEnabled else { return }
+            selectFilter(category)
         case .settingsTapped:
             // Como "Nueva nota": abrir otra pantalla deja la eliminación como definitiva (spec 003, RF-20).
             hideBanner()
@@ -93,9 +98,15 @@ final class NoteListViewModel {
         scheduleAnnouncement()
     }
 
-    /// Vuelve a filtrar con el texto y las notas actuales (RF-1, RF-3, RF-26 a RF-29).
+    /// Vuelve a filtrar con la categoría, el texto y las notas actuales (spec 004, RF-1, RF-3, RF-26 a RF-29;
+    /// spec 009, RF-8 a RF-12, RF-20, RF-23, RF-33 a RF-35).
     private func updateResults() {
-        state.results = state.isSearching ? NoteSearch.filter(state.notes, query: state.searchText) : []
+        if let category = state.selectedCategory {
+            state.categoryNotes = state.notes.filter { $0.category == category }
+        } else {
+            state.categoryNotes = []
+        }
+        state.results = state.isSearching ? NoteSearch.filter(state.notesInFilter, query: state.searchText) : []
     }
 
     /// Cada cambio reinicia la espera: solo se anuncia tras 1 s sin cambios (RF-42 a RF-44).
@@ -121,6 +132,31 @@ final class NoteListViewModel {
         } else {
             emit(.announce(.results(state.results.count)))
         }
+    }
+
+    // MARK: - Filtro por categoría (spec 009)
+
+    private func selectFilter(_ category: NoteCategory?) {
+        state.selectedCategory = category
+        updateResults()
+        // El anuncio del filtro sustituye al de la búsqueda pendiente: no se oyen dos seguidos (D-9).
+        pendingAnnouncement?.cancel()
+        pendingAnnouncement = nil
+        emit(.announce(filterAnnouncement()))
+    }
+
+    /// Lo que queda visible tras cambiar de filtro (RF-48 a RF-50).
+    private func filterAnnouncement() -> NoteListAnnouncement {
+        if state.hasNoResults {
+            return .noMatches(state.searchText.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        if state.isSearching {
+            return .results(state.results.count)
+        }
+        if let category = state.selectedCategory, state.isCategoryEmpty {
+            return .emptyCategory(category)
+        }
+        return .notes(state.notesInFilter.count)
     }
 
     // MARK: - Aviso tras eliminar (spec 003)
@@ -188,6 +224,10 @@ final class NoteListViewModel {
                     state.searchText = ""
                     pendingAnnouncement?.cancel()
                     pendingAnnouncement = nil
+                }
+                // Sin notas, los filtros se deshabilitan y vuelven a "Todas" (spec 009, RF-52).
+                if notes.isEmpty {
+                    state.selectedCategory = nil
                 }
                 updateResults()
             case .failure:
