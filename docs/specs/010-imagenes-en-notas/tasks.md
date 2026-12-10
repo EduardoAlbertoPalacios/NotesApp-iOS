@@ -219,7 +219,7 @@ Desglose del [plan 010](plan.md) (aprobado el 2026-12-10). Cada tarea es una uni
   - **Notas de antes:** las guardadas antes de esta funcionalidad se abren igual que antes.
   - **Formatos especiales:** un GIF animado y una Live Photo se insertan como imagen fija.
   - **iPhone físico:** hacer una foto con la cámara; denegar el permiso, ver la alerta y abrir Ajustes; concederlo y volver (CL-12).
-- [ ] **T-31 · Memoria y PR** — *yo*
+- [x] **T-31 · Memoria y PR** — *yo*
   Actualizar `MEMORY.md` y abrir el PR hacia `main` con `/create-pr`.
 
 ## Cobertura de RF
