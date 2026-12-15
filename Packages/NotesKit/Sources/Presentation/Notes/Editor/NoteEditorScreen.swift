@@ -287,6 +287,12 @@ struct NoteEditorScreen: View {
 
     // MARK: - Título y contenido
 
+    /// Teclado del tema de la app (spec 011, RF-18, plan D-14). `colorScheme` se lee en la pantalla,
+    /// fuera del esquema claro que se fuerza en el contenido de las notas con color.
+    private var keyboardAppearance: UIKeyboardAppearance {
+        colorScheme == .dark ? .dark : .light
+    }
+
     /// Título en un `UITextView` (spec 008, plan D-8), con el texto de ayuda superpuesto como en
     /// el contenido (RF-8 de la spec 002).
     private var titleField: some View {
@@ -294,6 +300,7 @@ struct NoteEditorScreen: View {
             text: state.title,
             cursorRequest: state.cursorRequest,
             textColor: Palette.textPrimary,
+            keyboardAppearance: keyboardAppearance,
             undoManager: undoManager,
             onTextChange: { onIntent(.titleChanged($0, selection: $1, origin: $2)) },
             onSelectionChange: { onIntent(.titleSelectionChanged($0)) },
@@ -335,6 +342,7 @@ struct NoteEditorScreen: View {
                 checkbox: colors.checkboxPending,
                 accent: colors.checkboxDone
             ),
+            keyboardAppearance: keyboardAppearance,
             undoManager: undoManager,
             onTextChange: { onIntent(.contentChanged(plainText: $0, selection: $1, origin: $2)) },
             onSelectionChange: { onIntent(.selectionChanged($0)) },

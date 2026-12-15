@@ -18,6 +18,8 @@ struct FormattedTextView: UIViewRepresentable {
     /// Tras deshacer o rehacer: dónde poner el cursor (spec 008, plan D-10).
     let cursorRequest: NoteEditorCursorRequest?
     let colors: Colors
+    /// Teclado del tema de la app (spec 011, RF-18).
+    let keyboardAppearance: UIKeyboardAppearance
     let undoManager: NoteEditorUndoManager
     let onTextChange: (String, Range<Int>, NoteEditOrigin) -> Void
     let onSelectionChange: (Range<Int>) -> Void
@@ -71,12 +73,14 @@ struct FormattedTextView: UIViewRepresentable {
             coordinator?.parent.onPasteImage(data)
         }
         context.coordinator.apply(self, to: view)
+        view.textView.applyKeyboardAppearance(keyboardAppearance)
         return view
     }
 
     func updateUIView(_ view: NoteContentView, context: Context) {
         context.coordinator.parent = self
         context.coordinator.apply(self, to: view)
+        view.textView.applyKeyboardAppearance(keyboardAppearance)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: NoteContentView, context: Context) -> CGSize? {

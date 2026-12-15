@@ -9,6 +9,8 @@ struct TitleTextView: UIViewRepresentable {
     let text: String
     let cursorRequest: NoteEditorCursorRequest?
     let textColor: Color
+    /// Teclado del tema de la app (spec 011, RF-18).
+    let keyboardAppearance: UIKeyboardAppearance
     let undoManager: NoteEditorUndoManager
     let onTextChange: (String, Range<Int>, NoteEditOrigin) -> Void
     let onSelectionChange: (Range<Int>) -> Void
@@ -69,6 +71,7 @@ struct TitleTextView: UIViewRepresentable {
             isApplyingState = true
             defer { isApplyingState = false }
             textView.textColor = UIColor(view.textColor)
+            textView.applyKeyboardAppearance(view.keyboardAppearance)
             // Reescribir el texto en cada pulsación movería el cursor y rompería la composición.
             if textView.markedTextRange == nil, textView.text != view.text {
                 textView.text = view.text
