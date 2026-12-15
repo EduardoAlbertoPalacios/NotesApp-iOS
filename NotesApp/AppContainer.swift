@@ -3,6 +3,7 @@ import Data
 import Domain
 import Foundation
 import Presentation
+import UIKit
 
 /// Composition root: el único lugar donde se crean repositorios y casos de uso.
 struct AppContainer {
@@ -23,6 +24,11 @@ struct AppContainer {
     let noteImageLoader: NoteImageLoader
     /// Versión que muestra el pie de Ajustes (spec 005, RF-8).
     let appVersion: String
+    /// Tema con el que arranca la app, resuelto antes de crear ninguna ventana (spec 011, RF-24, plan D-6).
+    let initialThemeMode: ThemeMode
+    let getThemeMode: GetThemeModeUseCase
+    let setThemeMode: SetThemeModeUseCase
+    let observeThemeMode: ObserveThemeModeUseCase
 
     /// Argumentos de lanzamiento que usan las pruebas de UI.
     enum LaunchArgument {
@@ -30,6 +36,9 @@ struct AppContainer {
         static let uiTesting = "-UITesting"
         /// Fuerza el error de carga (spec 001, RF-35 a RF-39).
         static let uiTestingLoadFailure = "-UITestingLoadFailure"
+        /// Seguido de `light` o `dark`: simula el modo del dispositivo al arrancar (spec 011, RF-25),
+        /// porque XCUITest no puede cambiar el del simulador.
+        static let uiTestingSystemTheme = "-UITestingSystemTheme"
     }
 
     private static let uiTestingDefaultsSuite = "eduardoAlberto.NotesApp.UITesting"
@@ -53,6 +62,8 @@ struct AppContainer {
         let settingsRepository = DataAssembly.makeSettingsRepository(defaults: defaults(isUITesting: isUITesting))
         let dateProvider = SystemDateProvider()
         let imageRepository = DataAssembly.makeNoteImageRepository(directory: imageDirectory(isUITesting: isUITesting))
+        let initialThemeMode = ResolveThemeModeUseCase(settings: settingsRepository)(
+            systemMode: systemThemeMode(arguments: arguments, isUITesting: isUITesting))
 
         return AppContainer(
             observeNotes: ObserveNotesUseCase(repository: noteRepository),
@@ -73,8 +84,26 @@ struct AppContainer {
             imagePurge: NoteImagePurge(
                 purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: noteRepository, images: imageRepository)),
             noteImageLoader: NoteImageLoader(loadData: LoadNoteImageDataUseCase(repository: imageRepository)),
-            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            // Mismo repositorio de ajustes: el tema elegido en Ajustes es el que aplica cada ventana (spec 011).
+            initialThemeMode: initialThemeMode,
+            getThemeMode: GetThemeModeUseCase(settings: settingsRepository),
+            setThemeMode: SetThemeModeUseCase(settings: settingsRepository),
+            observeThemeMode: ObserveThemeModeUseCase(settings: settingsRepository)
         )
+    }
+
+    /// Modo claro u oscuro del dispositivo al arrancar (spec 011, RF-25). Se lee antes de crear la
+    /// ventana, cuando aún no hay tema aplicado. En pruebas de UI lo fija `-UITestingSystemTheme`.
+    private static func systemThemeMode(arguments: [String], isUITesting: Bool) -> ThemeMode {
+        if isUITesting,
+            let index = arguments.firstIndex(of: LaunchArgument.uiTestingSystemTheme),
+            arguments.indices.contains(index + 1),
+            let mode = ThemeMode(rawValue: arguments[index + 1])
+        {
+            return mode
+        }
+        return UITraitCollection.current.userInterfaceStyle == .dark ? .dark : .light
     }
 
     /// En las pruebas de UI, una carpeta nueva en el directorio temporal: como el almacén en

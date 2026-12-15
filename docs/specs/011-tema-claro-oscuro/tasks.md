@@ -106,7 +106,7 @@ Desglose del [plan 011](plan.md) (aprobado el 2026-12-14). Cada tarea es una uni
 
 ## Paso 6 — NotesApp (`feat(app)`)
 
-- [ ] **T-20 · Composición y tema inicial** — *yo* · RF-24 a RF-26 · D-6
+- [x] **T-20 · Composición y tema inicial** — *yo* · RF-24 a RF-26 · D-6
   `AppContainer`: los cuatro casos de uso, la lectura de `UITraitCollection.current.userInterfaceStyle`, el argumento `-UITestingSystemTheme light|dark` e `initialThemeMode` resuelto antes de crear la ventana.
 - [ ] **T-21 · Raíz** — *yo* · depende de T-10, T-20
   `NotesAppApp`: `AppThemeRoot` envuelve el `NavigationStack`; `SettingsRoute` recibe los casos de uso del tema.
