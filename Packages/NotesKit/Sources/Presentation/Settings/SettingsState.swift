@@ -6,9 +6,21 @@ struct SettingsState: Equatable, Sendable {
     var defaultColor: NoteColor
     /// Hoja "Color predeterminado" abierta, con la opción marcada sin aplicar; `nil` es hoja cerrada (D-9).
     var colorSheet: NoteColorSheetState?
-    /// Alerta "No se pudo guardar el color predeterminado" (RF-58, D-12). Va en el estado y no como
-    /// efecto para que no se pierda si la pantalla deja de estar visible.
-    var isSaveErrorPresented = false
+    /// Tema vigente de la app, el que muestra la fila "Tema" (spec 011, RF-2).
+    var theme: ThemeMode
+    /// Hoja "Tema" abierta (spec 011, RF-3, RF-10, RF-12).
+    var isThemeSheetPresented = false
+    /// Alerta de fallo al guardar (spec 005, RF-58; spec 011, RF-30); `nil` es sin alerta. Va en el
+    /// estado y no como efecto para que no se pierda si la pantalla deja de estar visible.
+    var saveError: SettingsSaveError?
     /// Versión instalada de la app, para el pie "Notas · Versión …" (RF-8, D-14).
     var appVersion: String
+}
+
+/// Qué ajuste no se pudo guardar: decide el texto de la alerta (spec 011, plan D-8).
+enum SettingsSaveError: Equatable, Sendable {
+    /// "No se pudo guardar el color predeterminado" (spec 005, RF-58).
+    case defaultColor
+    /// "No se pudo guardar el tema" (spec 011, RF-30).
+    case theme
 }

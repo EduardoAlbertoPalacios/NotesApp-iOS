@@ -9,14 +9,30 @@ final class SettingsViewModel {
     @ObservationIgnored private var effectContinuation: AsyncStream<SettingsEffect>.Continuation?
 
     private let setDefaultNoteColor: SetDefaultNoteColorUseCase
+    private let setThemeMode: SetThemeModeUseCase
+    private let observeThemeMode: ObserveThemeModeUseCase
 
     init(
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
         setDefaultNoteColor: SetDefaultNoteColorUseCase,
+        getThemeMode: GetThemeModeUseCase,
+        setThemeMode: SetThemeModeUseCase,
+        observeThemeMode: ObserveThemeModeUseCase,
         appVersion: String
     ) {
         self.setDefaultNoteColor = setDefaultNoteColor
-        state = SettingsState(defaultColor: getDefaultNoteColor(), appVersion: appVersion)
+        self.setThemeMode = setThemeMode
+        self.observeThemeMode = observeThemeMode
+        state = SettingsState(defaultColor: getDefaultNoteColor(), theme: getThemeMode(), appVersion: appVersion)
+    }
+
+    /// Sigue los cambios del tema para que la fila muestre el vigente aunque cambie en otra ventana
+    /// (spec 011, RF-2). Se llama desde `.task`: termina al cancelarse, y cada arranque pide un
+    /// stream nuevo.
+    func observeTheme() async {
+        for await mode in observeThemeMode() where mode != state.theme {
+            state.theme = mode
+        }
     }
 
     /// Crea un stream nuevo por suscripción (ver `CLAUDE.md`).
@@ -44,7 +60,16 @@ final class SettingsViewModel {
         case .colorSheetDismissed:
             state.colorSheet = nil
         case .saveErrorDismissed:
-            state.isSaveErrorPresented = false
+            state.saveError = nil
+        case .themeRowTapped:
+            state.isThemeSheetPresented = true
+        case .themeOptionTapped(let mode):
+            guard state.isThemeSheetPresented else { return }
+            // Cualquier opción cierra la hoja, también la ya elegida (spec 011, RF-10, RF-11).
+            state.isThemeSheetPresented = false
+            apply(mode)
+        case .themeSheetDismissed:
+            state.isThemeSheetPresented = false
         }
     }
 
@@ -57,7 +82,20 @@ final class SettingsViewModel {
             try setDefaultNoteColor(color)
         } catch {
             // `error` es `AppError` (typed throws): cualquier caso se muestra igual, sin detalles técnicos (RF-58).
-            state.isSaveErrorPresented = true
+            state.saveError = .defaultColor
+        }
+    }
+
+    /// Con el mismo tema no hace nada. Con otro, queda vigente aunque no se pueda guardar
+    /// (spec 011, RF-29, RF-30): el repositorio lo publica antes de persistirlo y la pantalla avisa.
+    private func apply(_ mode: ThemeMode) {
+        guard mode != state.theme else { return }
+        state.theme = mode
+        do {
+            try setThemeMode(mode)
+        } catch {
+            // `error` es `AppError` (typed throws): cualquier caso se muestra igual, sin detalles técnicos.
+            state.saveError = .theme
         }
     }
 

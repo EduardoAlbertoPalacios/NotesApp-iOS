@@ -8,4 +8,8 @@ enum SettingsStrings {
     static var colorSheetDescription: String { String(localized: "Para tus nuevas notas", bundle: .module) }
     /// Título de la vista previa de la hoja (RF-24).
     static var colorSheetPreviewTitle: String { String(localized: "Nota nueva", bundle: .module) }
+    /// Título de la fila y de la hoja "Tema" (spec 011, RF-3).
+    static var themeTitle: String { String(localized: "Tema", bundle: .module) }
+    /// Descripción de la fila "Tema".
+    static var themeDescription: String { String(localized: "Un espacio cómodo para escribir", bundle: .module) }
 }

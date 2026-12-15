@@ -134,6 +134,9 @@
     "No se pudieron guardar los cambios. Lo que escribiste sigue aquí." : { },
     "No se pudo eliminar la nota" : { },
     "No se pudo guardar el color predeterminado" : { },
+    "No se pudo guardar el tema" : {
+      "comment" : "Alerta de Ajustes cuando no se puede guardar el tema elegido (spec 011, RF-30)"
+    },
     "No se pudo recuperar la nota" : { },
     "No tienes notas de Personal" : { },
     "No tienes notas de Trabajo" : { },

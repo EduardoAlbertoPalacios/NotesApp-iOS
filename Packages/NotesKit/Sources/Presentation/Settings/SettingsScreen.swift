@@ -3,14 +3,11 @@ import SwiftUI
 
 /// Vista sin estado de "Ajustes" (spec 005; Figma 40:1211 claro y 4:1794 oscuro).
 ///
-/// Solo funciona la fila "Color predeterminado". Las demás se ven atenuadas y no hacen nada
-/// (RF-10, RF-11, D-13): sus valores son fijos, salvo "Tema", que sigue el modo del dispositivo.
+/// Funcionan las filas "Tema" (spec 011) y "Color predeterminado". Las demás se ven atenuadas y no
+/// hacen nada (RF-10, RF-11, D-13): sus valores son fijos.
 struct SettingsScreen: View {
     let state: SettingsState
     let onIntent: (SettingsIntent) -> Void
-
-    /// Solo para mostrar "Claro"/"Oscuro" en "Tema" (RF-12): es un dato visual, no de negocio (D-13).
-    @Environment(\.colorScheme) private var colorScheme
 
     /// Opacidad de las filas sin función (RF-10).
     private static let disabledOpacity = 0.5
@@ -63,10 +60,20 @@ struct SettingsScreen: View {
                 onClose: { onIntent(.colorSheetDismissed) }
             )
         }
-        .alert(
-            Text("No se pudo guardar el color predeterminado", bundle: .module),
+        .sheet(
             isPresented: Binding(
-                get: { state.isSaveErrorPresented },
+                get: { state.isThemeSheetPresented },
+                // Deslizar o tocar fuera cierra sin elegir (spec 011, RF-12). Elegir una opción la
+                // cierra desde el ViewModel y no pasa por aquí (RF-10).
+                set: { isPresented in if !isPresented { onIntent(.themeSheetDismissed) } }
+            )
+        ) {
+            ThemeSheet(selected: state.theme, onSelect: { onIntent(.themeOptionTapped($0)) })
+        }
+        .alert(
+            saveErrorTitle,
+            isPresented: Binding(
+                get: { state.saveError != nil },
                 set: { isPresented in if !isPresented { onIntent(.saveErrorDismissed) } }
             )
         ) {
@@ -75,6 +82,14 @@ struct SettingsScreen: View {
             } label: {
                 Text("Aceptar", bundle: .module)
             }
+        }
+    }
+
+    /// Texto de la alerta según el ajuste que no se pudo guardar (spec 011, plan D-8).
+    private var saveErrorTitle: Text {
+        switch state.saveError {
+        case .theme: Text("No se pudo guardar el tema", bundle: .module)
+        case .defaultColor, nil: Text("No se pudo guardar el color predeterminado", bundle: .module)
         }
     }
 
@@ -154,19 +169,32 @@ struct SettingsScreen: View {
 
     // MARK: - Filas
 
+    /// Abre la hoja "Tema" y muestra el tema vigente de la app, no el del dispositivo (spec 011,
+    /// RF-1 a RF-3). Un solo elemento para VoiceOver con título, descripción y tema (RF-31).
     private var themeRow: some View {
-        disabledRow(id: SettingsAccessibilityID.themeRow) {
+        Button {
+            onIntent(.themeRowTapped)
+        } label: {
             rowContent(icon: "moon", title: "Tema", subtitle: "Un espacio cómodo para escribir") {
-                Text(colorScheme == .dark ? LocalizedStringKey("Oscuro") : LocalizedStringKey("Claro"), bundle: .module)
+                Text(state.theme.localizedName)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.swatchSelectedLabel)
                 chevron
             }
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            // Clave "%@, %@" ya existente en `Localizable.xcstrings`.
+            Text("\(SettingsStrings.themeTitle), \(SettingsStrings.themeDescription)", bundle: .module)
+        )
+        .accessibilityValue(Text(state.theme.localizedName))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(SettingsAccessibilityID.themeRow)
     }
 
-    /// Única fila con función (RF-9, RF-16, RF-22). Un solo elemento para VoiceOver con título,
-    /// descripción y el color vigente como valor (RF-63, D-18).
+    /// Un solo elemento para VoiceOver con título, descripción y el color vigente como valor
+    /// (RF-9, RF-16, RF-22, RF-63, D-18).
     private var defaultColorRow: some View {
         Button {
             onIntent(.defaultColorRowTapped)
@@ -313,14 +341,34 @@ struct SettingsScreen: View {
 // MARK: - Previews
 
 private enum PreviewData {
-    static let base = SettingsState(defaultColor: .aqua, appVersion: "1.0")
-    static let plain = SettingsState(defaultColor: .plain, appVersion: "1.0")
+    static let base = SettingsState(defaultColor: .aqua, theme: .light, appVersion: "1.0")
+    static let baseDark = SettingsState(defaultColor: .aqua, theme: .dark, appVersion: "1.0")
+    static let plain = SettingsState(defaultColor: .plain, theme: .light, appVersion: "1.0")
+    static let plainDark = SettingsState(defaultColor: .plain, theme: .dark, appVersion: "1.0")
     static let sheetOpen = SettingsState(
         defaultColor: .aqua,
         colorSheet: NoteColorSheetState(selected: .lavender),
+        theme: .light,
         appVersion: "1.0"
     )
-    static let saveError = SettingsState(defaultColor: .mint, isSaveErrorPresented: true, appVersion: "1.0")
+    static let sheetOpenDark = SettingsState(
+        defaultColor: .aqua,
+        colorSheet: NoteColorSheetState(selected: .lavender),
+        theme: .dark,
+        appVersion: "1.0"
+    )
+    static let themeSheetLight = SettingsState(
+        defaultColor: .aqua, theme: .light, isThemeSheetPresented: true, appVersion: "1.0")
+    static let themeSheetDark = SettingsState(
+        defaultColor: .aqua, theme: .dark, isThemeSheetPresented: true, appVersion: "1.0")
+    static let saveError = SettingsState(
+        defaultColor: .mint, theme: .light, saveError: .defaultColor, appVersion: "1.0")
+    static let saveErrorDark = SettingsState(
+        defaultColor: .mint, theme: .dark, saveError: .defaultColor, appVersion: "1.0")
+    static let themeSaveError = SettingsState(
+        defaultColor: .aqua, theme: .light, saveError: .theme, appVersion: "1.0")
+    static let themeSaveErrorDark = SettingsState(
+        defaultColor: .aqua, theme: .dark, saveError: .theme, appVersion: "1.0")
 }
 
 #Preview("Cielo") {
@@ -328,7 +376,7 @@ private enum PreviewData {
 }
 
 #Preview("Cielo · oscuro") {
-    SettingsScreen(state: PreviewData.base, onIntent: { _ in })
+    SettingsScreen(state: PreviewData.baseDark, onIntent: { _ in })
         .preferredColorScheme(.dark)
 }
 
@@ -337,25 +385,43 @@ private enum PreviewData {
 }
 
 #Preview("Sin color · oscuro") {
-    SettingsScreen(state: PreviewData.plain, onIntent: { _ in })
+    SettingsScreen(state: PreviewData.plainDark, onIntent: { _ in })
         .preferredColorScheme(.dark)
 }
 
-#Preview("Hoja abierta") {
+#Preview("Hoja de color abierta") {
     SettingsScreen(state: PreviewData.sheetOpen, onIntent: { _ in })
 }
 
-#Preview("Hoja abierta · oscuro") {
-    SettingsScreen(state: PreviewData.sheetOpen, onIntent: { _ in })
+#Preview("Hoja de color abierta · oscuro") {
+    SettingsScreen(state: PreviewData.sheetOpenDark, onIntent: { _ in })
         .preferredColorScheme(.dark)
 }
 
-#Preview("Fallo al guardar") {
+#Preview("Hoja Tema · Claro") {
+    SettingsScreen(state: PreviewData.themeSheetLight, onIntent: { _ in })
+}
+
+#Preview("Hoja Tema · Oscuro") {
+    SettingsScreen(state: PreviewData.themeSheetDark, onIntent: { _ in })
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Fallo al guardar el color") {
     SettingsScreen(state: PreviewData.saveError, onIntent: { _ in })
 }
 
-#Preview("Fallo al guardar · oscuro") {
-    SettingsScreen(state: PreviewData.saveError, onIntent: { _ in })
+#Preview("Fallo al guardar el color · oscuro") {
+    SettingsScreen(state: PreviewData.saveErrorDark, onIntent: { _ in })
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Fallo al guardar el tema") {
+    SettingsScreen(state: PreviewData.themeSaveError, onIntent: { _ in })
+}
+
+#Preview("Fallo al guardar el tema · oscuro") {
+    SettingsScreen(state: PreviewData.themeSaveErrorDark, onIntent: { _ in })
         .preferredColorScheme(.dark)
 }
 
@@ -365,7 +431,12 @@ private enum PreviewData {
 }
 
 #Preview("Texto grande · oscuro") {
-    SettingsScreen(state: PreviewData.base, onIntent: { _ in })
+    SettingsScreen(state: PreviewData.baseDark, onIntent: { _ in })
         .dynamicTypeSize(.accessibility2)
         .preferredColorScheme(.dark)
+}
+
+#Preview("Hoja Tema · texto grande") {
+    SettingsScreen(state: PreviewData.themeSheetLight, onIntent: { _ in })
+        .dynamicTypeSize(.accessibility2)
 }

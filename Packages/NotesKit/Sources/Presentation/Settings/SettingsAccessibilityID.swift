@@ -1,3 +1,5 @@
+import Domain
+
 /// Identificadores para las pruebas de UI de "Ajustes" (spec 005). La hoja de color usa los de
 /// `NoteColorSheetAccessibilityID`.
 enum SettingsAccessibilityID {
@@ -8,7 +10,11 @@ enum SettingsAccessibilityID {
     /// Texto del color vigente. Dentro del botón de la fila no es un elemento propio: en XCUITest se
     /// lee como `value` de `defaultColorRow`.
     static let defaultColorValue = "settings.defaultColorValue"
+    /// Fila "Tema": un solo elemento cuyo `value` es el nombre del tema vigente (spec 011, RF-31).
     static let themeRow = "settings.themeRow"
+    static let themeSheet = "settings.themeSheet"
+    /// Opción de la hoja "Tema": `settings.themeOption.light` o `settings.themeOption.dark`.
+    static func themeOption(_ mode: ThemeMode) -> String { "settings.themeOption.\(mode.rawValue)" }
     static let notesViewRow = "settings.notesViewRow"
     static let autosaveRow = "settings.autosaveRow"
     static let exportRow = "settings.exportRow"

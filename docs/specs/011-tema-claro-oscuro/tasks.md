@@ -61,28 +61,28 @@ Desglose del [plan 011](plan.md) (aprobado el 2026-12-14). Cada tarea es una uni
 
 ## Paso 3 — Presentation: tema de la app (`feat(presentation)`)
 
-- [ ] **T-09 · Nombres y esquema** — *yo* · RF-2, RF-4 · D-12
+- [x] **T-09 · Nombres y esquema** — *yo* · RF-2, RF-4 · D-12
   `ThemeMode+Text.swift`: `localizedName` ("Claro", "Oscuro", claves ya existentes) y `colorScheme`.
-- [ ] **T-10 · Raíz con tema** — *yo* · depende de T-09 · RF-14 a RF-17 · D-7
+- [x] **T-10 · Raíz con tema** — *yo* · depende de T-09 · RF-14 a RF-17 · D-7
   `Presentation/Theme/AppThemeViewModel.swift` (`@MainActor @Observable`, `private(set) var theme`, `func observe() async`) y `AppThemeRoot<Content: View>` (público), que aplica `.preferredColorScheme` y observa desde `.task`.
-- [ ] **T-11 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-10
+- [x] **T-11 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-10
   `AppThemeViewModel`: empieza con el tema inicial; cambia con cada emisión; volver a observar tras cancelar recibe cambios.
   **Hecho cuando:** `PresentationTests` en verde y commit `feat(presentation): apply app theme at the root`.
 
 ## Paso 4 — Presentation: Ajustes y hoja "Tema" (`feat(presentation)`)
 
-- [ ] **T-12 · Estado e intents** — *yo* · RF-3, RF-5, RF-9 a RF-13, RF-29, RF-30 · D-8, D-9
+- [x] **T-12 · Estado e intents** — *yo* · RF-3, RF-5, RF-9 a RF-13, RF-29, RF-30 · D-8, D-9
   `SettingsState`: `theme`, `isThemeSheetPresented` y `saveError: SettingsSaveError?` (sustituye a `isSaveErrorPresented`). `SettingsIntent`: `.themeRowTapped`, `.themeOptionTapped(ThemeMode)`, `.themeSheetDismissed`; `.saveErrorDismissed` limpia `saveError`.
-- [ ] **T-13 · ViewModel y Route** — *yo* · depende de T-12
+- [x] **T-13 · ViewModel y Route** — *yo* · depende de T-12
   `SettingsViewModel` recibe `GetThemeModeUseCase`, `SetThemeModeUseCase` y `ObserveThemeModeUseCase`, más un método para observar los cambios del tema. Tocar una opción siempre cierra la hoja; con otro tema lo fija y lo guarda; si falla, `saveError = .theme`. El fallo del color pasa a `saveError = .defaultColor`. `SettingsRoute` recibe los casos de uso nuevos y observa desde su `.task`.
-- [ ] **T-14 · Fila, hoja y alerta** — *yo* · depende de T-13 · RF-1 a RF-8, RF-31 a RF-34 · D-10, D-11, D-13
+- [x] **T-14 · Fila, hoja y alerta** — *yo* · depende de T-13 · RF-1 a RF-8, RF-31 a RF-34 · D-10, D-11, D-13
   - Fila "Tema" habilitada, con el valor del estado; se quita `@Environment(\.colorScheme)`.
   - `ThemeSheet` sin estado, con asa, altura ajustada al contenido, rasgo `.isSelected` y zona táctil ≥ 44 pt.
   - Alerta con el texto según `saveError`. Clave nueva en `Localizable.xcstrings` (insertando solo esa): "No se pudo guardar el tema".
   - Identificadores: `settings.themeValue`, `settings.themeSheet`, `settings.themeOption.light`, `settings.themeOption.dark`.
-- [ ] **T-15 · Previews** [P] — *yo* · depende de T-14
+- [x] **T-15 · Previews** [P] — *yo* · depende de T-14
   `SettingsScreen` en claro y oscuro: fila con cada tema, hoja abierta con cada opción elegida, alerta de fallo del tema y texto grande. `ThemeSheet` en ambos temas.
-- [ ] **T-16 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-14
+- [x] **T-16 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-14
   - Carga el tema vigente; tocar la fila abre la hoja.
   - Otro tema: guarda, cierra la hoja y cambia `state.theme`.
   - Mismo tema: cierra la hoja sin guardar.

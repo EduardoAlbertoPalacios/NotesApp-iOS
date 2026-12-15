@@ -15,6 +15,9 @@ struct SettingsViewModelTests {
         SettingsViewModel(
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settings),
             setDefaultNoteColor: SetDefaultNoteColorUseCase(settings: settings),
+            getThemeMode: GetThemeModeUseCase(settings: settings),
+            setThemeMode: SetThemeModeUseCase(settings: settings),
+            observeThemeMode: ObserveThemeModeUseCase(settings: settings),
             appVersion: appVersion
         )
     }
@@ -40,7 +43,9 @@ struct SettingsViewModelTests {
                 == SettingsState(
                     defaultColor: .lavender,
                     colorSheet: nil,
-                    isSaveErrorPresented: false,
+                    theme: .light,
+                    isThemeSheetPresented: false,
+                    saveError: nil,
                     appVersion: "2.3.1"
                 )
         )
@@ -128,7 +133,7 @@ struct SettingsViewModelTests {
 
         #expect(viewModel.state.colorSheet == nil)
         #expect(viewModel.state.defaultColor == .lavender)
-        #expect(viewModel.state.isSaveErrorPresented == false)
+        #expect(viewModel.state.saveError == nil)
         #expect(settings.setDefaultNoteColorCalls == [.lavender])
         #expect(GetDefaultNoteColorUseCase(settings: settings)() == .lavender)
         await expectNoEffect(in: stream, of: viewModel)
@@ -185,7 +190,7 @@ struct SettingsViewModelTests {
 
         #expect(viewModel.state.colorSheet == nil)
         #expect(viewModel.state.defaultColor == .sand)
-        #expect(viewModel.state.isSaveErrorPresented)
+        #expect(viewModel.state.saveError == .defaultColor)
         #expect(settings.setDefaultNoteColorCalls == [.sand])
     }
 
@@ -199,7 +204,7 @@ struct SettingsViewModelTests {
 
         viewModel.send(.saveErrorDismissed)
 
-        #expect(viewModel.state.isSaveErrorPresented == false)
+        #expect(viewModel.state.saveError == nil)
         #expect(viewModel.state.defaultColor == .sand)
     }
 
@@ -218,7 +223,7 @@ struct SettingsViewModelTests {
         viewModel.send(.applyColorTapped)
 
         #expect(viewModel.state.defaultColor == .pink)
-        #expect(viewModel.state.isSaveErrorPresented == false)
+        #expect(viewModel.state.saveError == nil)
         #expect(settings.setDefaultNoteColorCalls == [.sand, .pink])
     }
 

@@ -11,6 +11,12 @@ enum SettingsIntent: Equatable, Sendable {
     case applyColorTapped
     /// Cualquier cierre de la hoja sin aplicar: X, deslizar o tocar fuera (RF-39, RF-40).
     case colorSheetDismissed
-    /// "Aceptar" de la alerta de fallo al guardar (RF-58).
+    /// "Aceptar" de la alerta de fallo al guardar (spec 005, RF-58; spec 011, RF-30).
     case saveErrorDismissed
+    /// Fila "Tema" (spec 011, RF-3).
+    case themeRowTapped
+    /// Opción de la hoja "Tema": la aplica si es otra y siempre cierra la hoja (spec 011, RF-9 a RF-11).
+    case themeOptionTapped(ThemeMode)
+    /// Cierre de la hoja "Tema" sin elegir: deslizar o tocar fuera (spec 011, RF-12).
+    case themeSheetDismissed
 }
