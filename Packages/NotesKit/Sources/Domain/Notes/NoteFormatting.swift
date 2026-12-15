@@ -58,7 +58,8 @@ public enum NoteFormatting {
             if !overlap.isEmpty {
                 let local = (overlap.lowerBound - offset)..<(overlap.upperBound - offset)
                 let part = NoteText.slice(run.text, local) ?? run.text
-                if part.contains(where: { !$0.isNewline }) {
+                // Ni los saltos de línea ni el U+FFFC de una imagen son texto visible (spec 010, RF-42).
+                if part.contains(where: { !$0.isNewline && $0 != NoteImages.marker }) {
                     result.formIntersection(run.styles)
                     hasVisibleText = true
                 }

@@ -32,11 +32,13 @@ extension NoteBlock {
         return text.plainText.isBlank
     }
 
-    /// Texto escrito, en un bloque de texto o en una tarea.
+    /// Texto escrito, en un bloque de texto o en una tarea, o una imagen.
     fileprivate var hasText: Bool {
         switch self {
         case .text(let text): !text.plainText.isBlank
         case .task(let task): !task.text.plainText.isBlank
+        // Una imagen es contenido aunque la nota no tenga texto (spec 010, RF-46).
+        case .image: true
         }
     }
 }

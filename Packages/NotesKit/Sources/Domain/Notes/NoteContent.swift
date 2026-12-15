@@ -4,9 +4,15 @@ import Foundation
 public enum NoteLineKind: Hashable, Sendable {
     case text
     case task(isDone: Bool)
+    /// Una imagen: la línea solo contiene `NoteImages.marker` (spec 010, plan D-2).
+    case image(NoteImage)
 
     public var isTask: Bool {
         if case .task = self { true } else { false }
+    }
+
+    public var isImage: Bool {
+        if case .image = self { true } else { false }
     }
 }
 
@@ -44,6 +50,9 @@ public struct NoteContent: Hashable, Sendable {
                 let taskLines = task.text.lines
                 lines += taskLines
                 kinds += Array(repeating: .task(isDone: task.isDone), count: taskLines.count)
+            case .image(let image):
+                lines.append(NoteImages.markerText)
+                kinds.append(.image(image))
             }
         }
         if lines.isEmpty {
@@ -70,6 +79,9 @@ public struct NoteContent: Hashable, Sendable {
             case .task(let isDone):
                 flushText()
                 blocks.append(.task(NoteTask(text: line, isDone: isDone)))
+            case .image(let image):
+                flushText()
+                blocks.append(.image(image))
             }
         }
         flushText()

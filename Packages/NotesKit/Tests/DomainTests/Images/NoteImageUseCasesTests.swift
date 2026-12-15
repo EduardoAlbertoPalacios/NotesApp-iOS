@@ -1,0 +1,177 @@
+import Common
+import Foundation
+import Testing
+
+@testable import Domain
+
+/// Casos de uso de las imágenes (spec 010, plan D-6, D-7, D-24).
+@Suite(.timeLimit(.minutes(1)))
+struct NoteImageUseCasesTests {
+    private let bytes = Data([0x89, 0x50, 0x4E, 0x47])
+
+    // MARK: - ImportNoteImageUseCase
+
+    @Test("given readable data when importing then returns the stored image")
+    func importReturnsImage() async throws {
+        let stored = NoteImage.fixture(pixelWidth: 640, pixelHeight: 480)
+        let repository = FakeNoteImageRepository(importResult: stored)
+
+        let result = try await ImportNoteImageUseCase(repository: repository)(bytes)
+
+        #expect(result == stored)
+        #expect(repository.importedData == [bytes])
+    }
+
+    @Test(
+        "given the repository fails when importing then throws its error",
+        arguments: [NoteImageError.unreadable, .notEnoughSpace, .storage]
+    )
+    func importPropagatesError(error: NoteImageError) async {
+        let repository = FakeNoteImageRepository(importFailure: error)
+
+        await #expect(throws: error) {
+            try await ImportNoteImageUseCase(repository: repository)(bytes)
+        }
+        #expect(repository.importedData.isEmpty)
+    }
+
+    // MARK: - LoadNoteImageDataUseCase
+
+    @Test("given a stored image when loading its data then returns its bytes")
+    func loadReturnsBytes() async throws {
+        let id = NoteImageID()
+        let repository = FakeNoteImageRepository(images: [id: bytes])
+
+        let data = try await LoadNoteImageDataUseCase(repository: repository)(id)
+
+        #expect(data == bytes)
+    }
+
+    @Test("given a missing image when loading its data then throws not found")
+    func loadMissingThrowsNotFound() async {
+        let repository = FakeNoteImageRepository()
+
+        await #expect(throws: NoteImageError.notFound) {
+            try await LoadNoteImageDataUseCase(repository: repository)(NoteImageID())
+        }
+    }
+
+    @Test("given an unreadable stored image when loading its data then throws unreadable")
+    func loadPropagatesUnreadable() async {
+        let id = NoteImageID()
+        let repository = FakeNoteImageRepository(images: [id: bytes], readFailure: .unreadable)
+
+        await #expect(throws: NoteImageError.unreadable) {
+            try await LoadNoteImageDataUseCase(repository: repository)(id)
+        }
+    }
+
+    // MARK: - DeleteNoteImagesUseCase (RF-48)
+
+    @Test("given a note with images when deleting its images then deletes exactly those ids")
+    func deleteNoteImagesDeletesItsIDs() async throws {
+        let first = NoteImage.fixture()
+        let second = NoteImage.fixture()
+        let unrelated = NoteImageID()
+        let repository = FakeNoteImageRepository(images: [first.id: bytes, second.id: bytes, unrelated: bytes])
+        let note = Note.fixture(blocks: [.image(first), .text("a"), .image(second)])
+
+        try await DeleteNoteImagesUseCase(repository: repository)(for: note)
+
+        #expect(repository.deletedBatches == [[first.id, second.id]])
+        #expect(repository.currentIDs == [unrelated])
+    }
+
+    @Test("given a note without images when deleting its images then does not call the repository")
+    func deleteNoteImagesWithoutImagesDoesNothing() async throws {
+        let repository = FakeNoteImageRepository(deleteFailure: .storageUnavailable)
+        let note = Note.fixture(blocks: [.text("a"), .task(NoteTask(text: "b"))])
+
+        try await DeleteNoteImagesUseCase(repository: repository)(for: note)
+
+        #expect(repository.deletedBatches.isEmpty)
+    }
+
+    @Test("given the repository fails when deleting a note's images then throws its error")
+    func deleteNoteImagesPropagatesError() async {
+        let image = NoteImage.fixture()
+        let repository = FakeNoteImageRepository(images: [image.id: bytes], deleteFailure: .storageUnavailable)
+
+        await #expect(throws: AppError.storageUnavailable) {
+            try await DeleteNoteImagesUseCase(repository: repository)(for: .fixture(blocks: [.image(image)]))
+        }
+    }
+
+    // MARK: - PurgeUnusedNoteImagesUseCase (D-24)
+
+    @Test("given stored images used by several notes and orphans when purging then deletes only the orphans")
+    func purgeKeepsImagesOfAllNotes() async throws {
+        let inFirst = NoteImage.fixture()
+        let inSecond = NoteImage.fixture()
+        let orphan = NoteImageID()
+        let notes = FakeNoteRepository(notes: [
+            .fixture(blocks: [.image(inFirst)]),
+            .fixture(blocks: [.text("a"), .image(inSecond)]),
+            .fixture(blocks: [.text("sin imágenes")]),
+        ])
+        let images = FakeNoteImageRepository(images: [inFirst.id: bytes, inSecond.id: bytes, orphan: bytes])
+
+        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+
+        #expect(images.deletedBatches == [[orphan]])
+        #expect(images.currentIDs == [inFirst.id, inSecond.id])
+    }
+
+    @Test("given no saved notes when purging then deletes every stored image")
+    func purgeWithoutNotesDeletesAll() async throws {
+        let stored: Set<NoteImageID> = [NoteImageID(), NoteImageID()]
+        let images = FakeNoteImageRepository(images: Dictionary(uniqueKeysWithValues: stored.map { ($0, bytes) }))
+
+        try await PurgeUnusedNoteImagesUseCase(notes: FakeNoteRepository(), images: images)()
+
+        #expect(images.deletedBatches == [stored])
+        #expect(images.currentIDs.isEmpty)
+    }
+
+    @Test("given every stored image is used when purging then does not call delete")
+    func purgeWithoutOrphansDoesNotDelete() async throws {
+        let image = NoteImage.fixture()
+        let notes = FakeNoteRepository(notes: [.fixture(blocks: [.image(image)])])
+        let images = FakeNoteImageRepository(images: [image.id: bytes], deleteFailure: .storageUnavailable)
+
+        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+
+        #expect(images.deletedBatches.isEmpty)
+    }
+
+    @Test("given the notes stream yields a failure when purging then throws it and deletes nothing")
+    func purgeWithNotesFailureDeletesNothing() async {
+        let notes = FakeNoteRepository(readFailure: .corruptedData)
+        let images = FakeNoteImageRepository(images: [NoteImageID(): bytes])
+
+        await #expect(throws: AppError.corruptedData) {
+            try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+        }
+        #expect(images.deletedBatches.isEmpty)
+        #expect(images.currentIDs.count == 1)
+    }
+
+    @Test("given listing stored images fails when purging then throws it and deletes nothing")
+    func purgeWithStoredIDsFailureThrows() async {
+        let images = FakeNoteImageRepository(images: [NoteImageID(): bytes], storedIDsFailure: .storageUnavailable)
+
+        await #expect(throws: AppError.storageUnavailable) {
+            try await PurgeUnusedNoteImagesUseCase(notes: FakeNoteRepository(), images: images)()
+        }
+        #expect(images.deletedBatches.isEmpty)
+    }
+
+    @Test("given deleting the orphans fails when purging then throws its error")
+    func purgeWithDeleteFailureThrows() async {
+        let images = FakeNoteImageRepository(images: [NoteImageID(): bytes], deleteFailure: .storageUnavailable)
+
+        await #expect(throws: AppError.storageUnavailable) {
+            try await PurgeUnusedNoteImagesUseCase(notes: FakeNoteRepository(), images: images)()
+        }
+    }
+}

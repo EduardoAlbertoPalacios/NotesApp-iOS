@@ -59,8 +59,16 @@ enum FormattedTextAttributes {
         return attributes
     }
 
+    /// Separación por encima y por debajo de una imagen (propuesta visual del plan 010).
+    static let imageSpacing: CGFloat = 8
+
     private static func paragraphStyle(for kind: NoteLineKind) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
+        if kind.isImage {
+            style.paragraphSpacingBefore = imageSpacing
+            style.paragraphSpacing = imageSpacing
+            return style
+        }
         guard kind.isTask else { return style }
         style.firstLineHeadIndent = taskIndent
         style.headIndent = taskIndent
@@ -71,13 +79,24 @@ enum FormattedTextAttributes {
     }
 
     /// Todo el contenido, línea a línea, con el `\n` de cada línea con los atributos de su línea.
-    static func attributedString(for content: NoteContent, palette: Palette) -> NSAttributedString {
+    /// Una imagen es su carácter U+FFFC con un `NoteImageAttachment` que reserva su hueco (plan 010, D-12).
+    static func attributedString(
+        for content: NoteContent,
+        palette: Palette,
+        displayScale: CGFloat
+    ) -> NSAttributedString {
         let result = NSMutableAttributedString()
         let lines = content.lines
         for (index, (line, kind)) in zip(lines, content.lineKinds).enumerated() {
-            for run in line.runs {
-                let runAttributes = attributes(for: run.styles, kind: kind, palette: palette)
-                result.append(NSAttributedString(string: run.text, attributes: runAttributes))
+            if case .image(let image) = kind {
+                var imageAttributes = attributes(for: [], kind: kind, palette: palette)
+                imageAttributes[.attachment] = NoteImageAttachment(noteImage: image, displayScale: displayScale)
+                result.append(NSAttributedString(string: String(NoteImages.marker), attributes: imageAttributes))
+            } else {
+                for run in line.runs {
+                    let runAttributes = attributes(for: run.styles, kind: kind, palette: palette)
+                    result.append(NSAttributedString(string: run.text, attributes: runAttributes))
+                }
             }
             // Una línea final vacía no tiene caracteres: su sangría la dan los `typingAttributes`.
             if index < lines.count - 1 {

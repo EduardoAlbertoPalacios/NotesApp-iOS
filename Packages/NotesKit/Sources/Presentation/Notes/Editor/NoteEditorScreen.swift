@@ -1,5 +1,6 @@
 import Domain
 import SwiftUI
+import UIKit
 
 /// Vista sin estado del editor (Figma "Editor"). Compartir y la barra inferior, salvo los botones de
 /// formato, lista de tareas, deshacer y color, se dibujan como vistas estáticas: no tienen función (spec 002, RF-45, RF-46).
@@ -14,6 +15,8 @@ struct NoteEditorScreen: View {
     let undoManager: NoteEditorUndoManager
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.noteImageLoader) private var imageLoader
+    @Environment(\.openURL) private var openURL
     private let dateFormatter = NoteDateFormatter()
 
     /// Cambian solo cuando cambia `state.color`, es decir, al pulsar "Aplicar color" (RF-68, RF-69).
@@ -71,6 +74,32 @@ struct NoteEditorScreen: View {
             ) {
                 colorSheet
             }
+            .modifier(imagePresentation)
+    }
+
+    // MARK: - Imágenes (spec 010)
+
+    private var imagePresentation: NoteEditorImagePresentation {
+        NoteEditorImagePresentation(
+            state: state,
+            onIntent: onIntent,
+            openSettings: {
+                guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                openURL(url)
+            }
+        )
+    }
+
+    /// "Imagen": ofrece la fototeca y, si hay, la cámara (RF-1, RF-2). Como "Aa", no quita el
+    /// foco al contenido: la imagen va donde estaba el cursor (RF-16).
+    private var imageButton: some View {
+        Button {
+            onIntent(.imageButtonTapped)
+        } label: {
+            barIcon("photo")
+        }
+        .accessibilityLabel(Text("Imagen", bundle: .module))
+        .accessibilityIdentifier(NoteEditorAccessibilityID.imageButton)
     }
 
     /// Fondo con el color de la nota (RF-27, RF-66). En modo oscuro el pastel no llega bajo la barra
@@ -311,7 +340,10 @@ struct NoteEditorScreen: View {
             onSelectionChange: { onIntent(.selectionChanged($0)) },
             onFocusChange: { onIntent($0 ? .fieldFocused(.content) : .fieldUnfocused(.content)) },
             onCheckboxTap: { onIntent(.taskCheckboxTapped(line: $0)) },
-            onDeleteBackwardAtLineStart: { onIntent(.deleteBackwardAtLineStart(line: $0)) }
+            onDeleteBackwardAtLineStart: { onIntent(.deleteBackwardAtLineStart(line: $0)) },
+            imageLoader: imageLoader,
+            onDeleteImage: { onIntent(.deleteImageTapped($0)) },
+            onPasteImage: { onIntent(.imagePasted($0)) }
         )
         // `UITextView` no tiene texto de ayuda: se superpone, sin capturar toques (RF-9 de la spec 002).
         .overlay(alignment: .topLeading) {
@@ -363,7 +395,7 @@ struct NoteEditorScreen: View {
             Spacer()
             checklistButton
             Spacer()
-            staticIcon("photo", label: "Insertar imagen", id: NoteEditorAccessibilityID.imageButton)
+            imageButton
             Spacer()
             undoButton
             Spacer()
@@ -613,6 +645,50 @@ extension NoteEditorScreen {
     fileprivate init(previewing state: NoteEditorState) {
         self.init(state: state, now: EditorPreviewData.now, onIntent: { _ in }, undoManager: NoteEditorUndoManager())
     }
+}
+
+// MARK: Imágenes (spec 010)
+
+extension EditorPreviewData {
+    fileprivate static var withImages: NoteEditorState {
+        var state = withText
+        state.content = NoteImagePreviewSupport.content
+        return state
+    }
+}
+
+#Preview("Imágenes en medio, al principio y al final") {
+    NoteEditorScreen(previewing: EditorPreviewData.withImages)
+        .environment(\.noteImageLoader, NoteImagePreviewSupport.loader)
+}
+
+#Preview("Imágenes · Oscuro") {
+    NoteEditorScreen(previewing: EditorPreviewData.withImages)
+        .environment(\.noteImageLoader, NoteImagePreviewSupport.loader)
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Imágenes · Texto grande") {
+    NoteEditorScreen(previewing: EditorPreviewData.withImages)
+        .environment(\.noteImageLoader, NoteImagePreviewSupport.loader)
+        .dynamicTypeSize(.accessibility2)
+}
+
+#Preview("Imagen no disponible") {
+    // Sin cargador: todas las imágenes se ven como "Imagen no disponible" (RF-56).
+    NoteEditorScreen(previewing: EditorPreviewData.withImages)
+}
+
+#Preview("Error al añadir la imagen") {
+    var state = EditorPreviewData.withText
+    state.imageAlert = .unreadable
+    return NoteEditorScreen(previewing: state)
+}
+
+#Preview("Sin acceso a la cámara") {
+    var state = EditorPreviewData.withText
+    state.imageAlert = .cameraDenied
+    return NoteEditorScreen(previewing: state)
 }
 
 #Preview("Nota nueva vacía") {

@@ -32,4 +32,10 @@ enum NoteEditorAccessibilityID {
 
     /// Casilla de la tarea de la línea `line` del contenido (spec 007).
     static func taskCheckbox(_ line: Int) -> String { "noteEditor.taskCheckbox.\(line)" }
+    /// Imagen de la línea `line` del contenido (spec 010).
+    static func image(_ line: Int) -> String { "noteEditor.image.\(line)" }
+    static let deleteImageMenuItem = "noteEditor.image.menu.delete"
+    static let imageSourceLibrary = "noteEditor.imageSource.library"
+    static let imageSourceCamera = "noteEditor.imageSource.camera"
+    static let imageAlert = "noteEditor.imageAlert"
 }

@@ -34,10 +34,12 @@ public enum NoteSearch {
     /// Título, texto y tareas (completadas o no). Categoría, color y fecha no cuentan (RF-7).
     /// El salto de línea evita que una palabra coincida uniendo el final de un campo con el siguiente.
     private static func searchableText(of note: Note) -> String {
-        let blocks = note.blocks.map { block in
+        let blocks = note.blocks.compactMap { block -> String? in
             switch block {
             case .text(let text): text.plainText
             case .task(let task): task.text.plainText
+            // Las imágenes no tienen texto que buscar (spec 010, RF-51).
+            case .image: nil
             }
         }
         return ([note.title] + blocks).joined(separator: "\n")
