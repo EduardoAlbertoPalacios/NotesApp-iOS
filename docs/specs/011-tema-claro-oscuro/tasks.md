@@ -114,7 +114,7 @@ Desglose del [plan 011](plan.md) (aprobado el 2026-12-14). Cada tarea es una uni
 
 ## Paso 7 — Pruebas de UI (`test(app)`)
 
-- [ ] **T-22 · `ThemeUITests`** — *test-writer* · depende de T-21
+- [x] **T-22 · `ThemeUITests`** — *test-writer* · depende de T-21
   - `-UITestingSystemTheme dark` ⇒ la fila muestra "Oscuro"; `light` ⇒ "Claro".
   - Tocar la fila abre la hoja con la opción vigente seleccionada.
   - Elegir "Oscuro": la hoja se cierra y la fila muestra "Oscuro".
