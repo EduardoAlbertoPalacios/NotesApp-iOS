@@ -30,15 +30,15 @@ Desglose del [plan 011](plan.md) (aprobado el 2026-12-14). Cada tarea es una uni
 
 ## Paso 1 — Domain (`feat(domain)`)
 
-- [ ] **T-02 · Modelo** — *yo* · RF-4 · D-2
+- [x] **T-02 · Modelo** — *yo* · RF-4 · D-2
   `public enum ThemeMode: String, CaseIterable, Sendable { case light, dark }` en `Domain/Settings/`.
-- [ ] **T-03 · Contrato** — *yo* · depende de T-02 · RF-23 a RF-29 · D-3
+- [x] **T-03 · Contrato** — *yo* · depende de T-02 · RF-23 a RF-29 · D-3
   `SettingsRepository`: `var themeMode: ThemeMode? { get }`, `func setThemeMode(_:) throws(AppError)` y `func themeModeUpdates() -> AsyncStream<ThemeMode>`. Documentar que el tema queda vigente en la sesión aunque falle la escritura, y que cada llamada a `themeModeUpdates()` crea un stream nuevo.
-- [ ] **T-04 · Casos de uso** — *yo* · depende de T-03 · D-4
+- [x] **T-04 · Casos de uso** — *yo* · depende de T-03 · D-4
   `ResolveThemeModeUseCase`, `GetThemeModeUseCase`, `SetThemeModeUseCase` y `ObserveThemeModeUseCase`, todos `public` con `init` público. El `try?` de `Resolve` lleva comentario con su justificación.
-- [ ] **T-05 · Fakes** [P] — *test-writer* · depende de T-03
+- [x] **T-05 · Fakes** [P] — *test-writer* · depende de T-03
   `FakeSettingsRepository` en `DomainTests/Support` y `PresentationTests/Support`: tema en memoria, opción para que la escritura falle sin perder el valor y stream de cambios.
-- [ ] **T-06 · Pruebas de Domain y cierre** — *test-writer* + *test-runner* · depende de T-04, T-05
+- [x] **T-06 · Pruebas de Domain y cierre** — *test-writer* + *test-runner* · depende de T-04, T-05
   - Orden de `allCases`.
   - `Resolve`: con tema guardado lo devuelve sin escribir; sin tema, devuelve y guarda el del sistema (claro y oscuro); con fallo al guardar, devuelve el del sistema sin lanzar.
   - `Get`: el guardado; `.light` si no hay.
@@ -49,9 +49,9 @@ Desglose del [plan 011](plan.md) (aprobado el 2026-12-14). Cada tarea es una uni
 
 ## Paso 2 — Data (`feat(data)`)
 
-- [ ] **T-07 · Repositorio** — *yo* · depende de T-03 · RF-23, RF-28, RF-29 · D-5
+- [x] **T-07 · Repositorio** — *yo* · depende de T-03 · RF-23, RF-28, RF-29 · D-5
   `SettingsKey.themeMode`. En `SettingsRepositoryImpl`: lectura (sesión primero, `rawValue` desconocido ⇒ `nil`), escritura con relectura y `AppError.storageUnavailable`, y suscriptores en `Mutex<[UUID: Continuation]>` que se quitan en `onTermination`.
-- [ ] **T-08 · Pruebas de Data y cierre** — *test-writer* + *test-runner* · depende de T-07
+- [x] **T-08 · Pruebas de Data y cierre** — *test-writer* + *test-runner* · depende de T-07
   Con un `UserDefaults(suiteName:)` propio por prueba:
   - Sin valor ⇒ `nil`. Escribir y leer. `rawValue` desconocido ⇒ `nil`.
   - El valor persiste en otra instancia con el mismo suite.

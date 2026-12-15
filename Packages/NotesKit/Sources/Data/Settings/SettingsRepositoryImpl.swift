@@ -7,6 +7,7 @@ import Synchronization
 enum SettingsKey: String {
     case hasSeededSampleNotes
     case defaultNoteColor
+    case themeMode
 }
 
 final class SettingsRepositoryImpl: SettingsRepository {
@@ -17,6 +18,13 @@ final class SettingsRepositoryImpl: SettingsRepository {
     /// Color predeterminado fijado en esta sesión. Tiene prioridad sobre lo guardado para que
     /// el color siga vigente aunque no se haya podido persistir (spec 005, RF-58).
     private let sessionDefaultNoteColor = Mutex<NoteColor?>(nil)
+
+    /// Tema fijado en esta sesión. Tiene prioridad sobre lo guardado para que el tema siga
+    /// vigente aunque no se haya podido persistir (spec 011, RF-29).
+    private let sessionThemeMode = Mutex<ThemeMode?>(nil)
+
+    /// Suscriptores de `themeModeUpdates()`, uno por stream; cada uno se quita al terminar.
+    private let themeModeSubscribers = Mutex<[UUID: AsyncStream<ThemeMode>.Continuation]>([:])
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
@@ -51,5 +59,42 @@ final class SettingsRepositoryImpl: SettingsRepository {
         guard defaults.string(forKey: key) == color.rawValue else {
             throw .storageUnavailable
         }
+    }
+
+    var themeMode: ThemeMode? {
+        if let mode = sessionThemeMode.withLock({ $0 }) {
+            return mode
+        }
+        // Un valor ausente o desconocido se lee como `nil` (spec 011, RF-28).
+        guard let rawValue = defaults.string(forKey: SettingsKey.themeMode.rawValue) else {
+            return nil
+        }
+        return ThemeMode(rawValue: rawValue)
+    }
+
+    func setThemeMode(_ mode: ThemeMode) throws(AppError) {
+        // Primero en memoria y a los suscriptores: así el tema se aplica aunque falle la escritura (RF-29).
+        sessionThemeMode.withLock { $0 = mode }
+        let subscribers = themeModeSubscribers.withLock { Array($0.values) }
+        for subscriber in subscribers {
+            subscriber.yield(mode)
+        }
+
+        let key = SettingsKey.themeMode.rawValue
+        defaults.set(mode.rawValue, forKey: key)
+        // `UserDefaults` no informa de fallos al escribir; se comprueba releyendo la clave.
+        guard defaults.string(forKey: key) == mode.rawValue else {
+            throw .storageUnavailable
+        }
+    }
+
+    func themeModeUpdates() -> AsyncStream<ThemeMode> {
+        let (stream, continuation) = AsyncStream.makeStream(of: ThemeMode.self)
+        let id = UUID()
+        themeModeSubscribers.withLock { $0[id] = continuation }
+        continuation.onTermination = { [weak self] _ in
+            self?.themeModeSubscribers.withLock { _ = $0.removeValue(forKey: id) }
+        }
+        return stream
     }
 }
