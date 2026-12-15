@@ -1,5 +1,6 @@
 import Common
 import Domain
+import Foundation
 import Synchronization
 
 final class FakeSettingsRepository: SettingsRepository {
@@ -8,22 +9,32 @@ final class FakeSettingsRepository: SettingsRepository {
         var defaultNoteColor: NoteColor?
         var failsColorWrites: Bool
         var setDefaultNoteColorCalls: [NoteColor] = []
+        var themeMode: ThemeMode?
+        var failsThemeWrites: Bool
+        var setThemeModeCalls: [ThemeMode] = []
+        var themeModeSubscribers: [UUID: AsyncStream<ThemeMode>.Continuation] = [:]
     }
 
     private let state: Mutex<State>
 
     /// `failsColorWrites: true` hace que `setDefaultNoteColor` fije el color en memoria y luego
     /// lance `AppError.storageUnavailable`, como el contrato de `SettingsRepository` (spec 005, RF-58).
+    /// `failsThemeWrites: true` hace lo mismo con `setThemeMode`: fija el tema, avisa a los
+    /// suscriptores y luego lanza `AppError.storageUnavailable` (spec 011, RF-29).
     init(
         hasSeededSampleNotes: Bool = false,
         defaultNoteColor: NoteColor? = nil,
-        failsColorWrites: Bool = false
+        failsColorWrites: Bool = false,
+        themeMode: ThemeMode? = nil,
+        failsThemeWrites: Bool = false
     ) {
         state = Mutex(
             State(
                 hasSeededSampleNotes: hasSeededSampleNotes,
                 defaultNoteColor: defaultNoteColor,
-                failsColorWrites: failsColorWrites
+                failsColorWrites: failsColorWrites,
+                themeMode: themeMode,
+                failsThemeWrites: failsThemeWrites
             ))
     }
 
@@ -54,5 +65,42 @@ final class FakeSettingsRepository: SettingsRepository {
             state.defaultNoteColor = color
             if state.failsColorWrites { throw AppError.storageUnavailable }
         }
+    }
+
+    var themeMode: ThemeMode? {
+        state.withLock { $0.themeMode }
+    }
+
+    /// Temas recibidos por `setThemeMode`, en orden.
+    var setThemeModeCalls: [ThemeMode] {
+        state.withLock { $0.setThemeModeCalls }
+    }
+
+    /// Número de streams de `themeModeUpdates()` que siguen abiertos.
+    var themeModeSubscriberCount: Int {
+        state.withLock { $0.themeModeSubscribers.count }
+    }
+
+    func failThemeWrites(_ fails: Bool) {
+        state.withLock { $0.failsThemeWrites = fails }
+    }
+
+    func setThemeMode(_ mode: ThemeMode) throws(AppError) {
+        try state.withLock { (state) throws(AppError) in
+            state.setThemeModeCalls.append(mode)
+            state.themeMode = mode
+            state.themeModeSubscribers.values.forEach { $0.yield(mode) }
+            if state.failsThemeWrites { throw AppError.storageUnavailable }
+        }
+    }
+
+    func themeModeUpdates() -> AsyncStream<ThemeMode> {
+        let (stream, continuation) = AsyncStream.makeStream(of: ThemeMode.self)
+        let id = UUID()
+        state.withLock { $0.themeModeSubscribers[id] = continuation }
+        continuation.onTermination = { [weak self] _ in
+            self?.state.withLock { _ = $0.themeModeSubscribers.removeValue(forKey: id) }
+        }
+        return stream
     }
 }
