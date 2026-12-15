@@ -4,7 +4,7 @@ import Foundation
 public struct GetThemeModeUseCase: Sendable {
     /// Solo se usa si el tema nunca se resolvió, lo que no pasa después del arranque
     /// (`ResolveThemeModeUseCase`).
-    public static let fallback = ThemeMode.light
+    static let fallback = ThemeMode.light
 
     private let settings: any SettingsRepository
 

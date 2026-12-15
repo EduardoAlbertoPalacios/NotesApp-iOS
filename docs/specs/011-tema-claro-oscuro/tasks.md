@@ -108,7 +108,7 @@ Desglose del [plan 011](plan.md) (aprobado el 2026-12-14). Cada tarea es una uni
 
 - [x] **T-20 · Composición y tema inicial** — *yo* · RF-24 a RF-26 · D-6
   `AppContainer`: los cuatro casos de uso, la lectura de `UITraitCollection.current.userInterfaceStyle`, el argumento `-UITestingSystemTheme light|dark` e `initialThemeMode` resuelto antes de crear la ventana.
-- [ ] **T-21 · Raíz** — *yo* · depende de T-10, T-20
+- [x] **T-21 · Raíz** — *yo* · depende de T-10, T-20
   `NotesAppApp`: `AppThemeRoot` envuelve el `NavigationStack`; `SettingsRoute` recibe los casos de uso del tema.
   **Hecho cuando:** la app compila, arranca con el tema correcto en el simulador y hay commit `feat(app): apply chosen theme`.
 
@@ -120,13 +120,13 @@ Desglose del [plan 011](plan.md) (aprobado el 2026-12-14). Cada tarea es una uni
   - Elegir "Oscuro": la hoja se cierra y la fila muestra "Oscuro".
   - Elegir la opción ya elegida: la hoja se cierra y la fila no cambia.
   - Cerrar la hoja deslizándola: la fila no cambia.
-- [ ] **T-23 · Regresión de Ajustes** — *test-writer* + *test-runner* · depende de T-22
+- [x] **T-23 · Regresión de Ajustes** — *test-writer* + *test-runner* · depende de T-22
   Adaptar las pruebas de UI de la spec 005 que esperaban la fila "Tema" atenuada. Ejecutar `NotesAppUITests` completo.
   **Hecho cuando:** todo en verde y commit `test(app): cover theme selection flows`.
 
 ## Paso 8 — Cierre
 
-- [ ] **T-24 · Revisión** — *test-runner* + *architecture-reviewer*
+- [x] **T-24 · Revisión** — *test-runner* + *architecture-reviewer*
   **Hecho cuando:** todas las pruebas en verde y el revisor responde "Sin violaciones de arquitectura".
 - [ ] **T-25 · Demo manual** — *tú* (con *yo*)
   En el simulador de iPhone, según los criterios de finalización de la spec: instalación nueva con el dispositivo en claro y en oscuro, cambio desde el Centro de control, teclado en notas con y sin color, selector de fotos, cámara, menú de copiar y pegar, VoiceOver, texto grande, reinicio de la app, y comparación con la captura de Android y con la hoja de color del Figma. Anotar en la spec el resultado de la cámara (ver "Riesgos" del plan). iPad pendiente mientras no haya simulador.
