@@ -44,7 +44,7 @@ Diseño: el Figma (`JyeMmyDAEO1Y52QnwKwgGH`) no tiene marco de la hoja "Tema". L
 - RF-17: EL SISTEMA aplicará el tema elegido a todas las pantallas de la app: "Mis notas", el editor, "Ajustes", las hojas, los menús, los avisos y las alertas.
 - RF-18: EL SISTEMA aplicará el tema elegido al teclado en pantalla mientras se escribe en la app.
 - RF-19: EL SISTEMA aplicará el tema elegido a las pantallas del sistema que abre la app: el selector de fotos, la cámara y el menú de compartir.
-- RF-20: EL SISTEMA aplicará el tema elegido a los menús del sistema que se abren dentro de la app, como el de copiar, cortar y pegar.
+- RF-20: EL SISTEMA aplicará el tema elegido a los menús del sistema que se abren dentro de la app, como el de copiar, cortar y pegar. Excepción (aprobada el 2026-12-15): DONDE la nota tenga un color distinto de "Sin color", EL SISTEMA mostrará el menú de copiar, cortar y pegar del editor con el aspecto claro en ambos temas, porque el oscuro no se lee sobre el color de la nota (contraste medido de 2,0 sobre Rosa y 1,9 sobre Vainilla).
 - RF-21: DONDE una nota tenga un color distinto de "Sin color", EL SISTEMA mostrará el fondo del editor con ese color, el mismo con ambos temas (sin cambios respecto a la spec 005, RF-27).
 - RF-22: DONDE una nota tenga "Sin color", EL SISTEMA mostrará su tarjeta con el gris neutro del tema elegido (spec 005, RF-21, con el tema de la app en lugar del modo del dispositivo).
 
@@ -111,7 +111,7 @@ Diseño: el Figma (`JyeMmyDAEO1Y52QnwKwgGH`) no tiene marco de la hoja "Tema". L
   - Tocar la opción ya elegida: la hoja se cierra sin cambiar el tema.
   - Cerrar la hoja deslizándola y tocando fuera, sin elegir: el tema no cambia.
   - Cambiar el modo del dispositivo: la app no cambia.
-  - Recorrer "Mis notas", el editor (con y sin color), el teclado, el selector de fotos, la cámara, el menú de compartir y el de copiar y pegar: todos siguen el tema de la app.
+  - Recorrer "Mis notas", el editor (con y sin color), el teclado, el selector de fotos, la cámara, el menú de compartir y el de copiar y pegar: todos siguen el tema de la app, salvo la excepción de RF-20.
   - Cerrar la app por completo, volver a abrirla y comprobar que el tema se conserva.
   - Comparar la hoja "Tema" con la captura de Android (estructura) y con la hoja de color del Figma (colores), en ambos temas.
 - Demo manual en iPad, si para entonces hay un simulador de iPad disponible.

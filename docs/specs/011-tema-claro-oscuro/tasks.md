@@ -100,8 +100,8 @@ Desglose del [plan 011](plan.md) (aprobado el 2026-12-14). Cada tarea es una uni
   `FormattedTextView` y `TitleTextView` reciben `keyboardAppearance`, calculado en `NoteEditorScreen` con el `colorScheme` leído fuera del esquema claro forzado.
 - [x] **T-18 · Selectores de imagen** [P] — *yo* · RF-19 · D-15
   `NotePhotoPicker` y `NoteCameraPicker` fijan `overrideUserInterfaceStyle` según el tema que reciben de `NoteEditorImagePresentation`.
-- [ ] **T-19 · Comprobación y cierre** — *test-runner* + *yo* · depende de T-17, T-18
-  Las pruebas existentes del editor siguen en verde. En el simulador, con el tema "Oscuro" y una nota con color: si el menú de copiar y pegar sale claro, se aplica la alternativa de "Riesgos" del plan (estilo del tema en las vistas de texto con colores explícitos).
+- [x] **T-19 · Comprobación y cierre** — *test-runner* + *yo* · depende de T-17, T-18
+  Las pruebas existentes del editor siguen en verde. En el simulador, con el tema "Oscuro" y una nota con color: si el menú de copiar y pegar sale claro, se aplica la alternativa de "Riesgos" del plan (estilo del tema en las vistas de texto con colores explícitos). Resultado: sale claro; la alternativa se descartó por contraste (ver "Riesgos" y la excepción de RF-20).
   **Hecho cuando:** commit `feat(presentation): follow app theme in editor keyboard and pickers`.
 
 ## Paso 6 — NotesApp (`feat(app)`)
