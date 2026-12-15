@@ -25,6 +25,7 @@ struct NoteEditorScreen: View {
     var body: some View {
         editor
             .background(background)
+            .statusBarColorScheme(colors.usesLightScheme ? .light : nil)
             .animation(.easeInOut(duration: 0.25), value: state.color)
             .alert(
                 Text("No se pudieron guardar los cambios", bundle: .module),
@@ -102,11 +103,11 @@ struct NoteEditorScreen: View {
         .accessibilityIdentifier(NoteEditorAccessibilityID.imageButton)
     }
 
-    /// Fondo con el color de la nota (RF-27, RF-66). En modo oscuro el pastel no llega bajo la barra
-    /// de estado: el texto claro del sistema no se leería sobre él.
+    /// Fondo con el color de la nota hasta todos los bordes (RF-27, RF-66). Con color, la barra de
+    /// estado usa el esquema claro en `body`: su texto blanco no se leería sobre el pastel.
     private var background: some View {
         colors.background
-            .ignoresSafeArea(edges: colors.usesLightScheme && colorScheme == .dark ? .bottom : .all)
+            .ignoresSafeArea()
     }
 
     /// Contenido del editor. Con color se dibuja con el esquema claro (`NoteEditorColors`); las alertas

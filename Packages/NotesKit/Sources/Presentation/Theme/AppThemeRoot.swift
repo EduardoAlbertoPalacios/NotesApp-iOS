@@ -8,6 +8,8 @@ import SwiftUI
 /// así de seguir el modo del dispositivo (RF-16).
 public struct AppThemeRoot<Content: View>: View {
     @State private var viewModel: AppThemeViewModel
+    /// Lo pide la pantalla visible: el editor de una nota con color.
+    @State private var statusBarColorScheme: ColorScheme?
     private let content: Content
 
     /// - Parameters:
@@ -25,6 +27,8 @@ public struct AppThemeRoot<Content: View>: View {
 
     public var body: some View {
         content
+            .onPreferenceChange(StatusBarColorSchemeKey.self) { statusBarColorScheme = $0 }
+            .toolbarColorScheme(statusBarColorScheme, for: .statusBar)
             .preferredColorScheme(viewModel.theme.colorScheme)
             .task { await viewModel.observe() }
     }
