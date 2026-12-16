@@ -10,6 +10,10 @@ struct SettingsState: Equatable, Sendable {
     var theme: ThemeMode
     /// Hoja "Tema" abierta (spec 011, RF-3, RF-10, RF-12).
     var isThemeSheetPresented = false
+    /// Vista de "Mis notas" vigente, la que muestra la fila "Vista de notas" (spec 012, RF-7).
+    var notesViewMode: NotesViewMode
+    /// Hoja "Vista de notas" abierta (spec 012, RF-8, RF-11, RF-13).
+    var isNotesViewSheetPresented = false
     /// Alerta de fallo al guardar (spec 005, RF-58; spec 011, RF-30); `nil` es sin alerta. Va en el
     /// estado y no como efecto para que no se pierda si la pantalla deja de estar visible.
     var saveError: SettingsSaveError?
@@ -23,4 +27,6 @@ enum SettingsSaveError: Equatable, Sendable {
     case defaultColor
     /// "No se pudo guardar el tema" (spec 011, RF-30).
     case theme
+    /// "No se pudo guardar la vista" (spec 012, RF-44).
+    case notesView
 }

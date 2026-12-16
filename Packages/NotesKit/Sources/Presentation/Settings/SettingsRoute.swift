@@ -15,6 +15,9 @@ public struct SettingsRoute: View {
         getThemeMode: GetThemeModeUseCase,
         setThemeMode: SetThemeModeUseCase,
         observeThemeMode: ObserveThemeModeUseCase,
+        getNotesViewMode: GetNotesViewModeUseCase,
+        setNotesViewMode: SetNotesViewModeUseCase,
+        observeNotesViewMode: ObserveNotesViewModeUseCase,
         appVersion: String,
         onClose: @escaping @MainActor () -> Void
     ) {
@@ -25,6 +28,9 @@ public struct SettingsRoute: View {
                 getThemeMode: getThemeMode,
                 setThemeMode: setThemeMode,
                 observeThemeMode: observeThemeMode,
+                getNotesViewMode: getNotesViewMode,
+                setNotesViewMode: setNotesViewMode,
+                observeNotesViewMode: observeNotesViewMode,
                 appVersion: appVersion
             )
         )
@@ -44,5 +50,6 @@ public struct SettingsRoute: View {
                 }
             }
             .task { await viewModel.observeTheme() }
+            .task { await viewModel.observeNotesView() }
     }
 }

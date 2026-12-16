@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Vista sin estado de "Ajustes" (spec 005; Figma 40:1211 claro y 4:1794 oscuro).
 ///
-/// Funcionan las filas "Tema" (spec 011) y "Color predeterminado". Las demás se ven atenuadas y no
+/// Funcionan las filas "Tema" (spec 011), "Color predeterminado" y "Vista de notas" (spec 012). Las demás se ven atenuadas y no
 /// hacen nada (RF-10, RF-11, D-13): sus valores son fijos.
 struct SettingsScreen: View {
     let state: SettingsState
@@ -70,6 +70,16 @@ struct SettingsScreen: View {
         ) {
             ThemeSheet(selected: state.theme, onSelect: { onIntent(.themeOptionTapped($0)) })
         }
+        .sheet(
+            isPresented: Binding(
+                get: { state.isNotesViewSheetPresented },
+                // Deslizar o tocar fuera cierra sin elegir (spec 012, RF-13). Elegir una opción la
+                // cierra desde el ViewModel y no pasa por aquí (RF-11).
+                set: { isPresented in if !isPresented { onIntent(.notesViewSheetDismissed) } }
+            )
+        ) {
+            NotesViewSheet(selected: state.notesViewMode, onSelect: { onIntent(.notesViewOptionTapped($0)) })
+        }
         .alert(
             saveErrorTitle,
             isPresented: Binding(
@@ -89,6 +99,7 @@ struct SettingsScreen: View {
     private var saveErrorTitle: Text {
         switch state.saveError {
         case .theme: Text("No se pudo guardar el tema", bundle: .module)
+        case .notesView: Text("No se pudo guardar la vista", bundle: .module)
         case .defaultColor, nil: Text("No se pudo guardar el color predeterminado", bundle: .module)
         }
     }
@@ -218,15 +229,28 @@ struct SettingsScreen: View {
         .accessibilityIdentifier(SettingsAccessibilityID.defaultColorRow)
     }
 
+    /// Abre la hoja "Vista de notas" y muestra la vista vigente (spec 012, RF-6 a RF-8). Un solo
+    /// elemento para VoiceOver con título, descripción y vista (RF-47).
     private var notesViewRow: some View {
-        disabledRow(id: SettingsAccessibilityID.notesViewRow) {
+        Button {
+            onIntent(.notesViewRowTapped)
+        } label: {
             rowContent(icon: "square.grid.2x2", title: "Vista de notas", subtitle: "Organiza tu pantalla de inicio") {
-                Text("Cuadrícula", bundle: .module)
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.textSecondary)
+                Text(state.notesViewMode.localizedName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.swatchSelectedLabel)
                 chevron
             }
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            // Clave "%@, %@" ya existente en `Localizable.xcstrings`.
+            Text("\(SettingsStrings.notesViewTitle), \(SettingsStrings.notesViewDescription)", bundle: .module)
+        )
+        .accessibilityValue(Text(state.notesViewMode.localizedName))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(SettingsAccessibilityID.notesViewRow)
     }
 
     /// Interruptor siempre activado y sin función (RF-14). Va dentro de `disabledRow` como las demás
@@ -341,34 +365,42 @@ struct SettingsScreen: View {
 // MARK: - Previews
 
 private enum PreviewData {
-    static let base = SettingsState(defaultColor: .aqua, theme: .light, appVersion: "1.0")
-    static let baseDark = SettingsState(defaultColor: .aqua, theme: .dark, appVersion: "1.0")
-    static let plain = SettingsState(defaultColor: .plain, theme: .light, appVersion: "1.0")
-    static let plainDark = SettingsState(defaultColor: .plain, theme: .dark, appVersion: "1.0")
+    static let base = SettingsState(defaultColor: .aqua, theme: .light, notesViewMode: .grid, appVersion: "1.0")
+    static let baseDark = SettingsState(defaultColor: .aqua, theme: .dark, notesViewMode: .grid, appVersion: "1.0")
+    static let plain = SettingsState(defaultColor: .plain, theme: .light, notesViewMode: .grid, appVersion: "1.0")
+    static let plainDark = SettingsState(defaultColor: .plain, theme: .dark, notesViewMode: .grid, appVersion: "1.0")
     static let sheetOpen = SettingsState(
         defaultColor: .aqua,
         colorSheet: NoteColorSheetState(selected: .lavender),
-        theme: .light,
+        theme: .light, notesViewMode: .grid,
         appVersion: "1.0"
     )
     static let sheetOpenDark = SettingsState(
         defaultColor: .aqua,
         colorSheet: NoteColorSheetState(selected: .lavender),
-        theme: .dark,
+        theme: .dark, notesViewMode: .grid,
         appVersion: "1.0"
     )
     static let themeSheetLight = SettingsState(
-        defaultColor: .aqua, theme: .light, isThemeSheetPresented: true, appVersion: "1.0")
+        defaultColor: .aqua, theme: .light, isThemeSheetPresented: true, notesViewMode: .grid, appVersion: "1.0")
     static let themeSheetDark = SettingsState(
-        defaultColor: .aqua, theme: .dark, isThemeSheetPresented: true, appVersion: "1.0")
+        defaultColor: .aqua, theme: .dark, isThemeSheetPresented: true, notesViewMode: .grid, appVersion: "1.0")
     static let saveError = SettingsState(
-        defaultColor: .mint, theme: .light, saveError: .defaultColor, appVersion: "1.0")
+        defaultColor: .mint, theme: .light, notesViewMode: .grid, saveError: .defaultColor, appVersion: "1.0")
     static let saveErrorDark = SettingsState(
-        defaultColor: .mint, theme: .dark, saveError: .defaultColor, appVersion: "1.0")
+        defaultColor: .mint, theme: .dark, notesViewMode: .grid, saveError: .defaultColor, appVersion: "1.0")
     static let themeSaveError = SettingsState(
-        defaultColor: .aqua, theme: .light, saveError: .theme, appVersion: "1.0")
+        defaultColor: .aqua, theme: .light, notesViewMode: .grid, saveError: .theme, appVersion: "1.0")
+    static func notesView(
+        _ mode: NotesViewMode, theme: ThemeMode = .light, isSheetPresented: Bool = false,
+        saveError: SettingsSaveError? = nil
+    ) -> SettingsState {
+        SettingsState(
+            defaultColor: .aqua, theme: theme, notesViewMode: mode, isNotesViewSheetPresented: isSheetPresented,
+            saveError: saveError, appVersion: "1.0")
+    }
     static let themeSaveErrorDark = SettingsState(
-        defaultColor: .aqua, theme: .dark, saveError: .theme, appVersion: "1.0")
+        defaultColor: .aqua, theme: .dark, notesViewMode: .grid, saveError: .theme, appVersion: "1.0")
 }
 
 #Preview("Cielo") {
@@ -439,4 +471,31 @@ private enum PreviewData {
 #Preview("Hoja Tema · texto grande") {
     SettingsScreen(state: PreviewData.themeSheetLight, onIntent: { _ in })
         .dynamicTypeSize(.accessibility2)
+}
+
+#Preview("Vista Lista") {
+    SettingsScreen(state: PreviewData.notesView(.list), onIntent: { _ in })
+}
+
+#Preview("Vista Lista · oscuro") {
+    SettingsScreen(state: PreviewData.notesView(.list, theme: .dark), onIntent: { _ in })
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Hoja Vista de notas") {
+    SettingsScreen(state: PreviewData.notesView(.grid, isSheetPresented: true), onIntent: { _ in })
+}
+
+#Preview("Hoja Vista de notas · oscuro") {
+    SettingsScreen(state: PreviewData.notesView(.list, theme: .dark, isSheetPresented: true), onIntent: { _ in })
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Fallo al guardar la vista") {
+    SettingsScreen(state: PreviewData.notesView(.list, saveError: .notesView), onIntent: { _ in })
+}
+
+#Preview("Fallo al guardar la vista · oscuro") {
+    SettingsScreen(state: PreviewData.notesView(.list, theme: .dark, saveError: .notesView), onIntent: { _ in })
+        .preferredColorScheme(.dark)
 }

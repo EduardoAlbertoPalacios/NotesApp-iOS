@@ -15,6 +15,9 @@ struct SettingsViewModelThemeTests {
             getThemeMode: GetThemeModeUseCase(settings: settings),
             setThemeMode: SetThemeModeUseCase(settings: settings),
             observeThemeMode: ObserveThemeModeUseCase(settings: settings),
+            getNotesViewMode: GetNotesViewModeUseCase(settings: settings),
+            setNotesViewMode: SetNotesViewModeUseCase(settings: settings),
+            observeNotesViewMode: ObserveNotesViewModeUseCase(settings: settings),
             appVersion: "1.0"
         )
     }

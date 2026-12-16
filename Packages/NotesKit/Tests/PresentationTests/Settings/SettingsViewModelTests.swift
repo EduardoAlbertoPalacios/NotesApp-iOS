@@ -18,6 +18,9 @@ struct SettingsViewModelTests {
             getThemeMode: GetThemeModeUseCase(settings: settings),
             setThemeMode: SetThemeModeUseCase(settings: settings),
             observeThemeMode: ObserveThemeModeUseCase(settings: settings),
+            getNotesViewMode: GetNotesViewModeUseCase(settings: settings),
+            setNotesViewMode: SetNotesViewModeUseCase(settings: settings),
+            observeNotesViewMode: ObserveNotesViewModeUseCase(settings: settings),
             appVersion: appVersion
         )
     }
@@ -45,6 +48,8 @@ struct SettingsViewModelTests {
                     colorSheet: nil,
                     theme: .light,
                     isThemeSheetPresented: false,
+                    notesViewMode: .grid,
+                    isNotesViewSheetPresented: false,
                     saveError: nil,
                     appVersion: "2.3.1"
                 )
