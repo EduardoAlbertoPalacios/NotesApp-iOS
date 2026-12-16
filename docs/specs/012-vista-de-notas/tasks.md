@@ -121,9 +121,10 @@ Desglose del [plan 012](plan.md) (aprobado el 2026-12-16). Cada tarea es una uni
 
 - [x] **T-24 · Arquitectura** — *architecture-reviewer* · depende de T-23
   **Hecho cuando:** responde "Sin violaciones de arquitectura".
-- [ ] **T-25 · Demo manual** — *tú* (con *yo*)
+- [x] **T-25 · Demo manual** — *tú* (con *yo*)
   Según los criterios de finalización de la spec. Además: fotos verticales en lista, volver de "Ajustes" sin ver un instante la vista anterior, y plegar y desplegar el iPhone Duo.
-- [ ] **T-26 · Memoria y PR** — *yo* · depende de T-25
+  Resultado: correcta (2026-12-16). Sin probar: iPad y VoiceOver en un iPhone real.
+- [x] **T-26 · Memoria y PR** — *yo* · depende de T-25
   Actualizar `MEMORY.md` y abrir el PR hacia `main` con `/create-pr`.
 
 ## Cobertura de RF
