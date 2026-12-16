@@ -26,6 +26,9 @@ struct NotesAppApp: App {
                         restoreNote: container.restoreNote,
                         deleteNoteImages: container.deleteNoteImages,
                         imagePurge: container.imagePurge,
+                        getNotesViewMode: container.getNotesViewMode,
+                        setNotesViewMode: container.setNotesViewMode,
+                        observeNotesViewMode: container.observeNotesViewMode,
                         deletion: lastDeletion,
                         onOpen: { path.append($0) }
                     )
@@ -43,6 +46,9 @@ struct NotesAppApp: App {
                                 getThemeMode: container.getThemeMode,
                                 setThemeMode: container.setThemeMode,
                                 observeThemeMode: container.observeThemeMode,
+                                getNotesViewMode: container.getNotesViewMode,
+                                setNotesViewMode: container.setNotesViewMode,
+                                observeNotesViewMode: container.observeNotesViewMode,
                                 appVersion: container.appVersion,
                                 onClose: { if !path.isEmpty { path.removeLast() } }
                             )
