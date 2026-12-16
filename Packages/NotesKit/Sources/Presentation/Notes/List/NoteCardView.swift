@@ -70,10 +70,14 @@ extension Note {
 
 /// Texto que lee VoiceOver para una tarjeta.
 enum NoteCardAccessibility {
-    static func label(for note: Note, dateText: String) -> String {
+    /// - Parameter includesCategory: solo en la vista "Lista", que muestra la etiqueta (spec 012, RF-49).
+    static func label(for note: Note, dateText: String, includesCategory: Bool = false) -> String {
         var parts = [note.displayTitle]
         if note.isPinned {
             parts.append(String(localized: "Fijada", bundle: .module))
+        }
+        if includesCategory, let category = note.category {
+            parts.append(category.title)
         }
         for block in note.blocks {
             switch block {
