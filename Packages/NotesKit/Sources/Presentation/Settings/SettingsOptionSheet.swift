@@ -47,8 +47,8 @@ struct SettingsOptionSheet<Option: Hashable>: View {
         .accessibilityIdentifier(identifier)
     }
 
-    /// Nombre a la izquierda y marca a la derecha en la elegida (spec 011, RF-6 a RF-8; spec 012, RF-9, RF-10). Zona táctil de toda
-    /// la fila, de al menos 44 pt de alto.
+    /// Nombre a la izquierda y marca a la derecha en la elegida (spec 011, RF-6 a RF-8; spec 012, RF-9, RF-10).
+    /// Zona táctil de toda la fila, de al menos 44 pt de alto.
     private func option(_ value: Option) -> some View {
         let isSelected = value == selected
         return Button {

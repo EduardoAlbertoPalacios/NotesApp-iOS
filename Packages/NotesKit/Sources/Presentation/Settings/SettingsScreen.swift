@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Vista sin estado de "Ajustes" (spec 005; Figma 40:1211 claro y 4:1794 oscuro).
 ///
-/// Funcionan las filas "Tema" (spec 011), "Color predeterminado" y "Vista de notas" (spec 012). Las demás se ven atenuadas y no
-/// hacen nada (RF-10, RF-11, D-13): sus valores son fijos.
+/// Funcionan las filas "Tema" (spec 011), "Color predeterminado" y "Vista de notas" (spec 012).
+/// Las demás se ven atenuadas y no hacen nada (RF-10, RF-11, D-13): sus valores son fijos.
 struct SettingsScreen: View {
     let state: SettingsState
     let onIntent: (SettingsIntent) -> Void
@@ -74,7 +74,7 @@ struct SettingsScreen: View {
             isPresented: Binding(
                 get: { state.isNotesViewSheetPresented },
                 // Deslizar o tocar fuera cierra sin elegir (spec 012, RF-13). Elegir una opción la
-                // cierra desde el ViewModel y no pasa por aquí (RF-11).
+                // cierra desde el ViewModel y no pasa por aquí (RF-12).
                 set: { isPresented in if !isPresented { onIntent(.notesViewSheetDismissed) } }
             )
         ) {
