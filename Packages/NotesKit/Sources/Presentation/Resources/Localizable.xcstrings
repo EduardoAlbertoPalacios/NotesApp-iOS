@@ -122,6 +122,9 @@
     "Insertar imagen" : { },
     "Las notas se conservan 30 días" : { },
     "Lavanda" : { },
+    "Lista" : {
+      "comment" : "Nombre de la vista de notas en lista, junto a \"Cuadrícula\" (spec 012, RF-1)"
+    },
     "Lista de tareas" : { },
     "Más opciones" : { },
     "Melocotón" : { },
@@ -136,6 +139,9 @@
     "No se pudo guardar el color predeterminado" : { },
     "No se pudo guardar el tema" : {
       "comment" : "Alerta de Ajustes cuando no se puede guardar el tema elegido (spec 011, RF-30)"
+    },
+    "No se pudo guardar la vista" : {
+      "comment" : "Alerta cuando no se puede guardar la vista de notas elegida (spec 012, RF-44)"
     },
     "No se pudo recuperar la nota" : { },
     "No tienes notas de Personal" : { },

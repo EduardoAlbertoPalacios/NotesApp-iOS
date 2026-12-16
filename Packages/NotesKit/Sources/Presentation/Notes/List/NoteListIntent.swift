@@ -22,4 +22,8 @@ enum NoteListIntent: Equatable, Sendable {
     case filterTapped(NoteCategory?)
     /// Botón de ajustes (spec 005, RF-1). No toca la búsqueda, que sigue al volver (RF-3).
     case settingsTapped
+    /// Opción del selector de vista (spec 012, RF-3, RF-4).
+    case viewModeTapped(NotesViewMode)
+    /// "Aceptar" de la alerta de fallo al guardar la vista (spec 012, RF-44).
+    case viewSaveErrorDismissed
 }

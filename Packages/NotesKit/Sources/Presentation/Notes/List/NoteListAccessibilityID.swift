@@ -1,3 +1,5 @@
+import Domain
+
 /// Identificadores para las pruebas de UI.
 enum NoteListAccessibilityID {
     static let screen = "noteList.screen"
@@ -10,6 +12,8 @@ enum NoteListAccessibilityID {
     static let filterAll = "noteList.filter.all"
     static let filterWork = "noteList.filter.work"
     static let filterPersonal = "noteList.filter.personal"
+    /// Opción del selector de vista: `noteList.viewOption.grid` o `noteList.viewOption.list` (spec 012).
+    static func viewOption(_ mode: NotesViewMode) -> String { "noteList.viewOption.\(mode.rawValue)" }
     static let sortButton = "noteList.sortButton"
     static let grid = "noteList.grid"
     static let card = "noteList.card"

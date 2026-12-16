@@ -12,6 +12,7 @@ struct NoteListScreen: View {
     let onIntent: (NoteListIntent) -> Void
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Solo el foco del teclado: el texto buscado vive en el estado del ViewModel.
     @FocusState private var isSearchFocused: Bool
     /// Solo la posición de desplazamiento: al cambiar de filtro se vuelve arriba (spec 009, RF-44).
@@ -55,6 +56,19 @@ struct NoteListScreen: View {
             }
         }
         .background(Palette.background.ignoresSafeArea())
+        .alert(
+            Text("No se pudo guardar la vista", bundle: .module),
+            isPresented: Binding(
+                get: { state.isViewSaveErrorPresented },
+                set: { isPresented in if !isPresented { onIntent(.viewSaveErrorDismissed) } }
+            )
+        ) {
+            // El cierre lo notifica el `Binding`; el botón no envía nada para no repetir el intent.
+            Button(role: .cancel) {
+            } label: {
+                Text("Aceptar", bundle: .module)
+            }
+        }
         .onChange(of: state.banner) { _, banner in
             // Anuncio para VoiceOver al aparecer el aviso (spec 003, RF-32).
             if case .deleted = banner {
@@ -190,6 +204,8 @@ struct NoteListScreen: View {
                 chip(NoteCategory.work.title, category: .work, id: NoteListAccessibilityID.filterWork)
                 chip(NoteCategory.personal.title, category: .personal, id: NoteListAccessibilityID.filterPersonal)
             }
+            // Siempre habilitado: la vista es un ajuste y no depende de las notas (spec 012, RF-5).
+            NotesViewSelector(selected: state.viewMode, onSelect: { onIntent(.viewModeTapped($0)) })
             HStack {
                 Text("Última edición", bundle: .module)
                     .font(.footnote)
@@ -268,18 +284,21 @@ struct NoteListScreen: View {
             emptyCategoryView(category)
         } else {
             AlternatingColumnsLayout(
-                columns: GridColumns.count(
-                    isPad: isPad,
-                    isRegularWidth: horizontalSizeClass == .regular,
-                    isLandscape: isLandscape
-                ),
+                // En lista, una tarjeta por fila en todos los dispositivos (spec 012, RF-16).
+                columns: state.viewMode == .list
+                    ? 1
+                    : GridColumns.count(
+                        isPad: isPad,
+                        isRegularWidth: horizontalSizeClass == .regular,
+                        isLandscape: isLandscape
+                    ),
                 spacing: 12
             ) {
                 ForEach(state.visibleNotes) { note in
                     Button {
                         onIntent(.noteTapped(note))
                     } label: {
-                        NoteCardView(note: note, dateText: dateFormatter.string(for: note.updatedAt, now: now))
+                        card(note)
                     }
                     .buttonStyle(.plain)
                     // En el botón: es el elemento que ven VoiceOver y las pruebas de UI.
@@ -288,6 +307,16 @@ struct NoteListScreen: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(NoteListAccessibilityID.grid)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: state.viewMode)
+        }
+    }
+
+    @ViewBuilder
+    private func card(_ note: Note) -> some View {
+        let dateText = dateFormatter.string(for: note.updatedAt, now: now)
+        switch state.viewMode {
+        case .grid: NoteCardView(note: note, dateText: dateText)
+        case .list: NoteListCardView(note: note, dateText: dateText)
         }
     }
 
@@ -378,6 +407,19 @@ private enum PreviewData {
     }
 
     static let restoreFailed = NoteListState(isLoading: false, notes: notes, banner: .restoreFailed)
+
+    /// La misma pantalla en la vista "Lista" (spec 012).
+    static func list(_ state: NoteListState) -> NoteListState {
+        var state = state
+        state.viewMode = .list
+        return state
+    }
+
+    static var viewSaveFailed: NoteListState {
+        var state = list(filtered(nil))
+        state.isViewSaveErrorPresented = true
+        return state
+    }
 
     static func searching(_ text: String) -> NoteListState {
         let notes = notes
@@ -534,4 +576,57 @@ private enum PreviewData {
 #Preview("Filtro Personal · texto grande") {
     NoteListScreen(state: PreviewData.filtered(.personal), now: PreviewData.now, isPad: false, onIntent: { _ in })
         .dynamicTypeSize(.accessibility2)
+}
+
+#Preview("Lista") {
+    NoteListScreen(
+        state: PreviewData.list(PreviewData.filtered(nil)), now: PreviewData.now, isPad: false, onIntent: { _ in }
+    )
+}
+
+#Preview("Lista · oscuro") {
+    NoteListScreen(
+        state: PreviewData.list(PreviewData.filtered(nil)), now: PreviewData.now, isPad: false, onIntent: { _ in }
+    )
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Lista · vacía") {
+    NoteListScreen(
+        state: PreviewData.list(NoteListState(isLoading: false)), now: PreviewData.now, isPad: false, onIntent: { _ in }
+    )
+}
+
+#Preview("Lista · vacía · oscuro") {
+    NoteListScreen(
+        state: PreviewData.list(NoteListState(isLoading: false)), now: PreviewData.now, isPad: false, onIntent: { _ in }
+    )
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Lista · sin resultados") {
+    NoteListScreen(
+        state: PreviewData.list(PreviewData.searching("proveedores")),
+        now: PreviewData.now, isPad: false, onIntent: { _ in }
+    )
+}
+
+#Preview("Lista · texto grande") {
+    NoteListScreen(
+        state: PreviewData.list(PreviewData.filtered(nil)), now: PreviewData.now, isPad: false, onIntent: { _ in }
+    )
+    .dynamicTypeSize(.accessibility2)
+}
+
+#Preview("Fallo al guardar la vista") {
+    NoteListScreen(
+        state: PreviewData.viewSaveFailed, now: PreviewData.now, isPad: false, onIntent: { _ in }
+    )
+}
+
+#Preview("Fallo al guardar la vista · oscuro") {
+    NoteListScreen(
+        state: PreviewData.viewSaveFailed, now: PreviewData.now, isPad: false, onIntent: { _ in }
+    )
+    .preferredColorScheme(.dark)
 }

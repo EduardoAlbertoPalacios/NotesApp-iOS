@@ -15,6 +15,11 @@ struct NoteListState: Equatable, Sendable {
     var selectedCategory: NoteCategory?
     /// Notas de `selectedCategory`, en el orden de `notes`. Solo se usa con una categoría seleccionada (spec 009, D-2).
     var categoryNotes: [Note] = []
+    /// Cómo se ven las notas: no cambia cuáles ni su orden (spec 012, RF-33 a RF-38).
+    var viewMode = NotesViewMode.grid
+    /// Alerta "No se pudo guardar la vista" (spec 012, RF-44). Va en el estado y no como efecto
+    /// para que no se pierda si la pantalla deja de estar visible.
+    var isViewSaveErrorPresented = false
 
     /// Notas del filtro seleccionado: todas con "Todas" y las de la categoría si no (spec 009, RF-8 a RF-11).
     var notesInFilter: [Note] { selectedCategory == nil ? notes : categoryNotes }
