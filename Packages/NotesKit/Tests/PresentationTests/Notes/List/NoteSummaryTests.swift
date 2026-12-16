@@ -75,16 +75,69 @@ struct NoteSummaryTests {
         "given a task that fits when summarizing then it can not be broken inside",
         arguments: [
             ("Pan de molde", "Pan\u{00A0}de\u{00A0}molde"),
-            ("correo-e", "correo-\u{2060}e"),
-            ("y/o", "y/\u{2060}o"),
-            ("9–10", "9–\u{2060}10"),
-            ("sí—no", "sí—\u{2060}no"),
-            ("a - b", "a\u{00A0}-\u{2060}\u{00A0}b"),
+            ("correo-e", "correo\u{2060}-\u{2060}e"),
+            ("y/o", "y\u{2060}/\u{2060}o"),
+            ("9–10", "9\u{2060}–\u{2060}10"),
+            ("sí—no", "sí\u{2060}—\u{2060}no"),
+            ("a - b", "a\u{00A0}-\u{00A0}b"),
+            ("¿Pan?", "¿\u{2060}Pan\u{2060}?"),
+            ("Pan?Sí", "Pan\u{2060}?\u{2060}Sí"),
+            ("a|b", "a\u{2060}|\u{2060}b"),
+            ("Pan…y", "Pan\u{2060}…\u{2060}y"),
+            ("😀🎉🍞", "😀\u{2060}🎉\u{2060}🍞"),
+            ("Pan🍞ya", "Pan\u{2060}🍞\u{2060}ya"),
+            ("Pan 🍞", "Pan\u{00A0}🍞"),
+            ("牛乳を買う", "牛\u{2060}乳\u{2060}を\u{2060}買\u{2060}う"),
         ])
     func fittingTaskIsUnbreakable(text: String, expected: String) {
         let summary = summary([.task(NoteTask(text: NoteText(text)))])
 
         #expect(summary.pieces == [.checkbox(isDone: false), .task(NoteTask(text: NoteText(expected)))])
+    }
+
+    @Test(
+        "given a task with only letters and digits when summarizing then it has no extra characters",
+        arguments: ["Camión", "Cami\u{006F}\u{0301}n", "pingüino", "Ñandú25", "Молоко"])
+    func wordIsUnchanged(text: String) {
+        let task = NoteTask(text: NoteText(text))
+
+        #expect(summary([.task(task)]).pieces == [.checkbox(isDone: false), .task(task)])
+    }
+
+    @Test(
+        "given an emoji made of several scalars when summarizing then it is joined only on the outside",
+        arguments: [
+            // Familia: tres emojis unidos con U+200D.
+            "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}",
+            // Bandera: dos indicadores regionales.
+            "\u{1F1EA}\u{1F1F8}",
+        ])
+    func composedEmojiStaysWhole(emoji: String) {
+        let expected = NoteTask(text: NoteText("a\u{2060}\(emoji)\u{2060}\(emoji)\u{2060}b"))
+
+        #expect(
+            summary([.task(NoteTask(text: NoteText("a\(emoji)\(emoji)b")))]).pieces
+                == [.checkbox(isDone: false), .task(expected)])
+    }
+
+    @Test("given runs with different styles when summarizing then their boundary can not be broken either")
+    func runBoundaryIsUnbreakable() {
+        let task = NoteTask(text: .styled(("Pan", .bold), ("🍞", []), ("🎉", .underline), ("ya", []), ("mismo", .bold)))
+
+        let expected = NoteTask(
+            text: .styled(
+                ("Pan", .bold), ("\u{2060}🍞", []), ("\u{2060}🎉", .underline), ("\u{2060}ya", []), ("mismo", .bold)))
+        #expect(summary([.task(task)]).pieces == [.checkbox(isDone: false), .task(expected)])
+    }
+
+    @Test("given a task wider than the line when summarizing then it is left unchanged")
+    func wideTaskIsUnchanged() {
+        let task = NoteTask(
+            text: .styled(("¿Pan de molde y/o ", .bold), ("bollo?…🍞🎉 ", []), ("牛乳|a-b", .underline)), isDone: true)
+
+        let summary = NoteSummary(blocks: [.task(task)], fitsInLine: { _ in false })
+
+        #expect(summary.pieces == [.checkbox(isDone: true), .task(task)])
     }
 
     @Test("given a formatted done task that fits when summarizing then keeps its styles, checkbox and status")
@@ -96,7 +149,7 @@ struct NoteSummaryTests {
         let expected = NoteTask(
             text: .styled(
                 ("Pan\u{00A0}de\u{00A0}", .bold),
-                ("molde\u{00A0}y/\u{2060}o\u{00A0}", [.underline, .strikethrough]),
+                ("molde\u{00A0}y\u{2060}/\u{2060}o\u{00A0}", [.underline, .strikethrough]),
                 ("bollo", [])),
             isDone: true)
         #expect(summary([.task(task)]).pieces == [.checkbox(isDone: true), .task(expected)])

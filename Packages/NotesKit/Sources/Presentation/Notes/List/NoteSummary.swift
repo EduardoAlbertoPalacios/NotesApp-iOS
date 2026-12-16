@@ -74,22 +74,32 @@ struct NoteSummary: Equatable {
         return NoteText(runs: runs)
     }
 
-    /// La tarea solo puede pasar entera a la línea siguiente: sus espacios son de no separación y
-    /// tras un guion o una barra va un carácter que impide el corte (RF-21).
+    /// La tarea solo puede pasar entera a la línea siguiente (RF-21): sus espacios son de no
+    /// separación, y entre los demás caracteres donde el sistema podría cortar (signos, emojis,
+    /// ideogramas) va uno invisible que lo impide. Dentro de una palabra no hace falta.
     private static func unbreakable(_ task: NoteTask) -> NoteTask {
         var task = task
+        var previous: Character?
         task.text = NoteText(
             runs: task.text.runs.map { run in
                 var joined = ""
                 for character in run.text {
-                    joined.append(character.isWhitespace ? Character.noBreakSpace : character)
-                    if character == "-" || character == "/" || character == "–" || character == "—" {
+                    let character = character.isWhitespace ? Character.noBreakSpace : character
+                    if let previous, canBreak(between: previous, and: character) {
                         joined.append(Character.wordJoiner)
                     }
+                    joined.append(character)
+                    previous = character
                 }
                 return NoteTextRun(joined, styles: run.styles)
             })
         return task
+    }
+
+    private static func canBreak(between first: Character, and second: Character) -> Bool {
+        // El espacio de no separación ya impide el corte a los dos lados.
+        if first == .noBreakSpace || second == .noBreakSpace { return false }
+        return !(first.isWordCharacter && second.isWordCharacter)
     }
 }
 
@@ -97,6 +107,14 @@ extension Character {
     static let zeroWidthSpace: Character = "\u{200B}"
     static let noBreakSpace: Character = "\u{00A0}"
     static let wordJoiner: Character = "\u{2060}"
+
+    /// Letra o cifra de una escritura que separa las palabras con espacios (latina, griega,
+    /// cirílica, árabe…): entre dos de ellas no hay corte de línea. Las que cortan entre letras,
+    /// como la tailandesa o la japonesa, empiezan en U+0E00. Alguna letra latina queda por encima (las
+    /// vietnamitas con dos acentos): lleva el carácter invisible de más, sin efecto.
+    fileprivate var isWordCharacter: Bool {
+        (isLetter || isNumber) && unicodeScalars.allSatisfy { $0.value < 0x0E00 }
+    }
 }
 
 extension Note {
