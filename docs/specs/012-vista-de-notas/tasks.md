@@ -111,15 +111,15 @@ Desglose del [plan 012](plan.md) (aprobado el 2026-12-16). Cada tarea es una uni
 
 ## Paso 8 — Pruebas de UI (`test(app)`)
 
-- [ ] **T-22 · `NotesViewUITests`** — *test-writer* · depende de T-21 · RF-1 a RF-14, RF-16, RF-32 a RF-36, RF-45 a RF-47
+- [x] **T-22 · `NotesViewUITests`** — *test-writer* · depende de T-21 · RF-1 a RF-14, RF-16, RF-32 a RF-36, RF-45 a RF-47
   Los flujos del paso 8 del plan. Se quita "Vista de notas" de las filas atenuadas en `NoteColorUITests`.
-- [ ] **T-23 · Suite completa** — *test-runner* · depende de T-22
+- [x] **T-23 · Suite completa** — *test-runner* · depende de T-22
   Con el `iPhone Duo` plegado y sin otra carga en el Mac. Cada fallo se repite solo y, si persiste, se compara con `main`.
   **Hecho cuando:** sin fallos causados por esta spec, y commit `test(app): cover notes view flows`.
 
 ## Paso 9 — Cierre
 
-- [ ] **T-24 · Arquitectura** — *architecture-reviewer* · depende de T-23
+- [x] **T-24 · Arquitectura** — *architecture-reviewer* · depende de T-23
   **Hecho cuando:** responde "Sin violaciones de arquitectura".
 - [ ] **T-25 · Demo manual** — *tú* (con *yo*)
   Según los criterios de finalización de la spec. Además: fotos verticales en lista, volver de "Ajustes" sin ver un instante la vista anterior, y plegar y desplegar el iPhone Duo.

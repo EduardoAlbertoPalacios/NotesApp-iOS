@@ -359,7 +359,9 @@ final class NoteUndoUITests: XCTestCase {
     // MARK: - Fecha al volver al estado de apertura (RF-52, CL-11)
 
     /// Si la fecha no se restaurara, la nota editada pasaría a ser la primera de las no fijadas
-    /// (la cuadrícula ordena por fecha de última edición) y su tarjeta cambiaría de sitio.
+    /// (la cuadrícula ordena por fecha de última edición) y su tarjeta cambiaría de sitio. La posición se
+    /// compara respecto a «Reunión de equipo» (fijada, siempre la primera): abrir «Para leer» desplaza la
+    /// lista, y entonces todas las tarjetas suben lo mismo en la pantalla sin cambiar de sitio.
     func testGivenEditedAndSavedNoteWhenUndoingToOpeningStateThenCardKeepsDateAndPosition() {
         let app = launch()
         let note = card(titled: "Para leer", in: app)
@@ -385,7 +387,7 @@ final class NoteUndoUITests: XCTestCase {
 
         XCTAssertTrue(note.waitForExistence(timeout: timeout), app.debugDescription)
         XCTAssertEqual(note.label, labelBefore, "RF-52")
-        XCTAssertEqual(cardFrames(in: app), framesBefore, "RF-52: la tarjeta no cambia de sitio")
+        assertSameLayout(cardFrames(in: app), framesBefore, relativeToCardTitled: "Reunión de equipo")
     }
 
     // MARK: - Giro (RF-47)
@@ -522,6 +524,32 @@ final class NoteUndoUITests: XCTestCase {
             pending.append(contentsOf: next.children)
         }
         return frames
+    }
+
+    /// Comprueba que están las mismas tarjetas (misma etiqueta, que incluye la fecha), con el mismo tamaño
+    /// y la misma `x`, y a la misma altura respecto a la tarjeta de referencia.
+    private func assertSameLayout(
+        _ frames: [String: CGRect], _ expected: [String: CGRect], relativeToCardTitled title: String,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let tolerance: CGFloat = 0.5
+        XCTAssertEqual(frames.keys.sorted(), expected.keys.sorted(), "RF-52: mismas tarjetas", file: file, line: line)
+        guard let reference = frames.first(where: { $0.key.hasPrefix(title) })?.value,
+            let expectedReference = expected.first(where: { $0.key.hasPrefix(title) })?.value
+        else {
+            XCTFail("Falta la tarjeta de referencia «\(title)»", file: file, line: line)
+            return
+        }
+        for (label, old) in expected {
+            guard let new = frames[label] else { continue }
+            let message = "RF-52: la tarjeta no cambia de sitio: \(label)\nAntes: \(old)\nDespués: \(new)"
+            XCTAssertEqual(new.minX, old.minX, accuracy: tolerance, message, file: file, line: line)
+            XCTAssertEqual(
+                new.minY - reference.minY, old.minY - expectedReference.minY, accuracy: tolerance, message,
+                file: file, line: line)
+            XCTAssertEqual(new.width, old.width, accuracy: tolerance, message, file: file, line: line)
+            XCTAssertEqual(new.height, old.height, accuracy: tolerance, message, file: file, line: line)
+        }
     }
 
     private func openNewNote(in app: XCUIApplication) {
