@@ -208,4 +208,136 @@ final class SettingsRepositoryImplTests {
 
         #expect(await remaining.collect(first: 1) == [.dark])
     }
+
+    @Test("given fresh defaults when reading notes view mode then is nil")
+    func notesViewModeDefaultsToNil() throws {
+        let settings = try makeSut()
+
+        #expect(settings.notesViewMode == nil)
+    }
+
+    @Test(
+        "given fresh defaults when setting notes view mode then reads that view",
+        arguments: NotesViewMode.allCases
+    )
+    func setThenReadNotesViewMode(mode: NotesViewMode) throws {
+        let settings = try makeSut()
+
+        try settings.setNotesViewMode(mode)
+
+        #expect(settings.notesViewMode == mode)
+    }
+
+    @Test("given notes view mode set when setting another view then reads the last one")
+    func setOverwritesNotesViewMode() throws {
+        let settings = try makeSut()
+        try settings.setNotesViewMode(.list)
+
+        try settings.setNotesViewMode(.grid)
+
+        #expect(settings.notesViewMode == .grid)
+    }
+
+    @Test("given unknown raw value stored when reading notes view mode then is nil")
+    func unknownNotesViewModeReadsNil() throws {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set("carousel", forKey: "notesViewMode")
+
+        let settings = try makeSut()
+
+        #expect(settings.notesViewMode == nil)
+    }
+
+    @Test(
+        "given notes view mode set by one instance when a new instance uses the same suite then reads that view",
+        arguments: NotesViewMode.allCases
+    )
+    func notesViewModePersistsAcrossInstances(mode: NotesViewMode) throws {
+        try makeSut().setNotesViewMode(mode)
+
+        let settings = try makeSut()
+
+        #expect(settings.notesViewMode == mode)
+    }
+
+    @Test("given notes view mode set when reading the suite then stores the raw value under notesViewMode")
+    func setStoresNotesViewRawValue() throws {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+
+        try makeSut().setNotesViewMode(.list)
+
+        #expect(defaults.string(forKey: "notesViewMode") == "list")
+    }
+
+    @Test("given a subscriber when setting notes view modes then emits each one in order")
+    func notesViewUpdatesEmitEachMode() async throws {
+        let settings = try makeSut()
+        let updates = settings.notesViewModeUpdates()
+
+        try settings.setNotesViewMode(.list)
+        try settings.setNotesViewMode(.grid)
+        try settings.setNotesViewMode(.list)
+
+        #expect(await updates.collect(first: 3) == [.list, .grid, .list])
+    }
+
+    @Test("given a saved view when subscribing and then setting a view then emits only the new one")
+    func notesViewUpdatesDoNotEmitCurrent() async throws {
+        let settings = try makeSut()
+        try settings.setNotesViewMode(.grid)
+        let updates = settings.notesViewModeUpdates()
+
+        try settings.setNotesViewMode(.list)
+
+        #expect(await updates.collect(first: 1) == [.list])
+    }
+
+    @Test("given two subscribers when setting a notes view then both receive it")
+    func twoSubscribersReceiveNotesViewUpdate() async throws {
+        let settings = try makeSut()
+        let first = settings.notesViewModeUpdates()
+        let second = settings.notesViewModeUpdates()
+
+        try settings.setNotesViewMode(.list)
+
+        #expect(await first.collect(first: 1) == [.list])
+        #expect(await second.collect(first: 1) == [.list])
+    }
+
+    @Test("given two subscribers when one is cancelled and a notes view is set then the other still receives it")
+    func cancellingOneNotesViewSubscriberKeepsTheOther() async throws {
+        let settings = try makeSut()
+        let cancelled = settings.notesViewModeUpdates()
+        let remaining = settings.notesViewModeUpdates()
+        let consumer = Task {
+            for await _ in cancelled {}
+        }
+        consumer.cancel()
+        await consumer.value
+
+        try settings.setNotesViewMode(.list)
+
+        #expect(await remaining.collect(first: 1) == [.list])
+    }
+
+    @Test("given a theme set when setting the notes view then the theme does not change")
+    func settingNotesViewKeepsTheme() throws {
+        let settings = try makeSut()
+        try settings.setThemeMode(.dark)
+
+        try settings.setNotesViewMode(.list)
+
+        #expect(settings.themeMode == .dark)
+        #expect(try makeSut().themeMode == .dark)
+    }
+
+    @Test("given only the theme set when reading the notes view then is nil")
+    func settingThemeDoesNotSetNotesView() throws {
+        let settings = try makeSut()
+
+        try settings.setThemeMode(.dark)
+
+        #expect(settings.notesViewMode == nil)
+        #expect(try makeSut().notesViewMode == nil)
+    }
 }
