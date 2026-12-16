@@ -12,6 +12,9 @@ public struct SettingsRoute: View {
     public init(
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
         setDefaultNoteColor: SetDefaultNoteColorUseCase,
+        getThemeMode: GetThemeModeUseCase,
+        setThemeMode: SetThemeModeUseCase,
+        observeThemeMode: ObserveThemeModeUseCase,
         appVersion: String,
         onClose: @escaping @MainActor () -> Void
     ) {
@@ -19,6 +22,9 @@ public struct SettingsRoute: View {
             initialValue: SettingsViewModel(
                 getDefaultNoteColor: getDefaultNoteColor,
                 setDefaultNoteColor: setDefaultNoteColor,
+                getThemeMode: getThemeMode,
+                setThemeMode: setThemeMode,
+                observeThemeMode: observeThemeMode,
                 appVersion: appVersion
             )
         )
@@ -37,5 +43,6 @@ public struct SettingsRoute: View {
                     }
                 }
             }
+            .task { await viewModel.observeTheme() }
     }
 }

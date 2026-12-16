@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 
 /// Fototeca del sistema: una sola foto y sin pedir permiso (plan 010, D-16; RF-4 a RF-7).
 struct NotePhotoPicker: UIViewControllerRepresentable {
+    /// Tema de la app (spec 011, RF-19): la fototeca se dibuja en otro proceso y no se fía de heredarlo.
+    let interfaceStyle: UIUserInterfaceStyle
     let onPick: (Data) -> Void
     /// Se cierra al elegir, sin esperar a los bytes (una foto de iCloud puede tardar), o al cancelar.
     let onClose: () -> Void
@@ -17,11 +19,13 @@ struct NotePhotoPicker: UIViewControllerRepresentable {
         configuration.selectionLimit = 1
         let picker = PHPickerViewController(configuration: configuration)
         picker.delegate = context.coordinator
+        picker.overrideUserInterfaceStyle = interfaceStyle
         return picker
     }
 
     func updateUIViewController(_ picker: PHPickerViewController, context: Context) {
         context.coordinator.parent = self
+        picker.overrideUserInterfaceStyle = interfaceStyle
     }
 
     @MainActor
@@ -51,6 +55,8 @@ struct NotePhotoPicker: UIViewControllerRepresentable {
 
 /// Cámara del sistema (plan 010, D-17; RF-8 a RF-10). El permiso se comprueba antes de abrirla.
 struct NoteCameraPicker: UIViewControllerRepresentable {
+    /// Tema de la app (spec 011, RF-19).
+    let interfaceStyle: UIUserInterfaceStyle
     let onPick: (Data) -> Void
     let onCancel: () -> Void
 
@@ -62,11 +68,13 @@ struct NoteCameraPicker: UIViewControllerRepresentable {
         let picker = UIImagePickerController()
         picker.sourceType = .camera
         picker.delegate = context.coordinator
+        picker.overrideUserInterfaceStyle = interfaceStyle
         return picker
     }
 
     func updateUIViewController(_ picker: UIImagePickerController, context: Context) {
         context.coordinator.parent = self
+        picker.overrideUserInterfaceStyle = interfaceStyle
     }
 
     @MainActor

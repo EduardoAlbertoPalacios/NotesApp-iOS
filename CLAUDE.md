@@ -135,7 +135,7 @@ final class NoteListViewModel {
 - Las tareas largas (observación de streams) se lanzan desde `.task` en `XxxRoute` para que se cancelen con el ciclo de vida de la vista; cada arranque pide un stream nuevo al caso de uso.
 - Sin lógica de negocio en las vistas.
 - Agrega `.accessibilityIdentifier(...)` a los elementos con los que interactúan las pruebas de UI.
-- `@AppStorage` solo se usa en `NotesApp` y `Presentation` para ajustes puramente visuales (por ejemplo `ThemeMode` en la raíz). Los ajustes que afectan reglas de negocio pasan por `SettingsRepository`. Las claves viven en un único `enum SettingsKey` para no duplicar strings.
+- `@AppStorage` solo se usa en `NotesApp` y `Presentation` para ajustes puramente visuales que no necesiten avisar de errores ni validar el valor guardado. El resto, incluido el tema (`ThemeMode`), pasa por `SettingsRepository`. Las claves viven en un único `enum SettingsKey` para no duplicar strings.
 
 ### Domain
 

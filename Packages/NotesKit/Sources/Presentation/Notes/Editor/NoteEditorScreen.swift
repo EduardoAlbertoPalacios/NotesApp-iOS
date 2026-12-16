@@ -25,6 +25,7 @@ struct NoteEditorScreen: View {
     var body: some View {
         editor
             .background(background)
+            .statusBarColorScheme(colors.usesLightScheme ? .light : nil)
             .animation(.easeInOut(duration: 0.25), value: state.color)
             .alert(
                 Text("No se pudieron guardar los cambios", bundle: .module),
@@ -102,11 +103,11 @@ struct NoteEditorScreen: View {
         .accessibilityIdentifier(NoteEditorAccessibilityID.imageButton)
     }
 
-    /// Fondo con el color de la nota (RF-27, RF-66). En modo oscuro el pastel no llega bajo la barra
-    /// de estado: el texto claro del sistema no se leería sobre él.
+    /// Fondo con el color de la nota hasta todos los bordes (RF-27, RF-66). Con color, la barra de
+    /// estado usa el esquema claro en `body`: su texto blanco no se leería sobre el pastel.
     private var background: some View {
         colors.background
-            .ignoresSafeArea(edges: colors.usesLightScheme && colorScheme == .dark ? .bottom : .all)
+            .ignoresSafeArea()
     }
 
     /// Contenido del editor. Con color se dibuja con el esquema claro (`NoteEditorColors`); las alertas
@@ -287,6 +288,12 @@ struct NoteEditorScreen: View {
 
     // MARK: - Título y contenido
 
+    /// Teclado del tema de la app (spec 011, RF-18, plan D-14). `colorScheme` se lee en la pantalla,
+    /// fuera del esquema claro que se fuerza en el contenido de las notas con color.
+    private var keyboardAppearance: UIKeyboardAppearance {
+        colorScheme == .dark ? .dark : .light
+    }
+
     /// Título en un `UITextView` (spec 008, plan D-8), con el texto de ayuda superpuesto como en
     /// el contenido (RF-8 de la spec 002).
     private var titleField: some View {
@@ -294,6 +301,7 @@ struct NoteEditorScreen: View {
             text: state.title,
             cursorRequest: state.cursorRequest,
             textColor: Palette.textPrimary,
+            keyboardAppearance: keyboardAppearance,
             undoManager: undoManager,
             onTextChange: { onIntent(.titleChanged($0, selection: $1, origin: $2)) },
             onSelectionChange: { onIntent(.titleSelectionChanged($0)) },
@@ -335,6 +343,7 @@ struct NoteEditorScreen: View {
                 checkbox: colors.checkboxPending,
                 accent: colors.checkboxDone
             ),
+            keyboardAppearance: keyboardAppearance,
             undoManager: undoManager,
             onTextChange: { onIntent(.contentChanged(plainText: $0, selection: $1, origin: $2)) },
             onSelectionChange: { onIntent(.selectionChanged($0)) },

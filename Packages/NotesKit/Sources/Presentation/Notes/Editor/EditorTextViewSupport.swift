@@ -80,3 +80,16 @@ extension UIResponder {
         FirstResponder.capture(self)
     }
 }
+
+extension UITextView {
+    /// Teclado del tema de la app (spec 011, RF-18, plan D-14). En una nota con color el contenido
+    /// se dibuja con el esquema claro, así que sin esto el teclado saldría claro con el tema oscuro.
+    /// Si el teclado ya está abierto, se recarga para que cambie al momento.
+    func applyKeyboardAppearance(_ appearance: UIKeyboardAppearance) {
+        guard keyboardAppearance != appearance else { return }
+        keyboardAppearance = appearance
+        if isFirstResponder {
+            reloadInputViews()
+        }
+    }
+}

@@ -7,6 +7,13 @@ struct NoteEditorImagePresentation: ViewModifier {
     let onIntent: (NoteEditorIntent) -> Void
     let openSettings: () -> Void
 
+    /// Tema de la app: se aplica a la fototeca y a la cámara (spec 011, RF-19, plan D-15).
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var interfaceStyle: UIUserInterfaceStyle {
+        colorScheme == .dark ? .dark : .light
+    }
+
     func body(content: Content) -> some View {
         content
             .confirmationDialog(
@@ -37,6 +44,7 @@ struct NoteEditorImagePresentation: ViewModifier {
             }
             .sheet(isPresented: pickerBinding(.library)) {
                 NotePhotoPicker(
+                    interfaceStyle: interfaceStyle,
                     onPick: { onIntent(.imagePicked($0)) },
                     onClose: { onIntent(.imagePickerDismissed) }
                 )
@@ -44,6 +52,7 @@ struct NoteEditorImagePresentation: ViewModifier {
             }
             .fullScreenCover(isPresented: pickerBinding(.camera)) {
                 NoteCameraPicker(
+                    interfaceStyle: interfaceStyle,
                     onPick: { onIntent(.imagePicked($0)) },
                     onCancel: { onIntent(.imagePickerDismissed) }
                 )

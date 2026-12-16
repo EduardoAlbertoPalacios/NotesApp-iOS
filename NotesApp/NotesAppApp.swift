@@ -17,34 +17,40 @@ struct NotesAppApp: App {
 
     var body: some Scene {
         WindowGroup {
-            NavigationStack(path: $path) {
-                NoteListRoute(
-                    observeNotes: container.observeNotes,
-                    seedSampleNotes: container.seedSampleNotes,
-                    restoreNote: container.restoreNote,
-                    deleteNoteImages: container.deleteNoteImages,
-                    imagePurge: container.imagePurge,
-                    deletion: lastDeletion,
-                    onOpen: { path.append($0) }
-                )
-                .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: NotesDestination.self) { destination in
-                    switch destination {
-                    case .newNote(let category):
-                        editor(.newNote(category: category))
-                    case .note(let note):
-                        editor(.note(note))
-                    case .settings:
-                        SettingsRoute(
-                            getDefaultNoteColor: container.getDefaultNoteColor,
-                            setDefaultNoteColor: container.setDefaultNoteColor,
-                            appVersion: container.appVersion,
-                            onClose: { if !path.isEmpty { path.removeLast() } }
-                        )
+            // Tema elegido en Ajustes para toda la ventana, no el del dispositivo (spec 011).
+            AppThemeRoot(initialTheme: container.initialThemeMode, observeThemeMode: container.observeThemeMode) {
+                NavigationStack(path: $path) {
+                    NoteListRoute(
+                        observeNotes: container.observeNotes,
+                        seedSampleNotes: container.seedSampleNotes,
+                        restoreNote: container.restoreNote,
+                        deleteNoteImages: container.deleteNoteImages,
+                        imagePurge: container.imagePurge,
+                        deletion: lastDeletion,
+                        onOpen: { path.append($0) }
+                    )
+                    .toolbar(.hidden, for: .navigationBar)
+                    .navigationDestination(for: NotesDestination.self) { destination in
+                        switch destination {
+                        case .newNote(let category):
+                            editor(.newNote(category: category))
+                        case .note(let note):
+                            editor(.note(note))
+                        case .settings:
+                            SettingsRoute(
+                                getDefaultNoteColor: container.getDefaultNoteColor,
+                                setDefaultNoteColor: container.setDefaultNoteColor,
+                                getThemeMode: container.getThemeMode,
+                                setThemeMode: container.setThemeMode,
+                                observeThemeMode: container.observeThemeMode,
+                                appVersion: container.appVersion,
+                                onClose: { if !path.isEmpty { path.removeLast() } }
+                            )
+                        }
                     }
                 }
+                .environment(\.noteImageLoader, container.noteImageLoader)
             }
-            .environment(\.noteImageLoader, container.noteImageLoader)
         }
     }
 

@@ -4,6 +4,7 @@ import Testing
 @testable import Data
 
 /// `final class` para borrar en `deinit` la suite de `UserDefaults` única de cada prueba.
+@Suite(.timeLimit(.minutes(1)))
 final class SettingsRepositoryImplTests {
     private let suiteName = "SettingsRepositoryImplTests.\(UUID().uuidString)"
 
@@ -95,5 +96,116 @@ final class SettingsRepositoryImplTests {
         try makeSut().setDefaultNoteColor(.sand)
 
         #expect(defaults.string(forKey: SettingsKey.defaultNoteColor.rawValue) == "sand")
+    }
+
+    @Test("given fresh defaults when reading theme mode then is nil")
+    func themeModeDefaultsToNil() throws {
+        let settings = try makeSut()
+
+        #expect(settings.themeMode == nil)
+    }
+
+    @Test(
+        "given fresh defaults when setting theme mode then reads that theme",
+        arguments: ThemeMode.allCases
+    )
+    func setThenReadThemeMode(mode: ThemeMode) throws {
+        let settings = try makeSut()
+
+        try settings.setThemeMode(mode)
+
+        #expect(settings.themeMode == mode)
+    }
+
+    @Test("given theme mode set when setting another theme then reads the last one")
+    func setOverwritesThemeMode() throws {
+        let settings = try makeSut()
+        try settings.setThemeMode(.dark)
+
+        try settings.setThemeMode(.light)
+
+        #expect(settings.themeMode == .light)
+    }
+
+    @Test("given unknown raw value stored when reading theme mode then is nil")
+    func unknownThemeModeReadsNil() throws {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set("sepia", forKey: "themeMode")
+
+        let settings = try makeSut()
+
+        #expect(settings.themeMode == nil)
+    }
+
+    @Test(
+        "given theme mode set by one instance when a new instance uses the same suite then reads that theme",
+        arguments: ThemeMode.allCases
+    )
+    func themeModePersistsAcrossInstances(mode: ThemeMode) throws {
+        try makeSut().setThemeMode(mode)
+
+        let settings = try makeSut()
+
+        #expect(settings.themeMode == mode)
+    }
+
+    @Test("given theme mode set when reading the suite then stores the raw value under themeMode")
+    func setStoresThemeRawValue() throws {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+
+        try makeSut().setThemeMode(.dark)
+
+        #expect(defaults.string(forKey: "themeMode") == "dark")
+    }
+
+    @Test("given a subscriber when setting theme modes then emits each one in order")
+    func updatesEmitEachMode() async throws {
+        let settings = try makeSut()
+        let updates = settings.themeModeUpdates()
+
+        try settings.setThemeMode(.dark)
+        try settings.setThemeMode(.light)
+        try settings.setThemeMode(.dark)
+
+        #expect(await updates.collect(first: 3) == [.dark, .light, .dark])
+    }
+
+    @Test("given a saved theme when subscribing and then setting a theme then emits only the new one")
+    func updatesDoNotEmitCurrent() async throws {
+        let settings = try makeSut()
+        try settings.setThemeMode(.light)
+        let updates = settings.themeModeUpdates()
+
+        try settings.setThemeMode(.dark)
+
+        #expect(await updates.collect(first: 1) == [.dark])
+    }
+
+    @Test("given two subscribers when setting a theme then both receive it")
+    func twoSubscribersReceiveUpdate() async throws {
+        let settings = try makeSut()
+        let first = settings.themeModeUpdates()
+        let second = settings.themeModeUpdates()
+
+        try settings.setThemeMode(.dark)
+
+        #expect(await first.collect(first: 1) == [.dark])
+        #expect(await second.collect(first: 1) == [.dark])
+    }
+
+    @Test("given two subscribers when one is cancelled and a theme is set then the other still receives it")
+    func cancellingOneSubscriberKeepsTheOther() async throws {
+        let settings = try makeSut()
+        let cancelled = settings.themeModeUpdates()
+        let remaining = settings.themeModeUpdates()
+        let consumer = Task {
+            for await _ in cancelled {}
+        }
+        consumer.cancel()
+        await consumer.value
+
+        try settings.setThemeMode(.dark)
+
+        #expect(await remaining.collect(first: 1) == [.dark])
     }
 }
