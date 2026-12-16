@@ -13,6 +13,10 @@ final class FakeSettingsRepository: SettingsRepository {
         var failsThemeWrites: Bool
         var setThemeModeCalls: [ThemeMode] = []
         var themeModeSubscribers: [UUID: AsyncStream<ThemeMode>.Continuation] = [:]
+        var notesViewMode: NotesViewMode?
+        var failsNotesViewWrites: Bool
+        var setNotesViewModeCalls: [NotesViewMode] = []
+        var notesViewModeSubscribers: [UUID: AsyncStream<NotesViewMode>.Continuation] = [:]
     }
 
     private let state: Mutex<State>
@@ -21,12 +25,15 @@ final class FakeSettingsRepository: SettingsRepository {
     /// lance `AppError.storageUnavailable`, como el contrato de `SettingsRepository` (spec 005, RF-58).
     /// `failsThemeWrites: true` hace lo mismo con `setThemeMode`: fija el tema, avisa a los
     /// suscriptores y luego lanza `AppError.storageUnavailable` (spec 011, RF-29).
+    /// `failsNotesViewWrites: true` hace lo mismo con `setNotesViewMode` (spec 012, RF-43).
     init(
         hasSeededSampleNotes: Bool = false,
         defaultNoteColor: NoteColor? = nil,
         failsColorWrites: Bool = false,
         themeMode: ThemeMode? = nil,
-        failsThemeWrites: Bool = false
+        failsThemeWrites: Bool = false,
+        notesViewMode: NotesViewMode? = nil,
+        failsNotesViewWrites: Bool = false
     ) {
         state = Mutex(
             State(
@@ -34,7 +41,9 @@ final class FakeSettingsRepository: SettingsRepository {
                 defaultNoteColor: defaultNoteColor,
                 failsColorWrites: failsColorWrites,
                 themeMode: themeMode,
-                failsThemeWrites: failsThemeWrites
+                failsThemeWrites: failsThemeWrites,
+                notesViewMode: notesViewMode,
+                failsNotesViewWrites: failsNotesViewWrites
             ))
     }
 
@@ -100,6 +109,43 @@ final class FakeSettingsRepository: SettingsRepository {
         state.withLock { $0.themeModeSubscribers[id] = continuation }
         continuation.onTermination = { [weak self] _ in
             self?.state.withLock { _ = $0.themeModeSubscribers.removeValue(forKey: id) }
+        }
+        return stream
+    }
+
+    var notesViewMode: NotesViewMode? {
+        state.withLock { $0.notesViewMode }
+    }
+
+    /// Vistas recibidas por `setNotesViewMode`, en orden.
+    var setNotesViewModeCalls: [NotesViewMode] {
+        state.withLock { $0.setNotesViewModeCalls }
+    }
+
+    /// Número de streams de `notesViewModeUpdates()` que siguen abiertos.
+    var notesViewModeSubscriberCount: Int {
+        state.withLock { $0.notesViewModeSubscribers.count }
+    }
+
+    func failNotesViewWrites(_ fails: Bool) {
+        state.withLock { $0.failsNotesViewWrites = fails }
+    }
+
+    func setNotesViewMode(_ mode: NotesViewMode) throws(AppError) {
+        try state.withLock { (state) throws(AppError) in
+            state.setNotesViewModeCalls.append(mode)
+            state.notesViewMode = mode
+            state.notesViewModeSubscribers.values.forEach { $0.yield(mode) }
+            if state.failsNotesViewWrites { throw AppError.storageUnavailable }
+        }
+    }
+
+    func notesViewModeUpdates() -> AsyncStream<NotesViewMode> {
+        let (stream, continuation) = AsyncStream.makeStream(of: NotesViewMode.self)
+        let id = UUID()
+        state.withLock { $0.notesViewModeSubscribers[id] = continuation }
+        continuation.onTermination = { [weak self] _ in
+            self?.state.withLock { _ = $0.notesViewModeSubscribers.removeValue(forKey: id) }
         }
         return stream
     }

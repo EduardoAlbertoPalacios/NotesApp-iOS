@@ -29,24 +29,24 @@ Desglose del [plan 012](plan.md) (aprobado el 2026-12-16). Cada tarea es una uni
 
 ## Paso 1 — Comprobación del resumen (sin commit)
 
-- [ ] **T-02 · Prototipo** — *yo* · RF-18 a RF-22 · D-10, D-11
+- [x] **T-02 · Prototipo** — *yo* · RF-18 a RF-22 · D-10, D-11
   Vista desechable en el simulador, capturada con tamaño de texto normal y muy grande:
   - cuatro líneas en total con texto, casillas y tareas mezclados;
   - puntos suspensivos también cuando la cuarta línea acaba justo en un salto de línea;
   - una tarea que no cabe pasa entera a la línea siguiente, también con guiones o barras;
   - una tarea más ancha que la línea empieza en línea nueva y se reparte por palabras.
 
-  **Hecho cuando:** las capturas lo confirman y el prototipo está borrado. Si algo falla, te lo digo y cambio D-10 y D-11 en el plan antes de seguir.
+  **Hecho cuando:** las capturas lo confirman y el prototipo está borrado. Si algo falla, te lo digo y cambio D-10 y D-11 en el plan antes de seguir. Resultado: confirmado, con los dos detalles anotados en D-11.
 
 ## Paso 2 — Domain (`feat(domain)`)
 
-- [ ] **T-03 · Modelo y contrato** — *yo* · RF-1, RF-9, RF-39 a RF-43 · D-2, D-3
+- [x] **T-03 · Modelo y contrato** — *yo* · RF-1, RF-9, RF-39 a RF-43 · D-2, D-3
   `NotesViewMode` (`grid`, `list`). `SettingsRepository`: `notesViewMode`, `setNotesViewMode(_:) throws(AppError)` y `notesViewModeUpdates()`.
-- [ ] **T-04 · Casos de uso** — *yo* · depende de T-03 · D-4
+- [x] **T-04 · Casos de uso** — *yo* · depende de T-03 · D-4
   `GetNotesViewModeUseCase`, `SetNotesViewModeUseCase` y `ObserveNotesViewModeUseCase`, `public` con `init` público.
-- [ ] **T-05 · Fakes** [P] — *test-writer* · depende de T-03
+- [x] **T-05 · Fakes** [P] — *test-writer* · depende de T-03
   `FakeSettingsRepository` en `DomainTests/Support` y `PresentationTests/Support`: vista en memoria, escritura que puede fallar sin perder el valor y stream de cambios.
-- [ ] **T-06 · Pruebas de Domain y cierre** — *test-writer* + *test-runner* · depende de T-04, T-05
+- [x] **T-06 · Pruebas de Domain y cierre** — *test-writer* + *test-runner* · depende de T-04, T-05
   - Orden de `allCases`.
   - `Get`: la guardada; `.grid` si no hay, sin escribir nada.
   - `Set`: guarda; propaga `AppError`.
@@ -56,9 +56,9 @@ Desglose del [plan 012](plan.md) (aprobado el 2026-12-16). Cada tarea es una uni
 
 ## Paso 3 — Data (`feat(data)`)
 
-- [ ] **T-07 · Repositorio** — *yo* · depende de T-03 · RF-39, RF-42, RF-43 · D-5
+- [x] **T-07 · Repositorio** — *yo* · depende de T-03 · RF-39, RF-42, RF-43 · D-5
   `SettingsKey.notesViewMode` y su lectura, escritura y observación en `SettingsRepositoryImpl`.
-- [ ] **T-08 · Pruebas de Data y cierre** — *test-writer* + *test-runner* · depende de T-07
+- [x] **T-08 · Pruebas de Data y cierre** — *test-writer* + *test-runner* · depende de T-07
   Sin valor y valor desconocido ⇒ `nil`; escribir y leer; persiste en otra instancia; dos suscriptores reciben el cambio; cancelar uno no corta al otro.
   **Hecho cuando:** `DataTests` en verde y commit `feat(data): store and observe notes view mode`.
 

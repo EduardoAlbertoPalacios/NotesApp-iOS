@@ -8,6 +8,7 @@ enum SettingsKey: String {
     case hasSeededSampleNotes
     case defaultNoteColor
     case themeMode
+    case notesViewMode
 }
 
 final class SettingsRepositoryImpl: SettingsRepository {
@@ -25,6 +26,13 @@ final class SettingsRepositoryImpl: SettingsRepository {
 
     /// Suscriptores de `themeModeUpdates()`, uno por stream; cada uno se quita al terminar.
     private let themeModeSubscribers = Mutex<[UUID: AsyncStream<ThemeMode>.Continuation]>([:])
+
+    /// Vista de "Mis notas" fijada en esta sesión. Tiene prioridad sobre lo guardado para que siga
+    /// vigente aunque no se haya podido persistir (spec 012, RF-43).
+    private let sessionNotesViewMode = Mutex<NotesViewMode?>(nil)
+
+    /// Suscriptores de `notesViewModeUpdates()`, uno por stream; cada uno se quita al terminar.
+    private let notesViewModeSubscribers = Mutex<[UUID: AsyncStream<NotesViewMode>.Continuation]>([:])
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
@@ -94,6 +102,43 @@ final class SettingsRepositoryImpl: SettingsRepository {
         themeModeSubscribers.withLock { $0[id] = continuation }
         continuation.onTermination = { [weak self] _ in
             self?.themeModeSubscribers.withLock { _ = $0.removeValue(forKey: id) }
+        }
+        return stream
+    }
+
+    var notesViewMode: NotesViewMode? {
+        if let mode = sessionNotesViewMode.withLock({ $0 }) {
+            return mode
+        }
+        // Un valor ausente o desconocido se lee como `nil` (spec 012, RF-42).
+        guard let rawValue = defaults.string(forKey: SettingsKey.notesViewMode.rawValue) else {
+            return nil
+        }
+        return NotesViewMode(rawValue: rawValue)
+    }
+
+    func setNotesViewMode(_ mode: NotesViewMode) throws(AppError) {
+        // Primero en memoria y a los suscriptores: así la vista cambia aunque falle la escritura (RF-43).
+        sessionNotesViewMode.withLock { $0 = mode }
+        let subscribers = notesViewModeSubscribers.withLock { Array($0.values) }
+        for subscriber in subscribers {
+            subscriber.yield(mode)
+        }
+
+        let key = SettingsKey.notesViewMode.rawValue
+        defaults.set(mode.rawValue, forKey: key)
+        // `UserDefaults` no informa de fallos al escribir; se comprueba releyendo la clave.
+        guard defaults.string(forKey: key) == mode.rawValue else {
+            throw .storageUnavailable
+        }
+    }
+
+    func notesViewModeUpdates() -> AsyncStream<NotesViewMode> {
+        let (stream, continuation) = AsyncStream.makeStream(of: NotesViewMode.self)
+        let id = UUID()
+        notesViewModeSubscribers.withLock { $0[id] = continuation }
+        continuation.onTermination = { [weak self] _ in
+            self?.notesViewModeSubscribers.withLock { _ = $0.removeValue(forKey: id) }
         }
         return stream
     }
