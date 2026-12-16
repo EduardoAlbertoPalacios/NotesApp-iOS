@@ -3,14 +3,15 @@
 > Registro breve (máx. ~50 líneas) del estado y las decisiones. Las reglas permanentes van en `CLAUDE.md`.
 > No confundir con la memoria automática de Claude Code (`~/.claude/projects/.../memory/`).
 
-_Última actualización: 2026-12-10_
+_Última actualización: 2026-12-15_
 
 ## Estado actual
 
 - La app muestra la pantalla "Mis notas" (spec 001). Compila y corre en el simulador `iPhone Duo`.
 - `CLAUDE.md` define la arquitectura objetivo (Clean Architecture + MVI, paquete local `NotesKit` con `Presentation`, `Domain`, `Data`, `Common`).
 - **Specs 001 a 009 fusionadas en `main`** (PR #1 a #9): "Mis notas", crear/editar, eliminar con "Deshacer", buscar, colores, formato, tareas, deshacer/rehacer y filtro por categoría. Claves: el contenido es un solo `UITextView` (`NoteContent` = un `NoteText` + tipo por línea, offsets UTF-16) con vistas superpuestas (casillas); las ediciones se deducen comparando texto y las reglas viven en `NoteChecklist`/`NoteFormatting`/`NoteUndo`; formato y tareas en el JSON de bloques, sin esquema nuevo. Pendientes viejos: orden de VoiceOver de las tarjetas (001), VoiceOver lee tramos con formato pegados (006).
-- **Spec 010 (imágenes en notas) en `feat/010-note-images`** (PR #10): cada imagen es una línea con solo U+FFFC (`NoteLineKind.image`, reglas en `NoteImages`: insertar parte el párrafo, siempre hay una línea de texto detrás); un `NSTextAttachment` vacío reserva el hueco y un `UIImageView` superpuesto la pinta. Bytes en archivos (`NoteImageFileStore`, `Application Support/NoteImages`); la nota guarda id y tamaño en el JSON. Archivos borrados al cerrar el aviso de "Deshacer" sin recuperar y limpieza de huérfanos una vez por proceso (`NoteImagePurge`). 988 pruebas unitarias + 106 de UI (5 saltadas) en verde; demo manual correcta (2026-12-10). Pendiente (revisión): en iPad con dos ventanas el aviso "Deshacer" se comparte y una nota recuperada puede volver sin imágenes; `imageData(for:)` lista la carpeta en cada carga.
+- **Spec 010 (imágenes en notas) fusionada en `main`** (PR #10): cada imagen es una línea con solo U+FFFC (`NoteLineKind.image`, reglas en `NoteImages`: insertar parte el párrafo, siempre hay una línea de texto detrás); un `NSTextAttachment` vacío reserva el hueco y un `UIImageView` superpuesto la pinta. Bytes en archivos (`NoteImageFileStore`, `Application Support/NoteImages`); la nota guarda id y tamaño en el JSON. Archivos borrados al cerrar el aviso de "Deshacer" sin recuperar y limpieza de huérfanos una vez por proceso (`NoteImagePurge`). 988 pruebas unitarias + 106 de UI (5 saltadas) en verde; demo manual correcta (2026-12-10). Pendiente (revisión): en iPad con dos ventanas el aviso "Deshacer" se comparte y una nota recuperada puede volver sin imágenes; `imageData(for:)` lista la carpeta en cada carga.
+- **Spec 011 (tema claro/oscuro) en `feat/011-theme-selection`:** "Claro" u "Oscuro" en Ajustes → "Tema"; sin tema guardado se toma el del dispositivo y se guarda. Va por `SettingsRepository` y casos de uso, no por `@AppStorage` (D-1: hay que avisar si no se guarda y tratar valores ilegibles). `AppThemeRoot` lo aplica a la ventana con `.preferredColorScheme`. En notas con color, el menú de copiar y pegar se queda claro a propósito: en oscuro es translúcido y no se lee sobre el pastel (RF-20). Demo manual correcta (2026-12-15); iPad sin probar.
 - **Pendiente de crear:** `docs/constitution.md`.
 
 ## Decisiones
@@ -38,6 +39,10 @@ _Última actualización: 2026-12-10_
 - Solo existe y se admite el simulador `iPhone Duo` (runtime iOS 27.1): ni `iPhone 16`/`17` ni iPads ("Incompatible device"). La demo y las pruebas de UI en iPad de la spec 001 no se pueden ejecutar por ahora.
 - Simulador `iPhone Duo`: tras desplegarlo deja de entregar toques a la app abierta (también a Ajustes: no es la app). Plegar y desplegar otra vez, o abrir la app ya desplegado.
 - XCUITest toca el centro de una tarjeta aunque esté bajo "Nueva nota" o el aviso "Deshacer" (flotantes): el toque deshace o crea una nota. Usar `tapOnScreen` (desplaza y toca el borde superior). Si un cambio mueve la cuadrícula de "Mis notas", ejecutar `NotesAppUITests` completo.
+- Pruebas de UI con el `iPhone Duo` **plegado**: desplegado fallan 2 ajenas (`NoteCategoryFilterUITests`, `NoteImagesUITests`). Captura de la pantalla plegada: `simctl io booted screenshot --display=1` (sin eso sale negra). Plegado, la hora va en el lateral derecho: los fondos llevan `.ignoresSafeArea()` en todos los bordes.
+- `.toolbarColorScheme(_:for: .statusBar)` no hace nada dentro de un destino de `NavigationStack`, solo en la raíz: pedirlo con `.statusBarColorScheme(_:)`, que lo aplica `AppThemeRoot`.
+- Tema en pruebas de UI: `-UITestingSystemTheme light|dark` simula el modo del dispositivo al arrancar (con `-UITesting`).
+- Intermitente: `NoteImagesUITests.testGivenImageWhenDeletingBackwardAtStartOfNextLine…` (toca una coordenada); repetirla sola antes de buscar un fallo. También `NoteUndoUITests.testGivenHiddenKeyboardAndChangeScrolledOffScreen…`: con el Mac muy cargado, al escribir 30 líneas seguidas se pierden o desordenan letras (sin confirmar si es XCUITest o el editor).
 - No editar `project.pbxproj` para agregar archivos (*synchronized groups*).
 - El Figma MCP (plan Starter) tiene un límite de llamadas: si se agota, pedir al usuario el marco exportado como PNG.
 - Lógica con espera (guardado automático): probar con `ManualClock` + `waitUntil` de `PresentationTests/Support`, nunca con esperas reales.

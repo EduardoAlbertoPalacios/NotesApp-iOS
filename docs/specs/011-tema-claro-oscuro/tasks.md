@@ -128,9 +128,9 @@ Desglose del [plan 011](plan.md) (aprobado el 2026-12-14). Cada tarea es una uni
 
 - [x] **T-24 · Revisión** — *test-runner* + *architecture-reviewer*
   **Hecho cuando:** todas las pruebas en verde y el revisor responde "Sin violaciones de arquitectura".
-- [ ] **T-25 · Demo manual** — *tú* (con *yo*)
-  En el simulador de iPhone, según los criterios de finalización de la spec: instalación nueva con el dispositivo en claro y en oscuro, cambio desde el Centro de control, teclado en notas con y sin color, selector de fotos, cámara, menú de copiar y pegar, VoiceOver, texto grande, reinicio de la app, y comparación con la captura de Android y con la hoja de color del Figma. Anotar en la spec el resultado de la cámara (ver "Riesgos" del plan). iPad pendiente mientras no haya simulador.
-- [ ] **T-26 · `CLAUDE.md`, memoria y PR** — *yo*
+- [x] **T-25 · Demo manual** — *tú* (con *yo*)
+  En el simulador de iPhone, según los criterios de finalización de la spec: instalación nueva con el dispositivo en claro y en oscuro, cambio desde el Centro de control, teclado en notas con y sin color, selector de fotos, cámara, menú de copiar y pegar, VoiceOver, texto grande, reinicio de la app, y comparación con la captura de Android y con la hoja de color del Figma. Anotar en la spec el resultado de la cámara (ver "Riesgos" del plan). iPad pendiente mientras no haya simulador. Resultado: hecha por el usuario el 2026-12-15, todo correcto.
+- [x] **T-26 · `CLAUDE.md`, memoria y PR** — *yo*
   Proponer el cambio del ejemplo de `ThemeMode` con `@AppStorage` en `CLAUDE.md` (D-1). Actualizar `MEMORY.md` y abrir el PR hacia `main` con `/create-pr`.
 
 ## Cobertura de RF
