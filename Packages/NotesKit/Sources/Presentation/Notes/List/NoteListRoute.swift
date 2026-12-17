@@ -22,6 +22,9 @@ public struct NoteListRoute: View {
         restoreNote: RestoreNoteUseCase,
         deleteNoteImages: DeleteNoteImagesUseCase,
         imagePurge: NoteImagePurge,
+        getNotesViewMode: GetNotesViewModeUseCase,
+        setNotesViewMode: SetNotesViewModeUseCase,
+        observeNotesViewMode: ObserveNotesViewModeUseCase,
         deletion: NoteDeletion? = nil,
         clock: any Clock<Duration> = ContinuousClock(),
         onOpen: @escaping @MainActor (NotesDestination) -> Void
@@ -33,6 +36,9 @@ public struct NoteListRoute: View {
                 restoreNote: restoreNote,
                 deleteNoteImages: deleteNoteImages,
                 imagePurge: imagePurge,
+                getNotesViewMode: getNotesViewMode,
+                setNotesViewMode: setNotesViewMode,
+                observeNotesViewMode: observeNotesViewMode,
                 clock: clock
             )
         )
@@ -70,6 +76,7 @@ public struct NoteListRoute: View {
         .task(id: viewModel.reloadToken) {
             await viewModel.start()
         }
+        .task { await viewModel.observeViewMode() }
         .task {
             for await effect in viewModel.effects() {
                 switch effect {

@@ -3,7 +3,7 @@
 > Registro breve (máx. ~50 líneas) del estado y las decisiones. Las reglas permanentes van en `CLAUDE.md`.
 > No confundir con la memoria automática de Claude Code (`~/.claude/projects/.../memory/`).
 
-_Última actualización: 2026-12-15_
+_Última actualización: 2026-12-16_
 
 ## Estado actual
 
@@ -11,7 +11,8 @@ _Última actualización: 2026-12-15_
 - `CLAUDE.md` define la arquitectura objetivo (Clean Architecture + MVI, paquete local `NotesKit` con `Presentation`, `Domain`, `Data`, `Common`).
 - **Specs 001 a 009 fusionadas en `main`** (PR #1 a #9): "Mis notas", crear/editar, eliminar con "Deshacer", buscar, colores, formato, tareas, deshacer/rehacer y filtro por categoría. Claves: el contenido es un solo `UITextView` (`NoteContent` = un `NoteText` + tipo por línea, offsets UTF-16) con vistas superpuestas (casillas); las ediciones se deducen comparando texto y las reglas viven en `NoteChecklist`/`NoteFormatting`/`NoteUndo`; formato y tareas en el JSON de bloques, sin esquema nuevo. Pendientes viejos: orden de VoiceOver de las tarjetas (001), VoiceOver lee tramos con formato pegados (006).
 - **Spec 010 (imágenes en notas) fusionada en `main`** (PR #10): cada imagen es una línea con solo U+FFFC (`NoteLineKind.image`, reglas en `NoteImages`: insertar parte el párrafo, siempre hay una línea de texto detrás); un `NSTextAttachment` vacío reserva el hueco y un `UIImageView` superpuesto la pinta. Bytes en archivos (`NoteImageFileStore`, `Application Support/NoteImages`); la nota guarda id y tamaño en el JSON. Archivos borrados al cerrar el aviso de "Deshacer" sin recuperar y limpieza de huérfanos una vez por proceso (`NoteImagePurge`). 988 pruebas unitarias + 106 de UI (5 saltadas) en verde; demo manual correcta (2026-12-10). Pendiente (revisión): en iPad con dos ventanas el aviso "Deshacer" se comparte y una nota recuperada puede volver sin imágenes; `imageData(for:)` lista la carpeta en cada carga.
-- **Spec 011 (tema claro/oscuro) en `feat/011-theme-selection`:** "Claro" u "Oscuro" en Ajustes → "Tema"; sin tema guardado se toma el del dispositivo y se guarda. Va por `SettingsRepository` y casos de uso, no por `@AppStorage` (D-1: hay que avisar si no se guarda y tratar valores ilegibles). `AppThemeRoot` lo aplica a la ventana con `.preferredColorScheme`. En notas con color, el menú de copiar y pegar se queda claro a propósito: en oscuro es translúcido y no se lee sobre el pastel (RF-20). Demo manual correcta (2026-12-15); iPad sin probar.
+- **Spec 011 (tema claro/oscuro) fusionada en `main`** (PR #11): "Claro" u "Oscuro" en Ajustes → "Tema"; sin tema guardado se toma el del dispositivo y se guarda. Va por `SettingsRepository` y casos de uso, no por `@AppStorage` (D-1: hay que avisar si no se guarda y tratar valores ilegibles). `AppThemeRoot` lo aplica a la ventana con `.preferredColorScheme`. En notas con color, el menú de copiar y pegar se queda claro a propósito: en oscuro es translúcido y no se lee sobre el pastel (RF-20). Demo manual correcta (2026-12-15); iPad sin probar.
+- **Spec 012 (vista de notas: cuadrícula o lista) en `feat/012-notes-view`:** selector en "Mis notas" y hoja en Ajustes (`SettingsOptionSheet`, común con "Tema"), por `SettingsRepository` como el tema. La lista es la misma colocación con una columna y `NoteListCardView`; su resumen es un solo `Text` de 4 líneas que compone `NoteSummary`, con caracteres invisibles (U+00A0, U+2060, U+200B) para que una tarea que cabe no se parta y siempre salgan los puntos suspensivos. Demo manual correcta (2026-12-16); sin probar: iPad y VoiceOver en un iPhone real.
 - **Pendiente de crear:** `docs/constitution.md`.
 
 ## Decisiones
@@ -43,6 +44,9 @@ _Última actualización: 2026-12-15_
 - `.toolbarColorScheme(_:for: .statusBar)` no hace nada dentro de un destino de `NavigationStack`, solo en la raíz: pedirlo con `.statusBarColorScheme(_:)`, que lo aplica `AppThemeRoot`.
 - Tema en pruebas de UI: `-UITestingSystemTheme light|dark` simula el modo del dispositivo al arrancar (con `-UITesting`).
 - Intermitente: `NoteImagesUITests.testGivenImageWhenDeletingBackwardAtStartOfNextLine…` (toca una coordenada); repetirla sola antes de buscar un fallo. También `NoteUndoUITests.testGivenHiddenKeyboardAndChangeScrolledOffScreen…`: con el Mac muy cargado, al escribir 30 líneas seguidas se pierden o desordenan letras (sin confirmar si es XCUITest o el editor).
+- La compilación falla al enlazar ("file cannot be open()ed … .o") sin ningún error de Swift: el extractor de textos de Xcode agota la memoria con un `LocalizedStringKey(stringInterpolation:)` montado en un bucle. Se evita usando el `init` por referencia (`NoteSummaryText`).
+- XCUITest: el marco de `noteList.grid` es la unión de sus tarjetas, no el ancho disponible (medir contra el selector); y `tapOnScreen` puede desplazar la lista, así que las posiciones se comparan respecto a otra tarjeta, no a la pantalla.
+- `xcodebuild` tarda ~10 min en cerrar tras un fallo de UI: añadir `-collect-test-diagnostics never`.
 - No editar `project.pbxproj` para agregar archivos (*synchronized groups*).
 - El Figma MCP (plan Starter) tiene un límite de llamadas: si se agota, pedir al usuario el marco exportado como PNG.
 - Lógica con espera (guardado automático): probar con `ManualClock` + `waitUntil` de `PresentationTests/Support`, nunca con esperas reales.

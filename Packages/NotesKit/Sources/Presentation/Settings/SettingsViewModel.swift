@@ -11,6 +11,8 @@ final class SettingsViewModel {
     private let setDefaultNoteColor: SetDefaultNoteColorUseCase
     private let setThemeMode: SetThemeModeUseCase
     private let observeThemeMode: ObserveThemeModeUseCase
+    private let setNotesViewMode: SetNotesViewModeUseCase
+    private let observeNotesViewMode: ObserveNotesViewModeUseCase
 
     init(
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
@@ -18,12 +20,22 @@ final class SettingsViewModel {
         getThemeMode: GetThemeModeUseCase,
         setThemeMode: SetThemeModeUseCase,
         observeThemeMode: ObserveThemeModeUseCase,
+        getNotesViewMode: GetNotesViewModeUseCase,
+        setNotesViewMode: SetNotesViewModeUseCase,
+        observeNotesViewMode: ObserveNotesViewModeUseCase,
         appVersion: String
     ) {
         self.setDefaultNoteColor = setDefaultNoteColor
         self.setThemeMode = setThemeMode
         self.observeThemeMode = observeThemeMode
-        state = SettingsState(defaultColor: getDefaultNoteColor(), theme: getThemeMode(), appVersion: appVersion)
+        self.setNotesViewMode = setNotesViewMode
+        self.observeNotesViewMode = observeNotesViewMode
+        state = SettingsState(
+            defaultColor: getDefaultNoteColor(),
+            theme: getThemeMode(),
+            notesViewMode: getNotesViewMode(),
+            appVersion: appVersion
+        )
     }
 
     /// Sigue los cambios del tema para que la fila muestre el vigente aunque cambie en otra ventana
@@ -32,6 +44,13 @@ final class SettingsViewModel {
     func observeTheme() async {
         for await mode in observeThemeMode() where mode != state.theme {
             state.theme = mode
+        }
+    }
+
+    /// Como `observeTheme()`, para la fila "Vista de notas" (spec 012, RF-7).
+    func observeNotesView() async {
+        for await mode in observeNotesViewMode() where mode != state.notesViewMode {
+            state.notesViewMode = mode
         }
     }
 
@@ -70,6 +89,15 @@ final class SettingsViewModel {
             apply(mode)
         case .themeSheetDismissed:
             state.isThemeSheetPresented = false
+        case .notesViewRowTapped:
+            state.isNotesViewSheetPresented = true
+        case .notesViewOptionTapped(let mode):
+            guard state.isNotesViewSheetPresented else { return }
+            // Cualquier opción cierra la hoja, también la ya elegida (spec 012, RF-11, RF-12).
+            state.isNotesViewSheetPresented = false
+            apply(mode)
+        case .notesViewSheetDismissed:
+            state.isNotesViewSheetPresented = false
         }
     }
 
@@ -96,6 +124,19 @@ final class SettingsViewModel {
         } catch {
             // `error` es `AppError` (typed throws): cualquier caso se muestra igual, sin detalles técnicos.
             state.saveError = .theme
+        }
+    }
+
+    /// Con la misma vista no hace nada. Con otra, queda vigente aunque no se pueda guardar
+    /// (spec 012, RF-43, RF-44): el repositorio la publica antes de persistirla y la pantalla avisa.
+    private func apply(_ mode: NotesViewMode) {
+        guard mode != state.notesViewMode else { return }
+        state.notesViewMode = mode
+        do {
+            try setNotesViewMode(mode)
+        } catch {
+            // `error` es `AppError` (typed throws): cualquier caso se muestra igual, sin detalles técnicos.
+            state.saveError = .notesView
         }
     }
 

@@ -29,6 +29,10 @@ struct AppContainer {
     let getThemeMode: GetThemeModeUseCase
     let setThemeMode: SetThemeModeUseCase
     let observeThemeMode: ObserveThemeModeUseCase
+    /// Vista de "Mis notas", compartida por la pantalla y por Ajustes (spec 012).
+    let getNotesViewMode: GetNotesViewModeUseCase
+    let setNotesViewMode: SetNotesViewModeUseCase
+    let observeNotesViewMode: ObserveNotesViewModeUseCase
 
     /// Argumentos de lanzamiento que usan las pruebas de UI.
     enum LaunchArgument {
@@ -89,7 +93,11 @@ struct AppContainer {
             initialThemeMode: initialThemeMode,
             getThemeMode: GetThemeModeUseCase(settings: settingsRepository),
             setThemeMode: SetThemeModeUseCase(settings: settingsRepository),
-            observeThemeMode: ObserveThemeModeUseCase(settings: settingsRepository)
+            observeThemeMode: ObserveThemeModeUseCase(settings: settingsRepository),
+            // Mismo repositorio de ajustes: "Mis notas" y Ajustes muestran siempre la misma vista (spec 012, RF-14).
+            getNotesViewMode: GetNotesViewModeUseCase(settings: settingsRepository),
+            setNotesViewMode: SetNotesViewModeUseCase(settings: settingsRepository),
+            observeNotesViewMode: ObserveNotesViewModeUseCase(settings: settingsRepository)
         )
     }
 

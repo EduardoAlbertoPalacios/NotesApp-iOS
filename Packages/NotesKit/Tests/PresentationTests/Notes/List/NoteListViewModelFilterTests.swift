@@ -62,6 +62,9 @@ struct NoteListViewModelFilterTests {
             restoreNote: RestoreNoteUseCase(repository: repository),
             deleteNoteImages: DeleteNoteImagesUseCase(repository: FakeNoteImageRepository()),
             imagePurge: NoteImagePurge(purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: FakeNoteImageRepository())),
+            getNotesViewMode: GetNotesViewModeUseCase(settings: settings),
+            setNotesViewMode: SetNotesViewModeUseCase(settings: settings),
+            observeNotesViewMode: ObserveNotesViewModeUseCase(settings: settings),
             clock: clock
         )
     }

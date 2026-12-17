@@ -12,4 +12,8 @@ enum SettingsStrings {
     static var themeTitle: String { String(localized: "Tema", bundle: .module) }
     /// Descripción de la fila "Tema".
     static var themeDescription: String { String(localized: "Un espacio cómodo para escribir", bundle: .module) }
+    /// Título de la fila y de la hoja "Vista de notas" (spec 012, RF-6, RF-8).
+    static var notesViewTitle: String { String(localized: "Vista de notas", bundle: .module) }
+    /// Descripción de la fila "Vista de notas" (spec 012, RF-6).
+    static var notesViewDescription: String { String(localized: "Organiza tu pantalla de inicio", bundle: .module) }
 }

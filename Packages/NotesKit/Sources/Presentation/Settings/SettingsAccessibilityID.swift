@@ -15,7 +15,11 @@ enum SettingsAccessibilityID {
     static let themeSheet = "settings.themeSheet"
     /// Opción de la hoja "Tema": `settings.themeOption.light` o `settings.themeOption.dark`.
     static func themeOption(_ mode: ThemeMode) -> String { "settings.themeOption.\(mode.rawValue)" }
+    /// Fila "Vista de notas": un solo elemento cuyo `value` es el nombre de la vista vigente (spec 012, RF-47).
     static let notesViewRow = "settings.notesViewRow"
+    static let notesViewSheet = "settings.notesViewSheet"
+    /// Opción de la hoja "Vista de notas": `settings.notesViewOption.grid` o `settings.notesViewOption.list`.
+    static func notesViewOption(_ mode: NotesViewMode) -> String { "settings.notesViewOption.\(mode.rawValue)" }
     static let autosaveRow = "settings.autosaveRow"
     static let exportRow = "settings.exportRow"
     static let trashRow = "settings.trashRow"

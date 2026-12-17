@@ -28,4 +28,17 @@ public protocol SettingsRepository: Sendable {
     /// Un stream nuevo en cada llamada que emite cada tema fijado con `setThemeMode(_:)` después
     /// de suscribirse (no el vigente). Termina cuando se cancela la tarea que lo consume.
     func themeModeUpdates() -> AsyncStream<ThemeMode>
+
+    /// Vista de "Mis notas", o `nil` si no hay ninguna guardada o la guardada no se puede leer
+    /// (spec 012, RF-40 a RF-42).
+    var notesViewMode: NotesViewMode? { get }
+
+    /// Establece la vista. Queda vigente durante la sesión y se avisa a los suscriptores de
+    /// `notesViewModeUpdates()` aunque no se pueda guardar en el dispositivo; en ese caso lanza el
+    /// error después de fijarla (spec 012, RF-43).
+    func setNotesViewMode(_ mode: NotesViewMode) throws(AppError)
+
+    /// Un stream nuevo en cada llamada que emite cada vista fijada con `setNotesViewMode(_:)`
+    /// después de suscribirse (no la vigente). Termina cuando se cancela la tarea que lo consume.
+    func notesViewModeUpdates() -> AsyncStream<NotesViewMode>
 }

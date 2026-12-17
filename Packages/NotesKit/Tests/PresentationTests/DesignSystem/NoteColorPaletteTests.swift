@@ -1,6 +1,7 @@
 import Domain
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import Presentation
 
@@ -28,5 +29,38 @@ struct NoteColorPaletteTests {
         for (index, fill) in fills.enumerated() {
             #expect(fills[(index + 1)...].contains(fill) == false)
         }
+    }
+
+    @Test(
+        "given each note color and theme when drawing the category tag then its contrast is at least 4.5 to 1 (spec 012)",
+        arguments: NoteColor.allCases, [UIUserInterfaceStyle.light, .dark])
+    func categoryTagContrast(color: NoteColor, style: UIUserInterfaceStyle) throws {
+        let text = try luminance(of: color.onFill, style: style)
+        let fill = try luminance(of: color.fill, style: style)
+
+        let ratio = (max(text, fill) + 0.05) / (min(text, fill) + 0.05)
+
+        #expect(ratio >= 4.5)
+    }
+
+    @Test("given no color when resolving its fill in each theme then light and dark differ")
+    func plainFillDependsOnTheme() throws {
+        let light = try luminance(of: NoteColor.plain.fill, style: .light)
+        let dark = try luminance(of: NoteColor.plain.fill, style: .dark)
+
+        #expect(light > dark)
+    }
+
+    /// Luminancia relativa (WCAG 2) del color en el tema indicado. Exige un color opaco.
+    private func luminance(of color: Color, style: UIUserInterfaceStyle) throws -> Double {
+        let resolved = UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+        var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        try #require(resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha))
+        try #require(alpha == 1)
+        func linear(_ component: CGFloat) -> Double {
+            let value = Double(component)
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
     }
 }

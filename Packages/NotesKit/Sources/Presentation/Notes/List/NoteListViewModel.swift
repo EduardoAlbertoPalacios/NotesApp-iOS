@@ -10,7 +10,7 @@ final class NoteListViewModel {
     /// Tiempo sin cambios en el buscador antes de anunciar el resultado a VoiceOver (spec 004, RF-42).
     static let announcementDelay: Duration = .seconds(1)
 
-    private(set) var state = NoteListState()
+    private(set) var state: NoteListState
     /// Cambia con cada reintento; la Route lo usa como `id` de su `.task` para reiniciar la carga.
     private(set) var reloadToken = 0
     @ObservationIgnored private var effectContinuation: AsyncStream<NoteListEffect>.Continuation?
@@ -25,6 +25,8 @@ final class NoteListViewModel {
     private let restoreNote: RestoreNoteUseCase
     private let deleteNoteImages: DeleteNoteImagesUseCase
     private let imagePurge: NoteImagePurge
+    private let setNotesViewMode: SetNotesViewModeUseCase
+    private let observeNotesViewMode: ObserveNotesViewModeUseCase
     private let clock: any Clock<Duration>
 
     init(
@@ -33,6 +35,9 @@ final class NoteListViewModel {
         restoreNote: RestoreNoteUseCase,
         deleteNoteImages: DeleteNoteImagesUseCase,
         imagePurge: NoteImagePurge,
+        getNotesViewMode: GetNotesViewModeUseCase,
+        setNotesViewMode: SetNotesViewModeUseCase,
+        observeNotesViewMode: ObserveNotesViewModeUseCase,
         clock: any Clock<Duration>
     ) {
         self.observeNotes = observeNotes
@@ -40,7 +45,11 @@ final class NoteListViewModel {
         self.restoreNote = restoreNote
         self.deleteNoteImages = deleteNoteImages
         self.imagePurge = imagePurge
+        self.setNotesViewMode = setNotesViewMode
+        self.observeNotesViewMode = observeNotesViewMode
         self.clock = clock
+        // Aquí y no al observar: la primera pantalla ya sale en la vista guardada (spec 012, RF-40).
+        state = NoteListState(viewMode: getNotesViewMode())
     }
 
     /// Crea un stream nuevo por suscripción (ver `CLAUDE.md`).
@@ -94,6 +103,33 @@ final class NoteListViewModel {
             // Como "Nueva nota": abrir otra pantalla deja la eliminación como definitiva (spec 003, RF-20).
             hideBanner()
             emit(.open(.settings))
+        case .viewModeTapped(let mode):
+            apply(mode)
+        case .viewSaveErrorDismissed:
+            state.isViewSaveErrorPresented = false
+        }
+    }
+
+    // MARK: - Vista de las notas (spec 012)
+
+    /// Sigue los cambios hechos en "Ajustes" o en otra ventana (RF-14). Se llama desde `.task`:
+    /// termina al cancelarse, y cada arranque pide un stream nuevo que empieza por la vista vigente.
+    func observeViewMode() async {
+        for await mode in observeNotesViewMode() where mode != state.viewMode {
+            state.viewMode = mode
+        }
+    }
+
+    /// Con la misma vista no hace nada (RF-4). Con otra, queda vigente aunque no se pueda guardar
+    /// (RF-43, RF-44): el repositorio la publica antes de persistirla y la pantalla avisa.
+    private func apply(_ mode: NotesViewMode) {
+        guard mode != state.viewMode else { return }
+        state.viewMode = mode
+        do {
+            try setNotesViewMode(mode)
+        } catch {
+            // `error` es `AppError` (typed throws): cualquier caso se muestra igual, sin detalles técnicos.
+            state.isViewSaveErrorPresented = true
         }
     }
 

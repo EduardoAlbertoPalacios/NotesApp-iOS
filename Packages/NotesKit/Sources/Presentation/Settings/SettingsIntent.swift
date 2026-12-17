@@ -19,4 +19,10 @@ enum SettingsIntent: Equatable, Sendable {
     case themeOptionTapped(ThemeMode)
     /// Cierre de la hoja "Tema" sin elegir: deslizar o tocar fuera (spec 011, RF-12).
     case themeSheetDismissed
+    /// Fila "Vista de notas" (spec 012, RF-8).
+    case notesViewRowTapped
+    /// Opción de la hoja "Vista de notas": la aplica si es otra y siempre cierra la hoja (spec 012, RF-11, RF-12).
+    case notesViewOptionTapped(NotesViewMode)
+    /// Cierre de la hoja "Vista de notas" sin elegir: deslizar o tocar fuera (spec 012, RF-13).
+    case notesViewSheetDismissed
 }

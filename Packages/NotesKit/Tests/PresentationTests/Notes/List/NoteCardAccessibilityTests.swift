@@ -59,6 +59,64 @@ struct NoteCardAccessibilityTests {
         #expect(!label.localizedCaseInsensitiveContains("subrayado"))
         #expect(!label.localizedCaseInsensitiveContains("tachado"))
     }
+
+    // MARK: - Vista "Lista" (spec 012, RF-48, RF-49)
+
+    @Test("given a list card with more than four lines when building label then reads the whole content")
+    func listLabelReadsClippedContent() {
+        let note = Note.fixture(
+            title: "Plan",
+            blocks: [
+                .text("Uno\nDos\nTres\nCuatro\nCinco"),
+                .task(NoteTask(text: "Seis")),
+                .image(.fixture()),
+                .task(NoteTask(text: "Siete", isDone: true)),
+            ]
+        )
+
+        let label = NoteCardAccessibility.label(for: note, dateText: "Ayer", includesCategory: true)
+
+        #expect(label == "Plan. Uno\nDos\nTres\nCuatro\nCinco. Seis, pendiente. Imagen. Siete, completada. Ayer")
+    }
+
+    @Test(
+        "given a pinned note with category when building list label then reads the category after Fijada",
+        arguments: [(NoteCategory.work, "Trabajo"), (.personal, "Personal")])
+    func listLabelReadsCategoryAfterPinned(category: NoteCategory, name: String) {
+        let note = Note.fixture(title: "Plan", blocks: [.text("Algo")], category: category, isPinned: true)
+
+        let label = NoteCardAccessibility.label(for: note, dateText: "Ayer", includesCategory: true)
+
+        #expect(label == "Plan. Fijada. \(name). Algo. Ayer")
+    }
+
+    @Test("given an unpinned note with category when building list label then reads the category after the title")
+    func listLabelReadsCategoryAfterTitle() {
+        let note = Note.fixture(title: "Plan", blocks: [.text("Algo")], category: .work, isPinned: false)
+
+        let label = NoteCardAccessibility.label(for: note, dateText: "Ayer", includesCategory: true)
+
+        #expect(label == "Plan. Trabajo. Algo. Ayer")
+    }
+
+    @Test("given a note without category when building list label then reads the same as in the grid")
+    func listLabelWithoutCategoryAddsNothing() {
+        let note = Note.fixture(title: "Plan", blocks: [.text("Algo")], category: nil, isPinned: true)
+
+        let label = NoteCardAccessibility.label(for: note, dateText: "Ayer", includesCategory: true)
+
+        #expect(label == "Plan. Fijada. Algo. Ayer")
+        #expect(label == NoteCardAccessibility.label(for: note, dateText: "Ayer"))
+    }
+
+    @Test("given a note with category when building the default grid label then does not read the category")
+    func gridLabelOmitsCategory() {
+        let note = Note.fixture(title: "Plan", blocks: [.text("Algo")], category: .work, isPinned: true)
+
+        let label = NoteCardAccessibility.label(for: note, dateText: "Ayer")
+
+        #expect(label == "Plan. Fijada. Algo. Ayer")
+    }
 }
 
 struct NoteDisplayTitleTests {

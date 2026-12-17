@@ -5,6 +5,8 @@ import SwiftUI
 /// aspecto guardada, así que la cuadrícula no salta al cargarla (spec 010, RF-49, RF-50; plan D-23).
 struct NoteCardImageView: View {
     let image: NoteImage
+    /// Cero en la tarjeta de lista, donde la imagen llega a los bordes (spec 012, plan D-13).
+    var cornerRadius = NoteImageTileView.cornerRadius
 
     @Environment(\.noteImageLoader) private var loader
     @Environment(\.displayScale) private var displayScale
@@ -22,7 +24,7 @@ struct NoteCardImageView: View {
             .aspectRatio(CGSize(width: image.pixelWidth, height: image.pixelHeight), contentMode: .fit)
             .overlay { content }
             .background(Color(uiColor: .secondarySystemFill))
-            .clipShape(RoundedRectangle(cornerRadius: NoteImageTileView.cornerRadius, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }, action: { width = $0 })
             .task(id: LoadKey(id: image.id, width: width)) { await load() }
     }
