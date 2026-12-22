@@ -67,4 +67,10 @@ enum NoteEditorIntent: Equatable, Sendable {
     case deleteImageTapped(NoteImageID)
     /// Cierre de la alerta de error de imagen (RF-53, RF-55, RF-11).
     case imageAlertDismissed
+    /// Botón Compartir (spec 013, RF-4).
+    case shareTapped
+    /// Cierre del menú de compartir, se haya elegido una app o no (spec 013, RF-10).
+    case shareDismissed
+    /// Cierre del aviso de compartir (spec 013, RF-25, RF-27).
+    case shareAlertDismissed
 }

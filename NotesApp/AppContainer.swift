@@ -22,6 +22,8 @@ struct AppContainer {
     let imagePurge: NoteImagePurge
     /// Carga las imágenes para el editor y las tarjetas (spec 010, plan D-13).
     let noteImageLoader: NoteImageLoader
+    /// Lee los bytes originales de las imágenes que se comparten (spec 013, plan D-12).
+    let loadNoteImageData: LoadNoteImageDataUseCase
     /// Versión que muestra el pie de Ajustes (spec 005, RF-8).
     let appVersion: String
     /// Tema con el que arranca la app, resuelto antes de crear ninguna ventana (spec 011, RF-24, plan D-6).
@@ -88,6 +90,7 @@ struct AppContainer {
             imagePurge: NoteImagePurge(
                 purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: noteRepository, images: imageRepository)),
             noteImageLoader: NoteImageLoader(loadData: LoadNoteImageDataUseCase(repository: imageRepository)),
+            loadNoteImageData: LoadNoteImageDataUseCase(repository: imageRepository),
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             // Mismo repositorio de ajustes: el tema elegido en Ajustes es el que aplica cada ventana (spec 011).
             initialThemeMode: initialThemeMode,

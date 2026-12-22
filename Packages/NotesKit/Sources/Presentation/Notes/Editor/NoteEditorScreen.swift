@@ -2,8 +2,7 @@ import Domain
 import SwiftUI
 import UIKit
 
-/// Vista sin estado del editor (Figma "Editor"). Compartir y la barra inferior, salvo los botones de
-/// formato, lista de tareas, deshacer y color, se dibujan como vistas estáticas: no tienen función (spec 002, RF-45, RF-46).
+/// Vista sin estado del editor (Figma "Editor"). Compartir abre el menú del sistema (spec 013).
 /// El botón de color abre la hoja "Color de la nota" (spec 005, RF-25 a RF-28). El menú ⋯
 /// solo ofrece "Eliminar nota" (spec 003, RF-1 a RF-3).
 struct NoteEditorScreen: View {
@@ -60,6 +59,21 @@ struct NoteEditorScreen: View {
             ) {
                 Button(role: .cancel) {
                     onIntent(.deleteErrorDismissed)
+                } label: {
+                    Text("Aceptar", bundle: .module)
+                }
+            }
+            .alert(
+                Text(state.shareAlert?.title ?? ""),
+                isPresented: Binding(
+                    get: { state.shareAlert != nil },
+                    set: { isPresented in
+                        if !isPresented, state.shareAlert != nil { onIntent(.shareAlertDismissed) }
+                    }
+                )
+            ) {
+                Button(role: .cancel) {
+                    onIntent(.shareAlertDismissed)
                 } label: {
                     Text("Aceptar", bundle: .module)
                 }
@@ -181,11 +195,25 @@ struct NoteEditorScreen: View {
             )
             .accessibilityIdentifier(NoteEditorAccessibilityID.pinButton)
 
-            staticIcon("square.and.arrow.up", label: "Compartir", id: NoteEditorAccessibilityID.shareButton)
+            shareButton
             moreMenu
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
+    }
+
+    /// Compartir: atenuado sin título, contenido ni imágenes (spec 013, RF-2, RF-3, RF-29). El menú
+    /// del sistema se presenta desde detrás del botón para que en iPad lo señale (RF-5, plan D-8).
+    private var shareButton: some View {
+        Button {
+            onIntent(.shareTapped)
+        } label: {
+            barIcon("square.and.arrow.up")
+        }
+        .disabled(!state.canShare)
+        .accessibilityLabel(Text("Compartir nota", bundle: .module))
+        .accessibilityIdentifier(NoteEditorAccessibilityID.shareButton)
+        .background(NoteShareSheet(payload: state.share, onDismiss: { onIntent(.shareDismissed) }))
     }
 
     /// Menú ⋯ con una sola opción, en el color de texto normal como en la referencia de Android:
@@ -211,14 +239,6 @@ struct NoteEditorScreen: View {
             .foregroundStyle(Palette.textPrimary)
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
-    }
-
-    /// Icono sin función: no es un `Button`, pero VoiceOver lee su función (RF-49).
-    private func staticIcon(_ systemName: String, label: LocalizedStringKey, id: String) -> some View {
-        barIcon(systemName)
-            .accessibilityElement()
-            .accessibilityLabel(Text(label, bundle: .module))
-            .accessibilityIdentifier(id)
     }
 
     // MARK: - Cabecera y categoría
@@ -697,6 +717,18 @@ extension EditorPreviewData {
 #Preview("Sin acceso a la cámara") {
     var state = EditorPreviewData.withText
     state.imageAlert = .cameraDenied
+    return NoteEditorScreen(previewing: state)
+}
+
+#Preview("Compartir: algunas imágenes no se pudieron compartir") {
+    var state = EditorPreviewData.withText
+    state.shareAlert = .someImagesFailed
+    return NoteEditorScreen(previewing: state)
+}
+
+#Preview("Compartir: no se pudo compartir la nota") {
+    var state = EditorPreviewData.withText
+    state.shareAlert = .nothingToShare
     return NoteEditorScreen(previewing: state)
 }
 

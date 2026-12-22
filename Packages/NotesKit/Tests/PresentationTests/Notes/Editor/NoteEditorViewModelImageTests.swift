@@ -21,13 +21,14 @@ struct NoteEditorViewModelImageTests {
         imageRepository: FakeNoteImageRepository? = nil,
         cameraAccess: FakeCameraAccess = FakeCameraAccess()
     ) -> NoteEditorViewModel {
-        NoteEditorViewModel(
+        let images = imageRepository ?? FakeNoteImageRepository(importResult: image)
+        return NoteEditorViewModel(
             destination: destination,
             saveNote: SaveNoteUseCase(repository: repository, dateProvider: FixedDateProvider(savedAt)),
             deleteNote: DeleteNoteUseCase(repository: repository, dateProvider: FixedDateProvider(.fixture)),
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: FakeSettingsRepository()),
-            importImage: ImportNoteImageUseCase(
-                repository: imageRepository ?? FakeNoteImageRepository(importResult: image)),
+            importImage: ImportNoteImageUseCase(repository: images),
+            loadImageData: LoadNoteImageDataUseCase(repository: images),
             cameraAccess: cameraAccess,
             clock: clock,
             dateProvider: FixedDateProvider(.fixture)

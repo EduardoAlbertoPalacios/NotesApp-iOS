@@ -22,6 +22,7 @@ struct NoteEditorViewModelInitialCategoryTests {
             deleteNote: DeleteNoteUseCase(repository: repository, dateProvider: FixedDateProvider(.fixture)),
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: FakeSettingsRepository()),
             importImage: ImportNoteImageUseCase(repository: FakeNoteImageRepository()),
+            loadImageData: LoadNoteImageDataUseCase(repository: FakeNoteImageRepository()),
             cameraAccess: FakeCameraAccess(),
             clock: clock,
             dateProvider: FixedDateProvider(.fixture)
