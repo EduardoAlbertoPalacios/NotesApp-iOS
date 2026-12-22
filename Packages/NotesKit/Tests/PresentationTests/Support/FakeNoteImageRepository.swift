@@ -16,6 +16,10 @@ final class FakeNoteImageRepository: NoteImageRepository {
         var storedIDsCallCount = 0
         var isHoldingStoredIDs = false
         var heldStoredIDs: [CheckedContinuation<Void, Never>] = []
+        var readFailuresByID: [NoteImageID: NoteImageError] = [:]
+        var imageDataCallCount = 0
+        var isHoldingImageData = false
+        var heldImageData: [CheckedContinuation<Void, Never>] = []
     }
 
     private let state: Mutex<State>
@@ -78,6 +82,36 @@ final class FakeNoteImageRepository: NoteImageRepository {
         for continuation in held { continuation.resume() }
     }
 
+    /// Veces que se llamó a `imageData(for:)`, haya fallado o no.
+    var imageDataCallCount: Int {
+        state.withLock { $0.imageDataCallCount }
+    }
+
+    /// Llamadas a `imageData(for:)` suspendidas por `holdImageData()`.
+    var heldImageDataCount: Int {
+        state.withLock { $0.heldImageData.count }
+    }
+
+    /// `imageData(for: id)` lanza `error` (o deja de fallar con `nil`); el resto de ids no cambia.
+    func failReads(of id: NoteImageID, with error: NoteImageError?) {
+        state.withLock { $0.readFailuresByID[id] = error }
+    }
+
+    /// A partir de ahora cada `imageData(for:)` queda suspendido hasta `releaseImageData()`.
+    func holdImageData() {
+        state.withLock { $0.isHoldingImageData = true }
+    }
+
+    /// Deja de suspender y reanuda los `imageData(for:)` retenidos.
+    func releaseImageData() {
+        let held = state.withLock { state in
+            state.isHoldingImageData = false
+            defer { state.heldImageData = [] }
+            return state.heldImageData
+        }
+        for continuation in held { continuation.resume() }
+    }
+
     /// Las imágenes que siguen guardadas.
     var currentIDs: Set<NoteImageID> {
         state.withLock { Set($0.images.keys) }
@@ -93,8 +127,17 @@ final class FakeNoteImageRepository: NoteImageRepository {
     }
 
     func imageData(for id: NoteImageID) async throws(NoteImageError) -> Data {
-        try state.withLock { (state) throws(NoteImageError) -> Data in
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let holds = state.withLock { state in
+                state.imageDataCallCount += 1
+                if state.isHoldingImageData { state.heldImageData.append(continuation) }
+                return state.isHoldingImageData
+            }
+            if !holds { continuation.resume() }
+        }
+        return try state.withLock { (state) throws(NoteImageError) -> Data in
             if let failure = state.readFailure { throw failure }
+            if let failure = state.readFailuresByID[id] { throw failure }
             guard let data = state.images[id] else { throw .notFound }
             return data
         }

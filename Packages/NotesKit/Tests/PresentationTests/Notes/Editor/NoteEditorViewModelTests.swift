@@ -24,6 +24,7 @@ struct NoteEditorViewModelTests {
             deleteNote: DeleteNoteUseCase(repository: repository, dateProvider: FixedDateProvider(deletedAt)),
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settings),
             importImage: ImportNoteImageUseCase(repository: FakeNoteImageRepository()),
+            loadImageData: LoadNoteImageDataUseCase(repository: FakeNoteImageRepository()),
             cameraAccess: FakeCameraAccess(),
             clock: clock,
             dateProvider: FixedDateProvider(.fixture)
@@ -363,6 +364,7 @@ struct NoteEditorViewModelTests {
             deleteNote: DeleteNoteUseCase(repository: repository, dateProvider: FixedDateProvider(deletedAt)),
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settings),
             importImage: ImportNoteImageUseCase(repository: FakeNoteImageRepository()),
+            loadImageData: LoadNoteImageDataUseCase(repository: FakeNoteImageRepository()),
             cameraAccess: FakeCameraAccess(),
             clock: clock,
             dateProvider: FixedDateProvider(.fixture)

@@ -13,6 +13,7 @@ public struct NoteEditorRoute: View {
 
     /// - Parameter getDefaultNoteColor: color con el que empieza una nota nueva (spec 005).
     /// - Parameter importImage: guarda las imágenes que se añaden al contenido (spec 010).
+    /// - Parameter loadImageData: lee las imágenes que se comparten (spec 013).
     /// - Parameter onDeleted: recibe la copia de la nota eliminada, para ofrecer "Deshacer" en "Mis notas" (spec 003).
     public init(
         destination: NoteEditorTarget,
@@ -20,6 +21,7 @@ public struct NoteEditorRoute: View {
         deleteNote: DeleteNoteUseCase,
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
         importImage: ImportNoteImageUseCase,
+        loadImageData: LoadNoteImageDataUseCase,
         onDeleted: @escaping @MainActor (Note) -> Void,
         clock: any Clock<Duration> = ContinuousClock(),
         dateProvider: any DateProvider = SystemDateProvider()
@@ -31,6 +33,7 @@ public struct NoteEditorRoute: View {
                 deleteNote: deleteNote,
                 getDefaultNoteColor: getDefaultNoteColor,
                 importImage: importImage,
+                loadImageData: loadImageData,
                 clock: clock,
                 dateProvider: dateProvider
             )

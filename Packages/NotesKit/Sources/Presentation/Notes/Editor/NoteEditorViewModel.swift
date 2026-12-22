@@ -37,10 +37,13 @@ final class NoteEditorViewModel {
     /// `nil` si estaba en el título o en ningún campo (spec 010, RF-16 a RF-21). Se toma al tocar
     /// el botón porque la fototeca y la cámara quitan el foco al campo.
     @ObservationIgnored private var imageInsertionCursor: Int?
+    /// Lee las imágenes para compartir; `nil` si no se está preparando nada (spec 013, plan D-6).
+    @ObservationIgnored private var shareTask: Task<Void, Never>?
 
     private let saveNote: SaveNoteUseCase
     private let deleteNote: DeleteNoteUseCase
     private let importImage: ImportNoteImageUseCase
+    private let loadImageData: LoadNoteImageDataUseCase
     private let cameraAccess: any CameraAccess
     private let clock: any Clock<Duration>
 
@@ -50,6 +53,7 @@ final class NoteEditorViewModel {
         deleteNote: DeleteNoteUseCase,
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
         importImage: ImportNoteImageUseCase,
+        loadImageData: LoadNoteImageDataUseCase,
         cameraAccess: any CameraAccess = SystemCameraAccess(),
         clock: any Clock<Duration>,
         dateProvider: any DateProvider
@@ -57,6 +61,7 @@ final class NoteEditorViewModel {
         self.saveNote = saveNote
         self.deleteNote = deleteNote
         self.importImage = importImage
+        self.loadImageData = loadImageData
         self.cameraAccess = cameraAccess
         self.clock = clock
         // El predeterminado solo se usa en una nota nueva (spec 005, RF-50, D-7).
@@ -162,10 +167,12 @@ final class NoteEditorViewModel {
         case .backTapped:
             guard !isLeaving, !isDeleting else { return }
             isLeaving = true
+            shareTask?.cancel()
             Task { await leave() }
         case .deleteTapped:
             guard !isLeaving, !isDeleting else { return }
             isDeleting = true
+            shareTask?.cancel()
             Task { await delete() }
         case .deleteErrorDismissed:
             state.isDeleteErrorPresented = false
@@ -223,7 +230,61 @@ final class NoteEditorViewModel {
             removeImage(id)
         case .imageAlertDismissed:
             state.imageAlert = nil
+        case .shareTapped:
+            // Mientras se prepara o con el menú abierto, otro toque no hace nada (plan D-6).
+            guard state.canShare, shareTask == nil, state.share == nil, !isLeaving, !isDeleting else { return }
+            let title = state.title
+            let content = state.content
+            shareTask = Task { [weak self] in
+                await self?.prepareShare(title: title, content: content)
+                self?.shareTask = nil
+            }
+        case .shareDismissed:
+            // Ni guarda ni toca la nota ni el historial de deshacer (RF-7 a RF-10, plan D-7).
+            let hadMissingImages = state.share?.hasMissingImages ?? false
+            state.share = nil
+            if hadMissingImages { state.shareAlert = .someImagesFailed }
+        case .shareAlertDismissed:
+            state.shareAlert = nil
         }
+    }
+
+    // MARK: - Compartir (spec 013)
+
+    /// Compone el texto y lee las imágenes de lo que se ve en el editor (RF-6, RF-20 a RF-23). Las
+    /// imágenes que no se pueden leer se omiten (RF-24); si no queda nada, se avisa (RF-26, RF-27).
+    /// Si se cancela (al salir del editor), termina sin cambiar el estado.
+    private func prepareShare(title: String, content: NoteContent) async {
+        let text = NoteSharing.text(title: title, content: content)
+        var images: [NoteShareImage] = []
+        var hasMissingImages = false
+        for image in NoteSharing.images(in: content) {
+            let data: Data
+            do {
+                data = try await loadImageData(image.id)
+            } catch {
+                // `error` es `NoteImageError` (typed throws): cualquier caso se omite igual (RF-24).
+                hasMissingImages = true
+                continue
+            }
+            guard !Task.isCancelled else { return }
+            guard let type = NoteShareImageType.identifier(of: data) else {
+                hasMissingImages = true
+                continue
+            }
+            images.append(NoteShareImage(data: data, typeIdentifier: type))
+        }
+        guard !Task.isCancelled, !isLeaving, !isDeleting else { return }
+        guard text != nil || !images.isEmpty else {
+            state.shareAlert = .nothingToShare
+            return
+        }
+        state.share = NoteSharePayload(
+            text: text,
+            subject: NoteSharing.subject(title: title),
+            images: images,
+            hasMissingImages: hasMissingImages
+        )
     }
 
     // MARK: - Imágenes (spec 010)

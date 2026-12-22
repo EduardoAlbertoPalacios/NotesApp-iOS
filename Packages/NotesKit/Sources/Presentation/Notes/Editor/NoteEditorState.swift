@@ -38,10 +38,17 @@ struct NoteEditorState: Equatable, Sendable {
     var imagePicker: NoteImageSource?
     /// Error de imagen que se muestra en una alerta; `nil` si no hay (spec 010, RF-11, RF-53, RF-55).
     var imageAlert: NoteImageMessage?
+    /// Menú de compartir abierto con lo que se comparte; `nil` si está cerrado (spec 013, plan D-6).
+    var share: NoteSharePayload?
+    /// Aviso de compartir; `nil` si no hay (spec 013, RF-25, RF-27).
+    var shareAlert: NoteShareMessage?
 
     /// "Aa" solo funciona con el cursor en el contenido, también en una tarea (spec 006,
     /// RF-1 a RF-3; spec 007, RF-33).
     var isFormatButtonEnabled: Bool { focusedField == .content }
+
+    /// Compartir: con título, contenido o alguna imagen, guardados o no (spec 013, RF-2, RF-3).
+    var canShare: Bool { NoteSharing.canShare(title: title, content: content) }
 
     /// "Lista de tareas", con la misma regla que "Aa" (spec 007, RF-2 a RF-4).
     var isChecklistButtonEnabled: Bool { focusedField == .content }
