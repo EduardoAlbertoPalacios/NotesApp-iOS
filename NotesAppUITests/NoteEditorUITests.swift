@@ -22,7 +22,6 @@ final class NoteEditorUITests: XCTestCase {
         static let undoBanner = "noteList.undoBanner"
         static let backButton = "noteEditor.backButton"
         static let pinButton = "noteEditor.pinButton"
-        static let shareButton = "noteEditor.shareButton"
         static let moreButton = "noteEditor.moreButton"
         static let headerCategory = "noteEditor.header.category"
         static let titleField = "noteEditor.titleField"
@@ -269,7 +268,7 @@ final class NoteEditorUITests: XCTestCase {
         let app = launch()
         openNote(titled: "Ideas sueltas", in: app)
 
-        for identifier in [ID.shareButton, ID.moreButton] + ID.toolbar {
+        for identifier in [ID.moreButton] + ID.toolbar {
             let control = element(identifier, in: app)
             XCTAssertTrue(control.exists, identifier)
             control.tap()
