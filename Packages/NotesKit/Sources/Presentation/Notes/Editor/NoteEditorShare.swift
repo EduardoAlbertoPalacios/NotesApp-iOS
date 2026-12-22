@@ -42,7 +42,7 @@ enum NoteShareMessage: Equatable, Sendable {
 /// Tipo de una imagen a partir de sus bytes (plan D-9).
 enum NoteShareImageType {
     /// El identificador del tipo, o `nil` si los bytes no son una imagen que se pueda leer.
-    nonisolated static func identifier(of data: Data) -> String? {
+    static func identifier(of data: Data) -> String? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
             let type = CGImageSourceGetType(source)
         else { return nil }

@@ -263,9 +263,12 @@ final class NoteEditorViewModel {
             do {
                 data = try await loadImageData(image.id)
             } catch {
-                // `error` es `NoteImageError` (typed throws): cualquier caso se omite igual (RF-24).
-                hasMissingImages = true
-                continue
+                // `error` es `NoteImageError` (typed throws): cualquier fallo omite la imagen (RF-24).
+                switch error {
+                case .unreadable, .notFound, .storage, .notEnoughSpace:
+                    hasMissingImages = true
+                    continue
+                }
             }
             guard !Task.isCancelled else { return }
             guard let type = NoteShareImageType.identifier(of: data) else {
