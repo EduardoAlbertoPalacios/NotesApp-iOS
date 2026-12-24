@@ -1,15 +1,15 @@
 import XCTest
 
-/// Pruebas de UI de la eliminación de notas (spec 003): menú ⋯ del editor, aviso "Nota eliminada"
-/// con "Deshacer" en "Mis notas" y estado vacío. La app se lanza con `-UITesting`: almacén en
-/// memoria con las 6 notas de ejemplo; solo "Reunión de equipo" está fijada.
+/// Pruebas de UI de la eliminación de notas (spec 003): menú ⋯ del editor, aviso "Nota movida a la
+/// papelera" (spec 014) con "Deshacer" en "Mis notas" y estado vacío. La papelera se prueba en
+/// `TrashUITests`. La app se lanza con `-UITesting`: almacén en memoria con las 6 notas de ejemplo; solo "Reunión de equipo" está fijada.
 ///
 /// Menú ⋯: es un `Menu` de SwiftUI. Tras tocar `noteEditor.moreButton`, la opción aparece como un
 /// botón con el identificador `noteEditor.menu.delete` en el árbol de la app (no hace falta buscarla
 /// en `app.collectionViews` ni por texto); se espera con `waitForExistence` porque el menú se anima.
 ///
 /// Fuera de alcance aquí:
-/// - Relanzar la app tras una eliminación definitiva: `-UITesting` usa un almacén en memoria y
+/// - Relanzar la app tras eliminar una nota: `-UITesting` usa un almacén en memoria y
 ///   sin él la app usaría el almacén real del simulador; no hay un modo para relanzar conservando
 ///   datos (lo mismo que RF-31 de la spec 002 en `NoteEditorUITests`). Lo cubren DataTests.
 /// - VoiceOver (RF-13, RF-32) y fallo al deshacer (RF-30, RF-31): pruebas unitarias y demo manual.
@@ -94,7 +94,9 @@ final class NoteDeletionUITests: XCTestCase {
         // Una sola instantánea: el aviso caduca a los 5 s y cada consulta de XCUITest tarda ~1 s.
         let screen = try app.snapshot()
         let banner = try XCTUnwrap(find(ID.undoBanner, in: screen), app.debugDescription)
-        XCTAssertTrue(contains(label: "Nota eliminada", in: banner), "Aviso: \(banner.dictionaryRepresentation)")
+        XCTAssertTrue(
+            contains(label: "Nota movida a la papelera", in: banner), "Aviso: \(banner.dictionaryRepresentation)"
+        )
         XCTAssertEqual(find(ID.undoButton, in: screen)?.label, "Deshacer")
         XCTAssertEqual(find(ID.listCounter, in: screen)?.label, "5 notas · un espacio para tus ideas")
         XCTAssertEqual(findAll(ID.listCard, in: screen).count, sampleNoteCount - 1)
@@ -127,7 +129,7 @@ final class NoteDeletionUITests: XCTestCase {
         XCTAssertEqual(restored.frame, frameBefore)
     }
 
-    // MARK: - Caducidad y eliminación definitiva (RF-12, RF-14, RF-20, RF-23)
+    // MARK: - Caducidad del aviso (RF-12, RF-20; spec 014, RF-11)
 
     func testGivenBannerWhenWaitingWithoutTouchingThenBannerHidesAndNoteDoesNotReturn() {
         let app = launch()
@@ -401,11 +403,11 @@ final class NoteDeletionUITests: XCTestCase {
         }
     }
 
-    /// Explica por qué no apareció el aviso "Nota eliminada" según la pantalla en la que quedó la app.
+    /// Explica por qué no apareció el aviso "Nota movida a la papelera" según la pantalla en la que quedó la app.
     private func bannerMissingReason(in app: XCUIApplication) -> String {
         let tree = app.debugDescription
         guard let screen = try? app.snapshot() else {
-            return "No apareció el aviso \"Nota eliminada\" y no se pudo leer la pantalla.\n\(tree)"
+            return "No apareció el aviso \"Nota movida a la papelera\" y no se pudo leer la pantalla.\n\(tree)"
         }
         let inList = contains(identifier: ID.listCounter, in: screen)
         let inEditor = contains(identifier: ID.titleField, in: screen)
@@ -417,7 +419,7 @@ final class NoteDeletionUITests: XCTestCase {
         if inEditor {
             return "Tras tocar \"Eliminar nota\" la app sigue en el editor y no apareció el aviso.\n\(tree)"
         }
-        return "No apareció el aviso \"Nota eliminada\" tras tocar \"Eliminar nota\".\n\(tree)"
+        return "No apareció el aviso \"Nota movida a la papelera\" tras tocar \"Eliminar nota\".\n\(tree)"
     }
 
     /// Espera a que el elemento exista y sea tocable (`isHittable`), sin `sleep`.

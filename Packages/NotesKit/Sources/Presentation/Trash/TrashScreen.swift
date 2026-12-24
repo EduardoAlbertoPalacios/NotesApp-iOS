@@ -79,6 +79,7 @@ struct TrashScreen: View {
             } label: {
                 Text("Cancelar", bundle: .module)
             }
+            .accessibilityIdentifier(TrashAccessibilityID.confirmationCancel)
         } message: { confirmation in
             Text(TrashStrings.message(confirmation))
         }
@@ -90,6 +91,7 @@ struct TrashScreen: View {
         } label: {
             Text(title, bundle: .module)
         }
+        .accessibilityIdentifier(TrashAccessibilityID.confirmationAccept)
     }
 
     // MARK: - Cabecera

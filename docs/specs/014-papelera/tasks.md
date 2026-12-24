@@ -118,22 +118,22 @@ El protocolo y su implementación van en un solo commit, porque por separado el 
 
 ## Paso 7 — Pruebas de UI (`test(app)`)
 
-- [ ] **T-27 · `TrashUITests`** — *test-writer* · depende de T-26 · RF-1, RF-8, RF-10 a RF-13, RF-16 a RF-22, RF-25 a RF-27, RF-30 a RF-57, RF-65, RF-68 a RF-71
+- [x] **T-27 · `TrashUITests`** — *test-writer* · depende de T-26 · RF-1, RF-8, RF-10 a RF-13, RF-16 a RF-22, RF-25 a RF-27, RF-30 a RF-57, RF-65, RF-68 a RF-71
   Los flujos del paso 7 del plan. Se adaptan `NoteDeletionUITests` (texto del aviso) y `NoteColorUITests` (la fila `settings.trashRow` ya no está atenuada).
-- [ ] **T-28 · Suite completa** — *test-runner* · depende de T-27
+- [x] **T-28 · Suite completa** — *test-runner* · depende de T-27
   Con el `iPhone Duo` plegado y sin otra carga en el Mac. Cada fallo se repite solo y, si persiste, se compara con `main`.
   **Hecho cuando:** sin fallos causados por esta spec, y commit `test(app): cover trash flows`.
 
 ## Paso 8 — Cierre
 
-- [ ] **T-29 · Arquitectura** — *architecture-reviewer* · depende de T-28
+- [x] **T-29 · Arquitectura** — *architecture-reviewer* · depende de T-28
   **Hecho cuando:** responde "Sin violaciones de arquitectura".
 - [ ] **T-30 · Demo manual** — *tú* (con *yo*) · depende de T-29
   Según los criterios de finalización de la spec. Además:
   - **Actualización:** instalar la versión de `main`, crear notas con imágenes e instalar encima la nueva.
   - **Imágenes:** eliminar una nota con imágenes, cerrar y abrir la app, y restaurarla con ellas.
   - VoiceOver, texto grande, y plegar y desplegar el iPhone Duo.
-- [ ] **T-31 · Specs anteriores** — *yo* · depende de T-30
+- [x] **T-31 · Specs anteriores** — *yo* · depende de T-30
   Anotar las specs 003, 005, 010, 011 y 012 donde esta las sustituye. Commit `docs: note trash changes in earlier specs`.
 - [ ] **T-32 · Memoria y PR** — *yo* · depende de T-31
   Actualizar `MEMORY.md` y abrir el PR hacia `main` con `/create-pr`.

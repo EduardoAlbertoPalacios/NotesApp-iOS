@@ -15,6 +15,8 @@ enum TrashAccessibilityID {
     static let actionsSheet = "trash.actionsSheet"
     static let restoreAction = "trash.action.restore"
     static let deleteAction = "trash.action.delete"
+    static let confirmationAccept = "trash.confirmation.accept"
+    static let confirmationCancel = "trash.confirmation.cancel"
     static let retentionSheet = "trash.retentionSheet"
     static func retentionOption(_ retention: TrashRetention) -> String {
         "trash.retentionOption.\(retention.rawValue)"

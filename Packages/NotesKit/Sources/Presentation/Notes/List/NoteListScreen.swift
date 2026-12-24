@@ -72,7 +72,8 @@ struct NoteListScreen: View {
         .onChange(of: state.banner) { _, banner in
             // Anuncio para VoiceOver al aparecer el aviso (spec 003, RF-32).
             if case .deleted = banner {
-                AccessibilityNotification.Announcement(String(localized: "Nota movida a la papelera", bundle: .module)).post()
+                let text = String(localized: "Nota movida a la papelera", bundle: .module)
+                AccessibilityNotification.Announcement(text).post()
             }
         }
     }
