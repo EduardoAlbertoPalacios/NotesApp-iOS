@@ -25,4 +25,6 @@ enum SettingsIntent: Equatable, Sendable {
     case notesViewOptionTapped(NotesViewMode)
     /// Cierre de la hoja "Vista de notas" sin elegir: deslizar o tocar fuera (spec 012, RF-13).
     case notesViewSheetDismissed
+    /// Fila "Papelera" (spec 014, RF-20).
+    case trashRowTapped
 }

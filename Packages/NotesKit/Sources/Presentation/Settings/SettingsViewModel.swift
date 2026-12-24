@@ -1,5 +1,6 @@
 import Common
 import Domain
+import Foundation
 import Observation
 
 @MainActor
@@ -13,6 +14,9 @@ final class SettingsViewModel {
     private let observeThemeMode: ObserveThemeModeUseCase
     private let setNotesViewMode: SetNotesViewModeUseCase
     private let observeNotesViewMode: ObserveNotesViewModeUseCase
+    private let observeTrash: ObserveTrashUseCase
+    private let getTrashRetention: GetTrashRetentionUseCase
+    private let dateProvider: any DateProvider
 
     init(
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
@@ -23,6 +27,9 @@ final class SettingsViewModel {
         getNotesViewMode: GetNotesViewModeUseCase,
         setNotesViewMode: SetNotesViewModeUseCase,
         observeNotesViewMode: ObserveNotesViewModeUseCase,
+        observeTrash: ObserveTrashUseCase,
+        getTrashRetention: GetTrashRetentionUseCase,
+        dateProvider: any DateProvider,
         appVersion: String
     ) {
         self.setDefaultNoteColor = setDefaultNoteColor
@@ -30,6 +37,9 @@ final class SettingsViewModel {
         self.observeThemeMode = observeThemeMode
         self.setNotesViewMode = setNotesViewMode
         self.observeNotesViewMode = observeNotesViewMode
+        self.observeTrash = observeTrash
+        self.getTrashRetention = getTrashRetention
+        self.dateProvider = dateProvider
         state = SettingsState(
             defaultColor: getDefaultNoteColor(),
             theme: getThemeMode(),
@@ -51,6 +61,20 @@ final class SettingsViewModel {
     func observeNotesView() async {
         for await mode in observeNotesViewMode() where mode != state.notesViewMode {
             state.notesViewMode = mode
+        }
+    }
+
+    /// Cuenta las notas de la papelera para su fila, sin las vencidas (spec 014, RF-17 a RF-19, RF-65).
+    /// Al volver de la papelera el `.task` se relanza y cuenta con el plazo que se haya elegido allí.
+    func observeTrashCount() async {
+        for await result in observeTrash() {
+            switch result {
+            case .success(let notes):
+                state.trashCount =
+                    NoteTrash.visible(in: notes, retention: getTrashRetention(), now: dateProvider.now()).count
+            case .failure:
+                state.trashCount = nil
+            }
         }
     }
 
@@ -98,6 +122,8 @@ final class SettingsViewModel {
             apply(mode)
         case .notesViewSheetDismissed:
             state.isNotesViewSheetPresented = false
+        case .trashRowTapped:
+            emit(.openTrash)
         }
     }
 

@@ -33,6 +33,13 @@ struct AppContainer {
     let getNotesViewMode: GetNotesViewModeUseCase
     let setNotesViewMode: SetNotesViewModeUseCase
     let observeNotesViewMode: ObserveNotesViewModeUseCase
+    /// Papelera, compartida por su pantalla y por Ajustes (spec 014).
+    let observeTrash: ObserveTrashUseCase
+    let deleteTrashedNotes: DeleteTrashedNotesUseCase
+    let getTrashRetention: GetTrashRetentionUseCase
+    let setTrashRetention: SetTrashRetentionUseCase
+    /// Borra las notas vencidas. Una sola para toda la app, como `imagePurge` (spec 014, plan D-26).
+    let trashPurge: NoteTrashPurge
 
     /// Argumentos de lanzamiento que usan las pruebas de UI.
     enum LaunchArgument {
@@ -43,6 +50,9 @@ struct AppContainer {
         /// Seguido de `light` o `dark`: simula el modo del dispositivo al arrancar (spec 011, RF-25),
         /// porque XCUITest no puede cambiar el del simulador.
         static let uiTestingSystemTheme = "-UITestingSystemTheme"
+        /// Con `-UITesting`: la papelera empieza con una nota vencida, una que vence mañana y una
+        /// reciente (spec 014, plan D-27).
+        static let uiTestingTrash = "-UITestingTrash"
     }
 
     private static let uiTestingDefaultsSuite = "eduardoAlberto.NotesApp.UITesting"
@@ -55,7 +65,10 @@ struct AppContainer {
             noteRepository = DataAssembly.makeUnavailableNoteRepository()
         } else {
             do {
-                let container = try DataAssembly.makeModelContainer(inMemory: isUITesting)
+                let container = try DataAssembly.makeModelContainer(
+                    inMemory: isUITesting,
+                    trashedNotes: arguments.contains(LaunchArgument.uiTestingTrash) ? uiTestingTrashedNotes() : []
+                )
                 noteRepository = DataAssembly.makeNoteRepository(container: container)
             } catch {
                 // Sin almacenamiento la pantalla muestra el error de carga y "Reintentar" (RF-35).
@@ -97,7 +110,18 @@ struct AppContainer {
             // Mismo repositorio de ajustes: "Mis notas" y Ajustes muestran siempre la misma vista (spec 012, RF-14).
             getNotesViewMode: GetNotesViewModeUseCase(settings: settingsRepository),
             setNotesViewMode: SetNotesViewModeUseCase(settings: settingsRepository),
-            observeNotesViewMode: ObserveNotesViewModeUseCase(settings: settingsRepository)
+            observeNotesViewMode: ObserveNotesViewModeUseCase(settings: settingsRepository),
+            observeTrash: ObserveTrashUseCase(repository: noteRepository),
+            deleteTrashedNotes: DeleteTrashedNotesUseCase(notes: noteRepository, images: imageRepository),
+            getTrashRetention: GetTrashRetentionUseCase(settings: settingsRepository),
+            setTrashRetention: SetTrashRetentionUseCase(settings: settingsRepository),
+            trashPurge: NoteTrashPurge(
+                purgeExpiredNotes: PurgeExpiredNotesUseCase(
+                    notes: noteRepository,
+                    images: imageRepository,
+                    settings: settingsRepository,
+                    dateProvider: dateProvider
+                ))
         )
     }
 
@@ -112,6 +136,21 @@ struct AppContainer {
             return mode
         }
         return UITraitCollection.current.userInterfaceStyle == .dark ? .dark : .light
+    }
+
+    /// Con el plazo por defecto de 30 días. `sequence` alto: no choca con el de las notas de ejemplo.
+    private static func uiTestingTrashedNotes(now: Date = Date()) -> [TrashedNote] {
+        [(title: "Vencida", days: 40), (title: "Vence mañana", days: 29), (title: "Reciente", days: 0)]
+            .enumerated()
+            .map { index, entry in
+                let date = Calendar.current.date(byAdding: .day, value: -entry.days, to: now) ?? now
+                return TrashedNote(
+                    note: Note(
+                        title: entry.title, blocks: [.text("Texto de la nota")], color: .aqua,
+                        updatedAt: date, sequence: 100 + index),
+                    deletedAt: date
+                )
+            }
     }
 
     /// En las pruebas de UI, una carpeta nueva en el directorio temporal: como el almacén en

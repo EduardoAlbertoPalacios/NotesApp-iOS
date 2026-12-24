@@ -11,6 +11,7 @@ import SwiftUI
 @main
 struct NotesAppApp: App {
     private let container = AppContainer.make()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var path: [NotesDestination] = []
     /// Última nota eliminada en el editor: la lista ofrece "Deshacer" (spec 003, RF-10).
     @State private var lastDeletion: NoteDeletion?
@@ -48,13 +49,31 @@ struct NotesAppApp: App {
                                 getNotesViewMode: container.getNotesViewMode,
                                 setNotesViewMode: container.setNotesViewMode,
                                 observeNotesViewMode: container.observeNotesViewMode,
+                                observeTrash: container.observeTrash,
+                                getTrashRetention: container.getTrashRetention,
                                 appVersion: container.appVersion,
+                                onOpenTrash: { path.append(.trash) },
+                                onClose: { if !path.isEmpty { path.removeLast() } }
+                            )
+                        case .trash:
+                            TrashRoute(
+                                observeTrash: container.observeTrash,
+                                restoreNote: container.restoreNote,
+                                deleteTrashedNotes: container.deleteTrashedNotes,
+                                getRetention: container.getTrashRetention,
+                                setRetention: container.setTrashRetention,
                                 onClose: { if !path.isEmpty { path.removeLast() } }
                             )
                         }
                     }
                 }
                 .environment(\.noteImageLoader, container.noteImageLoader)
+            }
+        }
+        // Al abrir la app y al volver a primer plano, nunca antes de estar activa (spec 014, RF-64).
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active {
+                Task { await container.trashPurge.run() }
             }
         }
     }

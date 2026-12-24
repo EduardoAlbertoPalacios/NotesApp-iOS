@@ -21,6 +21,9 @@ struct SettingsViewModelTests {
             getNotesViewMode: GetNotesViewModeUseCase(settings: settings),
             setNotesViewMode: SetNotesViewModeUseCase(settings: settings),
             observeNotesViewMode: ObserveNotesViewModeUseCase(settings: settings),
+            observeTrash: ObserveTrashUseCase(repository: FakeNoteRepository()),
+            getTrashRetention: GetTrashRetentionUseCase(settings: settings),
+            dateProvider: FixedDateProvider(),
             appVersion: appVersion
         )
     }

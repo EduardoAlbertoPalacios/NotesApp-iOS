@@ -14,6 +14,9 @@ struct SettingsState: Equatable, Sendable {
     var notesViewMode: NotesViewMode
     /// Hoja "Vista de notas" abierta (spec 012, RF-8, RF-12, RF-13).
     var isNotesViewSheetPresented = false
+    /// Notas de la papelera, sin las vencidas, para la fila "Papelera" (spec 014, RF-17, RF-18);
+    /// `nil` mientras no se sabe cuántas hay (RF-19).
+    var trashCount: Int?
     /// Alerta de fallo al guardar (spec 005, RF-58; spec 011, RF-30); `nil` es sin alerta. Va en el
     /// estado y no como efecto para que no se pierda si la pantalla deja de estar visible.
     var saveError: SettingsSaveError?

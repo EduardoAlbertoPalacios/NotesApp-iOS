@@ -98,21 +98,21 @@ El protocolo y su implementación van en un solo commit, porque por separado el 
 
 ## Paso 5 — Presentation: fila en "Ajustes" (`feat(presentation)`)
 
-- [ ] **T-21 · Fila "Papelera"** — *yo* · depende de T-10 · RF-16 a RF-20, RF-71 · D-25
+- [x] **T-21 · Fila "Papelera"** — *yo* · depende de T-10 · RF-16 a RF-20, RF-71 · D-25
   `SettingsState` con el número de notas o desconocido; intent, efecto y observación desde `.task`; fila habilitada. Se añade `NotesDestination.trash`. Previews de varias notas, una, vacía y desconocido.
-- [ ] **T-22 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-21
+- [x] **T-22 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-21
   Varias, una, ninguna, fallo de lectura, cambios con la pantalla abierta y apertura de la papelera.
   **Hecho cuando:** `PresentationTests` en verde y commit `feat(presentation): enable trash row in settings`. Si `NotesDestination.trash` obliga a tocar `NotesAppApp` para compilar, se adelanta lo mínimo de T-23.
 
 ## Paso 6 — NotesApp (`feat(app)`)
 
-- [ ] **T-23 · Composición y navegación** — *yo* · depende de T-20, T-22 · RF-20, RF-21
+- [x] **T-23 · Composición y navegación** — *yo* · depende de T-20, T-22 · RF-20, RF-21
   Casos de uso en `AppContainer`, `TrashRoute` en `NotesAppApp` y vuelta a "Ajustes".
-- [ ] **T-24 · Borrado automático** — *yo* · depende de T-23 · RF-64, RF-66 · D-26
+- [x] **T-24 · Borrado automático** — *yo* · depende de T-23 · RF-64, RF-66 · D-26
   `NoteTrashPurge`, llamado cuando la app pasa a activa; no lanza dos a la vez.
-- [ ] **T-25 · Datos para pruebas de UI** — *yo* · depende de T-23 · D-27
+- [x] **T-25 · Datos para pruebas de UI** — *yo* · depende de T-23 · D-27
   `-UITestingTrash`: una nota vencida, una que vence mañana y una reciente, solo en el almacén en memoria.
-- [ ] **T-26 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-24
+- [x] **T-26 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-24
   `NoteTrashPurge`: borra las vencidas, no se solapa y reintenta en la siguiente activación tras un fallo.
   **Hecho cuando:** la app compila y arranca, unitarias en verde y commit `feat(app): wire trash and automatic deletion`.
 
