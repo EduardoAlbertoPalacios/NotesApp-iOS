@@ -31,9 +31,9 @@ Desglose del [plan 014](plan.md) (aprobado el 2026-12-24). Cada tarea es una uni
 
 ## Paso 1 — Data: esquema V3 (`feat(data)`)
 
-- [ ] **T-02 · Esquema y migración** — *yo* · D-1
+- [x] **T-02 · Esquema y migración** — *yo* · D-1
   `NotesSchemaV3` con `deletedAt: Date?`, etapa ligera V2 → V3, alias `NoteEntity` y `DataAssembly` en V3. V1 y V2 no se tocan.
-- [ ] **T-03 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-02
+- [x] **T-03 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-02
   V2 → V3 y V1 → V3 sobre el mismo archivo: se conservan contenido, imágenes, categoría, fijada, fecha y orden; `deletedAt` es `nil`.
   **Hecho cuando:** `DataTests` en verde y commit `feat(data): add notes schema v3 with deletion date`.
 

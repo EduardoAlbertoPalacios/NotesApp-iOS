@@ -42,6 +42,3 @@ enum NotesSchemaV2: VersionedSchema {
         }
     }
 }
-
-/// Versión vigente de la entidad. Cada esquema nuevo mueve este alias a su versión.
-typealias NoteEntity = NotesSchemaV2.NoteEntity
