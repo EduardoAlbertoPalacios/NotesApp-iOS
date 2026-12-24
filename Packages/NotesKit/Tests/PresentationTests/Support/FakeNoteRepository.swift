@@ -44,6 +44,8 @@ final class FakeNoteRepository: NoteRepository {
         var moveToTrashCalls: [MoveToTrashCall] = []
         var restoreCalls: [UUID] = []
         var deleteFromTrashCalls: [Set<UUID>] = []
+        var isHoldingTrashDeletes = false
+        var heldTrashDeletes: [CheckedContinuation<Void, Never>] = []
         var trashContinuations: [UUID: AsyncStream<Result<[TrashedNote], AppError>>.Continuation] = [:]
 
         /// El mayor `sequence` guardado más uno, también en la papelera, o 0 si no hay notas (como el real).
@@ -261,6 +263,31 @@ final class FakeNoteRepository: NoteRepository {
         state.withLock { $0.deleteFromTrashCalls }
     }
 
+    /// Número de streams de `observeTrash()` que siguen abiertos.
+    var trashSubscriberCount: Int {
+        state.withLock { $0.trashContinuations.count }
+    }
+
+    /// Llamadas a `deleteFromTrash(ids:)` suspendidas por `holdTrashDeletes()`.
+    var heldTrashDeleteCount: Int {
+        state.withLock { $0.heldTrashDeletes.count }
+    }
+
+    /// A partir de ahora cada `deleteFromTrash(ids:)` queda suspendido hasta `releaseTrashDeletes()`.
+    func holdTrashDeletes() {
+        state.withLock { $0.isHoldingTrashDeletes = true }
+    }
+
+    /// Deja de suspender y reanuda los `deleteFromTrash(ids:)` retenidos.
+    func releaseTrashDeletes() {
+        let held = state.withLock { state in
+            state.isHoldingTrashDeletes = false
+            defer { state.heldTrashDeletes = [] }
+            return state.heldTrashDeletes
+        }
+        for continuation in held { continuation.resume() }
+    }
+
     func failTrashReads(with error: AppError?) {
         state.withLock { $0.trashReadFailure = error }
     }
@@ -328,7 +355,14 @@ final class FakeNoteRepository: NoteRepository {
     }
 
     func deleteFromTrash(ids: Set<UUID>) async throws(AppError) -> Set<UUID> {
-        try state.withLock { (state) throws(AppError) -> Set<UUID> in
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let holds = state.withLock { state in
+                if state.isHoldingTrashDeletes { state.heldTrashDeletes.append(continuation) }
+                return state.isHoldingTrashDeletes
+            }
+            if !holds { continuation.resume() }
+        }
+        return try state.withLock { (state) throws(AppError) -> Set<UUID> in
             state.deleteFromTrashCalls.append(ids)
             if let failure = state.deleteFromTrashFailure { throw failure }
             let deleted = ids.intersection(state.trash.map(\.id))

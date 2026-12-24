@@ -117,6 +117,28 @@ struct NoteCardAccessibilityTests {
 
         #expect(label == "Plan. Fijada. Algo. Ayer")
     }
+
+    // MARK: - Papelera (spec 014, RF-24, RF-68)
+
+    @Test("given a pinned note with category in the trash when building label then reads only title, content and days")
+    func trashLabelReadsDaysLeft() {
+        let note = Note.fixture(title: "Plan", blocks: [.text("Algo")], category: .work, isPinned: true)
+        let item = TrashItem(trashed: .fixture(note), daysLeft: 5)
+
+        let label = NoteCardAccessibility.label(for: item.displayNote, dateText: TrashStrings.daysLeft(item.daysLeft))
+
+        #expect(label == "Plan. Algo. Se eliminará en 5 días")
+    }
+
+    @Test("given a note in the trash without deadline when building label then ends with the content")
+    func trashLabelWithoutDaysLeft() {
+        let note = Note.fixture(title: "Plan", blocks: [.text("Algo")], category: .work, isPinned: true)
+        let item = TrashItem(trashed: .fixture(note), daysLeft: nil)
+
+        let label = NoteCardAccessibility.label(for: item.displayNote, dateText: TrashStrings.daysLeft(item.daysLeft))
+
+        #expect(label == "Plan. Algo")
+    }
 }
 
 struct NoteDisplayTitleTests {

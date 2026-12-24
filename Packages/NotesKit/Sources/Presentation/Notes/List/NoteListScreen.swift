@@ -81,7 +81,7 @@ struct NoteListScreen: View {
 
     /// Cápsula sobre "Nueva nota". Solo ocupa su tamaño: el resto de la pantalla se puede desplazar (RF-11).
     private func bannerView(_ banner: NoteListBanner) -> some View {
-        HStack(spacing: 16) {
+        NoteBanner {
             switch banner {
             case .deleted:
                 Text("Nota movida a la papelera", bundle: .module)
@@ -99,14 +99,6 @@ struct NoteListScreen: View {
                 Spacer(minLength: 0)
             }
         }
-        .font(.subheadline)
-        .foregroundStyle(Palette.textPrimary)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, minHeight: 50)
-        .background(Palette.surface, in: Capsule())
-        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(NoteListAccessibilityID.undoBanner)
     }
 
@@ -316,7 +308,7 @@ struct NoteListScreen: View {
         let dateText = dateFormatter.string(for: note.updatedAt, now: now)
         switch state.viewMode {
         case .grid: NoteCardView(note: note, dateText: dateText)
-        case .list: NoteListCardView(note: note, dateText: dateText)
+        case .list: NoteListCardView(note: note, footer: .edited(dateText))
         }
     }
 

@@ -73,20 +73,20 @@ El protocolo y su implementación van en un solo commit, porque por separado el 
 
 ## Paso 4 — Presentation: pantalla "Papelera" (`feat(presentation)`)
 
-- [ ] **T-14 · Comprobación de hoja y alerta** (sin commit) — *yo* · D-22
+- [x] **T-14 · Comprobación de hoja y alerta** (sin commit) — *yo* · D-22
   Prototipo desechable: una alerta pedida al cerrarse una hoja aparece siempre, tanto al elegir una opción como al deslizar.
   **Hecho cuando:** confirmado en el simulador y prototipo borrado. Si falla, te lo digo y cambio D-22 antes de seguir.
-- [ ] **T-15 · Piezas comunes** — *yo* · RF-24, RF-25, RF-33 · D-20, D-23
+- [x] **T-15 · Piezas comunes** — *yo* · RF-24, RF-25, RF-33 · D-20, D-23
   `NoteListCardView` con el tipo de pie (categoría y fecha, o días que faltan sin chincheta). Vista común para los avisos, extraída de `NoteListScreen` sin cambiar su aspecto ni sus identificadores.
-- [ ] **T-16 · Estado y ViewModel: lista, restaurar y eliminar** — *yo* · depende de T-10 · RF-21 a RF-23, RF-25 a RF-47, RF-65, CL-14 · D-18, D-19, D-22
+- [x] **T-16 · Estado y ViewModel: lista, restaurar y eliminar** — *yo* · depende de T-10 · RF-21 a RF-23, RF-25 a RF-47, RF-65, CL-14 · D-18, D-19, D-22
   `TrashState`, `TrashIntent`, `TrashEffect` y `TrashViewModel`, con recálculo por minutos y al volver a primer plano.
-- [ ] **T-17 · ViewModel: plazo** — *yo* · depende de T-16 · RF-48 a RF-58, RF-62, RF-63 · D-24
+- [x] **T-17 · ViewModel: plazo** — *yo* · depende de T-16 · RF-48 a RF-58, RF-62, RF-63 · D-24
   Aplicar sin preguntar si ninguna nota queda vencida; si no, confirmar, guardar y después borrar.
-- [ ] **T-18 · Pantalla y hojas** — *yo* · depende de T-15, T-17 · RF-22, RF-24, RF-26 a RF-28, RF-30, RF-36, RF-41 a RF-43, RF-48 a RF-50, RF-54, RF-67 a RF-70, RF-72, CL-8, CL-16 · D-18, D-21
+- [x] **T-18 · Pantalla y hojas** — *yo* · depende de T-15, T-17 · RF-22, RF-24, RF-26 a RF-28, RF-30, RF-36, RF-41 a RF-43, RF-48 a RF-50, RF-54, RF-67 a RF-70, RF-72, CL-8, CL-16 · D-18, D-21
   `TrashScreen`, `TrashActionsSheet`, hoja del plazo con `SettingsOptionSheet` y `TrashRoute`. Textos nuevos en `Localizable.xcstrings` con plurales, insertando solo esas claves.
-- [ ] **T-19 · Previews** — *yo* · depende de T-18
+- [x] **T-19 · Previews** — *yo* · depende de T-18
   En ambos temas: los ocho colores, imagen, tareas, sin título, título largo, "Nunca", vacía, cargando, error, las dos hojas, aviso, alertas y texto grande.
-- [ ] **T-20 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-18
+- [x] **T-20 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-18
   - Cada intent; cancelar no borra nada; cada fallo conserva la nota o el plazo y avisa.
   - Plazo igual, más largo y más corto, con y sin notas afectadas; un fallo al guardarlo no borra nada.
   - La confirmación espera al cierre de la hoja; la hoja se cierra si la nota desaparece.

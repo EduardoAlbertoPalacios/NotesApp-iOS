@@ -47,6 +47,55 @@
     "%@, %@" : {
       "comment" : "Tarea de una tarjeta para VoiceOver: texto de la tarea y su estado (\"Tomates, pendiente\")"
     },
+    "%lld notas llevan más de %@ días en la papelera y se eliminarán definitivamente." : {
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld nota lleva más de %2$@ días en la papelera y se eliminará definitivamente." } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld notas llevan más de %2$@ días en la papelera y se eliminarán definitivamente." } }
+            }
+          }
+        }
+      }
+    },
+    "Se eliminarán definitivamente %lld notas." : {
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : { "stringUnit" : { "state" : "translated", "value" : "Se eliminará definitivamente %lld nota." } },
+              "other" : { "stringUnit" : { "state" : "translated", "value" : "Se eliminarán definitivamente %lld notas." } }
+            }
+          }
+        }
+      }
+    },
+    "7 días" : { },
+    "30 días" : { },
+    "90 días" : { },
+    "Nunca" : { },
+    "Cancelar" : { },
+    "Eliminar" : { },
+    "Eliminar definitivamente" : { },
+    "La papelera está vacía" : { },
+    "No podrás recuperarla." : { },
+    "No se pudo cargar la papelera" : { },
+    "No se pudo guardar el plazo" : { },
+    "No se pudo restaurar la nota" : { },
+    "No se pudo vaciar la papelera" : { },
+    "Nota restaurada" : { },
+    "Restaurar" : { },
+    "Se eliminará en %lld días" : { },
+    "Se eliminará hoy" : { },
+    "Se eliminará mañana" : { },
+    "Vaciar" : { },
+    "Vaciar automáticamente" : { },
+    "Vaciar papelera" : { },
+    "Vacía" : { },
+    "¿Cambiar el plazo?" : { },
+    "¿Eliminar definitivamente?" : { },
+    "¿Vaciar la papelera?" : { },
     "Abrir Ajustes" : { },
     "Aceptar" : { },
     "Acerca de" : { },
@@ -122,7 +171,6 @@
     "Guardado automático" : { },
     "Hoy, %@" : { },
     "Insertar imagen" : { },
-    "Las notas se conservan 30 días" : { },
     "Lavanda" : { },
     "Lista" : {
       "comment" : "Nombre de la vista de notas en lista, junto a \"Cuadrícula\" (spec 012, RF-1)"
