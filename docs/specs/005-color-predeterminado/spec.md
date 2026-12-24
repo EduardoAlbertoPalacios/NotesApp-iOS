@@ -1,5 +1,7 @@
 # Spec 005 — Color de las notas y color predeterminado
 
+> **Cambiada por la [spec 014](../014-papelera/spec.md) (papelera):** la fila "Papelera" está habilitada (RF-10), muestra el número de notas o "Vacía" como descripción (RF-6) y RF-15 deja de aplicarse.
+
 **Estado:** aprobada (2026-11-30)
 
 ## Contexto y objetivo

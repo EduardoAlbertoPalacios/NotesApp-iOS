@@ -1,5 +1,7 @@
 # Spec 011 — Elegir el tema claro u oscuro
 
+> **Cambiada por la [spec 014](../014-papelera/spec.md) (papelera):** la fila "Papelera" ya funciona ("Fuera de alcance").
+
 **Estado:** aprobada (2026-12-14)
 
 ## Contexto y objetivo

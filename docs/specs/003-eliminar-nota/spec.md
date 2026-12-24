@@ -1,5 +1,7 @@
 # Spec 003 — Eliminar notas
 
+> **Cambiada por la [spec 014](../014-papelera/spec.md) (papelera):** eliminar mueve la nota a la papelera. El aviso dice "Nota movida a la papelera" (RF-10, RF-32); ocultarlo o que falle "Deshacer" ya no hace definitiva la eliminación (RF-14, RF-20 a RF-23, RF-31), y la papelera deja de estar fuera de alcance.
+
 ## Contexto y objetivo
 Tras la spec 002 el usuario puede crear y editar notas, pero no puede quitar las que ya no le sirven: el botón de menú (⋯) del editor se ve pero no hace nada, y la única forma de que una nota desaparezca es dejar vacía una nota nueva (RF-32 y RF-33 de la spec 002). Esta iteración añade la opción "Eliminar nota" al menú ⋯ del editor. La eliminación no pide confirmación; a cambio, al volver a "Mis notas" aparece un aviso con la opción "Deshacer", que recupera la nota exactamente como estaba, para que un toque por error no cueste una nota. Como ahora se pueden eliminar todas las notas, "Mis notas" también necesita un estado vacío.
 
