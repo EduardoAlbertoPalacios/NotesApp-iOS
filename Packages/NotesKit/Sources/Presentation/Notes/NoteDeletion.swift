@@ -6,7 +6,7 @@ import Foundation
 /// la lista no muestre dos veces el mismo aviso.
 public struct NoteDeletion: Equatable, Sendable {
     public let id: UUID
-    /// Copia con la que "Deshacer" recupera la nota.
+    /// La nota tal como entró en la papelera.
     public let note: Note
 
     public init(id: UUID = UUID(), note: Note) {

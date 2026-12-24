@@ -72,7 +72,7 @@ struct NoteListScreen: View {
         .onChange(of: state.banner) { _, banner in
             // Anuncio para VoiceOver al aparecer el aviso (spec 003, RF-32).
             if case .deleted = banner {
-                AccessibilityNotification.Announcement(String(localized: "Nota eliminada", bundle: .module)).post()
+                AccessibilityNotification.Announcement(String(localized: "Nota movida a la papelera", bundle: .module)).post()
             }
         }
     }
@@ -84,7 +84,7 @@ struct NoteListScreen: View {
         HStack(spacing: 16) {
             switch banner {
             case .deleted:
-                Text("Nota eliminada", bundle: .module)
+                Text("Nota movida a la papelera", bundle: .module)
                 Spacer(minLength: 0)
                 Button {
                     onIntent(.undoTapped)
@@ -482,11 +482,11 @@ private enum PreviewData {
     NoteListScreen(state: PreviewData.emptyWithBanner, now: PreviewData.now, isPad: false, onIntent: { _ in })
 }
 
-#Preview("Nota eliminada") {
+#Preview("Nota movida a la papelera") {
     NoteListScreen(state: PreviewData.deletedBanner, now: PreviewData.now, isPad: false, onIntent: { _ in })
 }
 
-#Preview("Nota eliminada · oscuro") {
+#Preview("Nota movida a la papelera · oscuro") {
     NoteListScreen(state: PreviewData.deletedBanner, now: PreviewData.now, isPad: false, onIntent: { _ in })
         .preferredColorScheme(.dark)
 }
@@ -495,7 +495,7 @@ private enum PreviewData {
     NoteListScreen(state: PreviewData.restoreFailed, now: PreviewData.now, isPad: false, onIntent: { _ in })
 }
 
-#Preview("Nota eliminada · texto grande") {
+#Preview("Nota movida a la papelera · texto grande") {
     NoteListScreen(state: PreviewData.deletedBanner, now: PreviewData.now, isPad: false, onIntent: { _ in })
         .dynamicTypeSize(.accessibility2)
 }

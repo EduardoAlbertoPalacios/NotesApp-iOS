@@ -4,7 +4,8 @@ import Foundation
 import Testing
 @testable import Presentation
 
-/// Aviso "Nota eliminada" + "Deshacer" y estado vacío de "Mis notas" (spec 003, RF-10 a RF-26, RF-30, RF-31).
+/// Aviso "Nota movida a la papelera" + "Deshacer" y estado vacío de "Mis notas"
+/// (spec 003, RF-10 a RF-26, RF-30, RF-31; spec 014, RF-10 a RF-15).
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct NoteListViewModelBannerTests {
@@ -22,7 +23,6 @@ struct NoteListViewModelBannerTests {
                 dateProvider: FixedDateProvider()
             ),
             restoreNote: RestoreNoteUseCase(repository: repository),
-            deleteNoteImages: DeleteNoteImagesUseCase(repository: FakeNoteImageRepository()),
             imagePurge: NoteImagePurge(purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: FakeNoteImageRepository())),
             getNotesViewMode: GetNotesViewModeUseCase(settings: settings),
             setNotesViewMode: SetNotesViewModeUseCase(settings: settings),
@@ -34,6 +34,34 @@ struct NoteListViewModelBannerTests {
     /// Espera a que la caducidad del aviso esté dormida en el reloj antes de avanzarlo.
     private func waitForBannerTimeout() async {
         await waitUntil { clock.sleeperCount == 1 }
+    }
+
+    /// Lista cuya papelera ya contiene `note`, con el aviso de su eliminación visible y su caducidad en marcha.
+    private func makeViewModelShowingBanner(
+        of note: Note,
+        repository: FakeNoteRepository
+    ) async -> NoteListViewModel {
+        let viewModel = makeViewModel(repository: repository)
+        viewModel.send(.noteDeleted(NoteDeletion(note: note)))
+        await waitForBannerTimeout()
+        return viewModel
+    }
+
+    /// Comprueba que ocultar el aviso no tocó el repositorio: la nota sigue en la papelera y,
+    /// sin aviso, "Deshacer" no hace nada (spec 014, RF-11).
+    private func expectOnlyInTrash(
+        _ trashed: TrashedNote,
+        in repository: FakeNoteRepository,
+        of viewModel: NoteListViewModel,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) async {
+        viewModel.send(.undoTapped)
+        await yieldMany()
+
+        #expect(repository.trash == [trashed], sourceLocation: sourceLocation)
+        #expect(repository.notes.isEmpty, sourceLocation: sourceLocation)
+        #expect(repository.operations.isEmpty, sourceLocation: sourceLocation)
+        #expect(repository.restoreCalls.isEmpty, sourceLocation: sourceLocation)
     }
 
     // MARK: - Aparición y caducidad (RF-10, RF-12, RF-14)
@@ -66,19 +94,16 @@ struct NoteListViewModelBannerTests {
         #expect(viewModel.state.banner == nil)
     }
 
-    @Test("given deleted banner expired when undo tapped then nothing is restored")
-    func undoAfterExpiryDoesNothing() async {
-        let repository = FakeNoteRepository(finishesStreams: true)
-        let viewModel = makeViewModel(repository: repository)
-        viewModel.send(.noteDeleted(NoteDeletion(note: .fixture())))
-        await waitForBannerTimeout()
+    @Test("given deleted banner expired when undo tapped then nothing is restored and the note stays in the trash")
+    func expiredBannerKeepsNoteInTrash() async {
+        let trashed = TrashedNote.fixture()
+        let repository = FakeNoteRepository(finishesStreams: true, trash: [trashed])
+        let viewModel = await makeViewModelShowingBanner(of: trashed.note, repository: repository)
+
         clock.advance(by: NoteListViewModel.bannerDuration)
         await waitUntil { viewModel.state.banner == nil }
 
-        viewModel.send(.undoTapped)
-        await yieldMany()
-
-        #expect(repository.saveCallCount == 0)
+        await expectOnlyInTrash(trashed, in: repository, of: viewModel)
         #expect(viewModel.state.banner == nil)
     }
 
@@ -104,10 +129,35 @@ struct NoteListViewModelBannerTests {
         #expect(viewModel.state.banner == nil)
     }
 
-    // MARK: - Deshacer (RF-15 a RF-19, RF-30, RF-31)
+    @Test(
+        "given deleted banner visible when another deletion replaces it then both notes stay in the trash and undo restores the last"
+    )
+    func secondDeletionKeepsBothInTrash() async {
+        let first = TrashedNote.fixture(.fixture(title: "Primera"))
+        let second = TrashedNote.fixture(.fixture(title: "Segunda"))
+        let repository = FakeNoteRepository(finishesStreams: true, trash: [first, second])
+        let viewModel = await makeViewModelShowingBanner(of: first.note, repository: repository)
 
-    @Test("given deleted banner visible when undo tapped then saves the exact copy and hides the banner")
-    func undoRestoresExactCopyAndHides() async {
+        viewModel.send(.noteDeleted(NoteDeletion(note: second.note)))
+        await yieldMany()
+
+        #expect(viewModel.state.banner == .deleted(second.note))
+        #expect(repository.trash == [first, second])
+        #expect(repository.operations.isEmpty)
+
+        viewModel.send(.undoTapped)
+        await waitUntil { !repository.operations.isEmpty }
+
+        #expect(repository.operations == [.restore(second.id)])
+        #expect(repository.trash == [first])
+    }
+
+    // MARK: - Deshacer (RF-15 a RF-19, RF-30, RF-31; spec 014, RF-13 a RF-15)
+
+    @Test(
+        "given deleted banner visible when undo tapped then restores the note by id as it is in the trash and hides the banner"
+    )
+    func undoRestoresByIDAndHides() async {
         let note = Note.fixture(
             title: "Escapada",
             blocks: [.text("Sin guardar")],
@@ -116,17 +166,20 @@ struct NoteListViewModelBannerTests {
             isPinned: true,
             sequence: 7
         )
-        let repository = FakeNoteRepository(finishesStreams: true)
-        let viewModel = makeViewModel(repository: repository)
-        viewModel.send(.noteDeleted(NoteDeletion(note: note)))
-        await waitForBannerTimeout()
+        let other = TrashedNote.fixture(.fixture(title: "Otra"))
+        let repository = FakeNoteRepository(finishesStreams: true, trash: [other, .fixture(note)])
+        // El aviso lleva otra versión: la que vuelve es la de la papelera, no la del aviso.
+        let viewModel = await makeViewModelShowingBanner(
+            of: .fixture(id: note.id, title: "Versión del aviso"), repository: repository)
 
         viewModel.send(.undoTapped)
 
         #expect(viewModel.state.banner == nil)
-        await waitUntil { repository.saveCallCount == 1 }
-        #expect(repository.operations == [.save([note.id])])
+        await waitUntil { !repository.operations.isEmpty }
+        #expect(repository.operations == [.restore(note.id)])
         #expect(repository.notes == [note])
+        #expect(repository.trash == [other])
+        #expect(repository.saveCallCount == 0)
         #expect(clock.sleeperCount == 0)
     }
 
@@ -138,16 +191,18 @@ struct NoteListViewModelBannerTests {
         viewModel.send(.undoTapped)
         await yieldMany()
 
-        #expect(repository.saveCallCount == 0)
+        #expect(repository.restoreCalls.isEmpty)
         #expect(viewModel.state.banner == nil)
     }
 
-    @Test("given restore fails when undo tapped then shows restore failed banner that also hides after 5 seconds")
-    func restoreFailureShowsBannerThatExpires() async {
-        let repository = FakeNoteRepository(saveFailure: .storageUnavailable, finishesStreams: true)
-        let viewModel = makeViewModel(repository: repository)
-        viewModel.send(.noteDeleted(NoteDeletion(note: .fixture())))
-        await waitForBannerTimeout()
+    @Test(
+        "given restore fails when undo tapped then the note stays in the trash and the restore failed banner hides after 5 seconds",
+        arguments: [AppError.storageUnavailable, .notFound]
+    )
+    func restoreFailureShowsBannerThatExpires(error: AppError) async {
+        let trashed = TrashedNote.fixture()
+        let repository = FakeNoteRepository(finishesStreams: true, trash: [trashed], restoreFailure: error)
+        let viewModel = await makeViewModelShowingBanner(of: trashed.note, repository: repository)
 
         viewModel.send(.undoTapped)
         await waitUntil { viewModel.state.banner == .restoreFailed }
@@ -161,20 +216,39 @@ struct NoteListViewModelBannerTests {
         await waitUntil { viewModel.state.banner == nil }
 
         #expect(viewModel.state.banner == nil)
+        #expect(repository.restoreCalls == [trashed.id])
+        #expect(repository.trash == [trashed])
+        #expect(repository.notes.isEmpty)
     }
 
-    @Test("given restore failed banner when undo tapped again then does not retry the restore")
-    func restoreFailureIsDefinitive() async {
-        let repository = FakeNoteRepository(saveFailure: .storageUnavailable, finishesStreams: true)
-        let viewModel = makeViewModel(repository: repository)
-        viewModel.send(.noteDeleted(NoteDeletion(note: .fixture())))
+    @Test("given the note no longer exists when undo tapped then shows restore failed banner")
+    func undoOfMissingNoteShowsRestoreFailed() async {
+        let note = Note.fixture()
+        let repository = FakeNoteRepository(finishesStreams: true)
+        let viewModel = await makeViewModelShowingBanner(of: note, repository: repository)
+
+        viewModel.send(.undoTapped)
+        await waitUntil { viewModel.state.banner == .restoreFailed }
+
+        #expect(viewModel.state.banner == .restoreFailed)
+        #expect(repository.restoreCalls == [note.id])
+        #expect(repository.notes.isEmpty)
+    }
+
+    @Test("given restore failed banner when undo tapped again then does not retry and the note stays in the trash")
+    func restoreFailureIsNotRetried() async {
+        let trashed = TrashedNote.fixture()
+        let repository = FakeNoteRepository(
+            finishesStreams: true, trash: [trashed], restoreFailure: .storageUnavailable)
+        let viewModel = await makeViewModelShowingBanner(of: trashed.note, repository: repository)
         viewModel.send(.undoTapped)
         await waitUntil { viewModel.state.banner == .restoreFailed }
 
         viewModel.send(.undoTapped)
         await yieldMany()
 
-        #expect(repository.saveCallCount == 1)
+        #expect(repository.restoreCalls == [trashed.id])
+        #expect(repository.trash == [trashed])
         #expect(viewModel.state.banner == .restoreFailed)
     }
 
@@ -233,16 +307,17 @@ struct NoteListViewModelBannerTests {
         #expect(clock.sleeperCount == 0)
     }
 
-    // MARK: - Acciones que dan la eliminación por definitiva (RF-20 a RF-23)
+    // MARK: - Acciones que ocultan el aviso (spec 003, RF-20 a RF-23; spec 014, RF-11, RF-12)
 
-    @Test("given deleted banner visible when note tapped then hides banner, opens the note and undo restores nothing")
+    @Test(
+        "given deleted banner visible when note tapped then hides banner, opens the note and the note stays in the trash"
+    )
     func noteTappedHidesBanner() async {
-        let repository = FakeNoteRepository(finishesStreams: true)
-        let viewModel = makeViewModel(repository: repository)
+        let trashed = TrashedNote.fixture()
+        let repository = FakeNoteRepository(finishesStreams: true, trash: [trashed])
+        let viewModel = await makeViewModelShowingBanner(of: trashed.note, repository: repository)
         let other = Note.fixture(title: "Otra")
         var effects = viewModel.effects().makeAsyncIterator()
-        viewModel.send(.noteDeleted(NoteDeletion(note: .fixture())))
-        await waitForBannerTimeout()
 
         viewModel.send(.noteTapped(other))
 
@@ -250,19 +325,17 @@ struct NoteListViewModelBannerTests {
         #expect(await effects.next() == .open(.note(other)))
         #expect(clock.sleeperCount == 0)
 
-        viewModel.send(.undoTapped)
-        await yieldMany()
-
-        #expect(repository.saveCallCount == 0)
+        await expectOnlyInTrash(trashed, in: repository, of: viewModel)
     }
 
-    @Test("given deleted banner visible when new note tapped then hides banner, opens new note and undo restores nothing")
+    @Test(
+        "given deleted banner visible when new note tapped then hides banner, opens new note and the note stays in the trash"
+    )
     func newNoteTappedHidesBanner() async {
-        let repository = FakeNoteRepository(finishesStreams: true)
-        let viewModel = makeViewModel(repository: repository)
+        let trashed = TrashedNote.fixture()
+        let repository = FakeNoteRepository(finishesStreams: true, trash: [trashed])
+        let viewModel = await makeViewModelShowingBanner(of: trashed.note, repository: repository)
         var effects = viewModel.effects().makeAsyncIterator()
-        viewModel.send(.noteDeleted(NoteDeletion(note: .fixture())))
-        await waitForBannerTimeout()
 
         viewModel.send(.newNoteTapped)
 
@@ -270,19 +343,17 @@ struct NoteListViewModelBannerTests {
         #expect(await effects.next() == .open(.newNote(category: nil)))
         #expect(clock.sleeperCount == 0)
 
-        viewModel.send(.undoTapped)
-        await yieldMany()
-
-        #expect(repository.saveCallCount == 0)
+        await expectOnlyInTrash(trashed, in: repository, of: viewModel)
     }
 
-    @Test("given deleted banner visible when settings tapped then hides banner, opens settings and undo restores nothing")
+    @Test(
+        "given deleted banner visible when settings tapped then hides banner, opens settings and the note stays in the trash"
+    )
     func settingsTappedHidesBanner() async {
-        let repository = FakeNoteRepository(finishesStreams: true)
-        let viewModel = makeViewModel(repository: repository)
+        let trashed = TrashedNote.fixture()
+        let repository = FakeNoteRepository(finishesStreams: true, trash: [trashed])
+        let viewModel = await makeViewModelShowingBanner(of: trashed.note, repository: repository)
         var effects = viewModel.effects().makeAsyncIterator()
-        viewModel.send(.noteDeleted(NoteDeletion(note: .fixture())))
-        await waitForBannerTimeout()
 
         viewModel.send(.settingsTapped)
 
@@ -290,10 +361,7 @@ struct NoteListViewModelBannerTests {
         #expect(await effects.next() == .open(.settings))
         #expect(clock.sleeperCount == 0)
 
-        viewModel.send(.undoTapped)
-        await yieldMany()
-
-        #expect(repository.saveCallCount == 0)
+        await expectOnlyInTrash(trashed, in: repository, of: viewModel)
     }
 
     @Test("given first effects subscription cancelled when resubscribing then settings tapped reaches the new stream")
@@ -310,22 +378,18 @@ struct NoteListViewModelBannerTests {
         #expect(await effects.next() == .open(.settings))
     }
 
-    @Test("given deleted banner visible when app moves to background then hides banner and undo restores nothing")
+    @Test("given deleted banner visible when app moves to background then hides banner and the note stays in the trash")
     func movedToBackgroundHidesBanner() async {
-        let repository = FakeNoteRepository(finishesStreams: true)
-        let viewModel = makeViewModel(repository: repository)
-        viewModel.send(.noteDeleted(NoteDeletion(note: .fixture())))
-        await waitForBannerTimeout()
+        let trashed = TrashedNote.fixture()
+        let repository = FakeNoteRepository(finishesStreams: true, trash: [trashed])
+        let viewModel = await makeViewModelShowingBanner(of: trashed.note, repository: repository)
 
         viewModel.send(.movedToBackground)
 
         #expect(viewModel.state.banner == nil)
         #expect(clock.sleeperCount == 0)
 
-        viewModel.send(.undoTapped)
-        await yieldMany()
-
-        #expect(repository.saveCallCount == 0)
+        await expectOnlyInTrash(trashed, in: repository, of: viewModel)
     }
 
     // MARK: - Eliminación repetida
@@ -372,7 +436,7 @@ struct NoteListViewModelBannerTests {
     @Test("given the only note was deleted when undo tapped then the note returns and state is no longer empty")
     func undoOnlyNoteLeavesEmptyState() async {
         let note = Note.fixture()
-        let repository = FakeNoteRepository()
+        let repository = FakeNoteRepository(trash: [.fixture(note)])
         let viewModel = makeViewModel(repository: repository)
         let observation = Task { await viewModel.start() }
         await waitUntil { viewModel.state.isEmpty }

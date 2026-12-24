@@ -14,7 +14,7 @@ struct NoteEditorViewModelTests {
     private let settings = FakeSettingsRepository()
     /// Fecha que `SaveNoteUseCase` pone a lo que guarda; distinta de la apertura del editor (`Date.fixture`).
     private let savedAt = Date.fixture.addingTimeInterval(120)
-    /// Fecha que `DeleteNoteUseCase` pone a la copia de una nota que nunca se guardó.
+    /// Fecha de entrada en la papelera, y de edición de una nota que nunca se guardó (`DeleteNoteUseCase`).
     private let deletedAt = Date.fixture.addingTimeInterval(300)
 
     private func makeViewModel(_ destination: NoteEditorTarget = .newNote(category: nil)) -> NoteEditorViewModel {
@@ -327,9 +327,11 @@ struct NoteEditorViewModelTests {
 
         #expect(await effects.next() == .close)
     }
-    // MARK: - Eliminar (spec 003)
+    // MARK: - Eliminar (spec 003; spec 014, RF-1 a RF-9)
 
-    @Test("given existing note with unsaved changes when delete tapped then deletes it and emits deleted with the written copy")
+    @Test(
+        "given existing note with unsaved changes when delete tapped then it enters the trash as written and emits deleted"
+    )
     func deleteExistingNoteEmitsDeletedCopy() async {
         let note = Note.fixture(
             title: "Compras", blocks: [.text("Leche")], color: .lavender, category: .work, sequence: 7)
@@ -351,11 +353,12 @@ struct NoteEditorViewModelTests {
             sequence: 7
         )
         #expect(await effects.next() == .deleted(expected))
-        #expect(repository.deletedIDs == [note.id])
+        #expect(repository.trash == [TrashedNote(note: expected, deletedAt: deletedAt)])
+        #expect(repository.deletedIDs.isEmpty)
         #expect(repository.saveCallCount == 0)
     }
 
-    @Test("given new note with text never saved when delete tapped then emits deleted copy without deleting")
+    @Test("given new note with text never saved when delete tapped then it enters the trash and emits deleted")
     func deleteUnsavedNewNoteEmitsCopy() async throws {
         let repository = FakeNoteRepository(nextSequence: 4)
         let viewModel = NoteEditorViewModel(
@@ -385,11 +388,12 @@ struct NoteEditorViewModelTests {
         #expect(copy.color == .aqua)
         #expect(copy.updatedAt == deletedAt)
         #expect(copy.sequence == 4)
+        #expect(repository.trash == [TrashedNote(note: copy, deletedAt: deletedAt)])
         #expect(repository.deletedIDs.isEmpty)
         #expect(repository.saveCallCount == 0)
     }
 
-    @Test("given empty new note when delete tapped then closes without deleted effect")
+    @Test("given empty new note when delete tapped then closes without deleted effect or entering the trash")
     func deleteEmptyNewNoteCloses() async {
         let viewModel = makeViewModel()
         var effects = viewModel.effects().makeAsyncIterator()
@@ -397,7 +401,44 @@ struct NoteEditorViewModelTests {
         viewModel.send(.deleteTapped)
 
         #expect(await effects.next() == .close)
+        #expect(repository.moveToTrashCalls.isEmpty)
         #expect(repository.deletedIDs.isEmpty)
+        #expect(repository.saveCallCount == 0)
+    }
+
+    @Test(
+        "given new note autosaved and then emptied when delete tapped then closes and it is deleted without entering the trash"
+    )
+    func deleteEmptiedNewNoteDiscards() async throws {
+        let viewModel = makeViewModel()
+        var effects = viewModel.effects().makeAsyncIterator()
+        viewModel.send(.titleChanged("Compras"))
+        await waitForScheduledSave()
+        clock.advance(by: .seconds(1))
+        await waitUntil { viewModel.state.saveStatus == .saved }
+        let created = try #require(repository.notes.first)
+        viewModel.send(.titleChanged(""))
+
+        viewModel.send(.deleteTapped)
+
+        #expect(await effects.next() == .close)
+        #expect(repository.operations == [.save([created.id]), .delete(created.id)])
+        #expect(repository.notes.isEmpty)
+        #expect(repository.trash.isEmpty)
+    }
+
+    @Test("given existing note emptied when delete tapped then its last saved version enters the trash")
+    func deleteEmptiedExistingNoteKeepsLastSaved() async {
+        let note = Note.fixture(title: "Compras", blocks: [.text("Leche")], color: .lavender)
+        let viewModel = makeViewModel(.note(note))
+        var effects = viewModel.effects().makeAsyncIterator()
+        viewModel.send(.titleChanged(""))
+        viewModel.send(.contentChanged(plainText: "", selection: 0..<0))
+
+        viewModel.send(.deleteTapped)
+
+        #expect(await effects.next() == .deleted(note))
+        #expect(repository.trash == [TrashedNote(note: note, deletedAt: deletedAt)])
         #expect(repository.saveCallCount == 0)
     }
 
@@ -417,12 +458,12 @@ struct NoteEditorViewModelTests {
         clock.advance(by: .seconds(1))
         await yieldMany()
 
-        #expect(repository.operations == [.delete(note.id)])
+        #expect(repository.operations == [.moveToTrash(note.id)])
         #expect(repository.saveCallCount == 0)
         #expect(clock.sleeperCount == 0)
     }
 
-    @Test("given a save in progress when delete tapped then deletes only after the save finishes")
+    @Test("given a save in progress when delete tapped then it enters the trash only after the save finishes")
     func deleteWaitsForSaveInProgress() async {
         let note = Note.fixture(title: "Compras")
         let viewModel = makeViewModel(.note(note))
@@ -435,18 +476,21 @@ struct NoteEditorViewModelTests {
 
         viewModel.send(.deleteTapped)
         await yieldMany()
-        let deletedWhileSaving = repository.deletedIDs
+        let movedWhileSaving = repository.moveToTrashCalls
         repository.releaseSaves()
 
         #expect(await effects.next() == .deleted(.fixture(id: note.id, title: "Compras del sábado", updatedAt: savedAt)))
-        #expect(deletedWhileSaving.isEmpty)
-        #expect(repository.operations == [.save([note.id]), .delete(note.id)])
+        #expect(movedWhileSaving.isEmpty)
+        #expect(repository.operations == [.save([note.id]), .moveToTrash(note.id)])
     }
 
-    @Test("given delete fails when delete tapped then presents error, keeps content and emits nothing")
-    func deleteFailurePresentsError() async {
-        repository.failDeletes(with: .storageUnavailable)
+    @Test(
+        "given moving to the trash fails when delete tapped then keeps the note and the content, presents error and emits nothing"
+    )
+    func deleteFailurePresentsError() async throws {
         let note = Note.fixture(title: "Compras", blocks: [.text("Leche")])
+        try await repository.save([note])
+        repository.failMoveToTrash(with: .storageUnavailable)
         let viewModel = makeViewModel(.note(note))
         let stream = viewModel.effects()
         viewModel.send(.titleChanged("Compras del sábado"))
@@ -456,13 +500,15 @@ struct NoteEditorViewModelTests {
 
         #expect(viewModel.state.title == "Compras del sábado")
         #expect(viewModel.state.content.blocks == [.text("Leche")])
+        #expect(repository.notes == [note])
+        #expect(repository.trash.isEmpty)
         #expect(repository.deletedIDs.isEmpty)
         await expectNoEffect(in: stream, of: viewModel)
     }
 
     @Test("given delete failed with unsaved changes when one second passes then autosave saves them")
     func autosaveResumesAfterDeleteFailure() async throws {
-        repository.failDeletes(with: .storageUnavailable)
+        repository.failMoveToTrash(with: .storageUnavailable)
         let note = Note.fixture(title: "Compras")
         let viewModel = makeViewModel(.note(note))
         viewModel.send(.titleChanged("Compras del sábado"))
@@ -480,7 +526,7 @@ struct NoteEditorViewModelTests {
 
     @Test("given delete error presented when dismissed then hides the error")
     func deleteErrorDismissedHidesError() async {
-        repository.failDeletes(with: .storageUnavailable)
+        repository.failMoveToTrash(with: .storageUnavailable)
         let viewModel = makeViewModel(.note(.fixture()))
         viewModel.send(.deleteTapped)
         await waitUntil { viewModel.state.isDeleteErrorPresented }
@@ -490,7 +536,7 @@ struct NoteEditorViewModelTests {
         #expect(viewModel.state.isDeleteErrorPresented == false)
     }
 
-    @Test("given delete tapped twice in a row then deletes only once")
+    @Test("given delete tapped twice in a row then moves it to the trash only once")
     func doubleDeleteTapDeletesOnce() async {
         let note = Note.fixture()
         let viewModel = makeViewModel(.note(note))
@@ -501,7 +547,7 @@ struct NoteEditorViewModelTests {
 
         #expect(await effects.next() == .deleted(note))
         await yieldMany()
-        #expect(repository.deletedIDs == [note.id])
+        #expect(repository.operations == [.moveToTrash(note.id)])
         _ = viewModel.effects()
         #expect(await effects.next() == nil)
     }
@@ -519,7 +565,7 @@ struct NoteEditorViewModelTests {
         #expect(await effects.next() == .deleted(.fixture(id: note.id, title: "Compras del sábado")))
         await yieldMany()
         #expect(repository.saveCallCount == 0)
-        #expect(repository.operations == [.delete(note.id)])
+        #expect(repository.operations == [.moveToTrash(note.id)])
         _ = viewModel.effects()
         #expect(await effects.next() == nil)
     }

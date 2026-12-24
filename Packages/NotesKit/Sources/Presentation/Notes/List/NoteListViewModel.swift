@@ -23,7 +23,6 @@ final class NoteListViewModel {
     private let observeNotes: ObserveNotesUseCase
     private let seedSampleNotes: SeedSampleNotesUseCase
     private let restoreNote: RestoreNoteUseCase
-    private let deleteNoteImages: DeleteNoteImagesUseCase
     private let imagePurge: NoteImagePurge
     private let setNotesViewMode: SetNotesViewModeUseCase
     private let observeNotesViewMode: ObserveNotesViewModeUseCase
@@ -33,7 +32,6 @@ final class NoteListViewModel {
         observeNotes: ObserveNotesUseCase,
         seedSampleNotes: SeedSampleNotesUseCase,
         restoreNote: RestoreNoteUseCase,
-        deleteNoteImages: DeleteNoteImagesUseCase,
         imagePurge: NoteImagePurge,
         getNotesViewMode: GetNotesViewModeUseCase,
         setNotesViewMode: SetNotesViewModeUseCase,
@@ -43,7 +41,6 @@ final class NoteListViewModel {
         self.observeNotes = observeNotes
         self.seedSampleNotes = seedSampleNotes
         self.restoreNote = restoreNote
-        self.deleteNoteImages = deleteNoteImages
         self.imagePurge = imagePurge
         self.setNotesViewMode = setNotesViewMode
         self.observeNotesViewMode = observeNotesViewMode
@@ -65,7 +62,7 @@ final class NoteListViewModel {
         case .retryTapped:
             reloadToken &+= 1
         case .newNoteTapped:
-            // Abrir otra pantalla deja la eliminación como definitiva (spec 003, RF-20, RF-21).
+            // Abrir otra pantalla oculta el aviso; la nota sigue en la papelera (spec 003, RF-20, RF-21; spec 014, RF-11).
             hideBanner()
             // La nota nueva toma la categoría del filtro seleccionado (spec 009, RF-26 a RF-28).
             emit(.open(.newNote(category: state.selectedCategory)))
@@ -78,8 +75,7 @@ final class NoteListViewModel {
             showBanner(.deleted(deletion.note))
         case .undoTapped:
             guard case .deleted(let note) = state.banner else { return }
-            // Recuperar la nota conserva sus imágenes: no es una eliminación definitiva (RF-48).
-            hideBanner(isFinal: false)
+            hideBanner()
             Task { await restore(note) }
         case .voiceOverChanged(let isRunning):
             guard isRunning != isVoiceOverRunning else { return }
@@ -100,7 +96,7 @@ final class NoteListViewModel {
             guard category != state.selectedCategory, state.areFiltersEnabled else { return }
             selectFilter(category)
         case .settingsTapped:
-            // Como "Nueva nota": abrir otra pantalla deja la eliminación como definitiva (spec 003, RF-20).
+            // Sin aviso no se puede deshacer algo que se elimine definitivamente en la papelera (spec 014, RF-12).
             hideBanner()
             emit(.open(.settings))
         case .viewModeTapped(let mode):
@@ -206,41 +202,24 @@ final class NoteListViewModel {
 
     private func restore(_ note: Note) async {
         do {
-            try await restoreNote(note)
+            try await restoreNote(id: note.id)
         } catch {
-            // `error` es `AppError` (typed throws): mensaje sin detalles técnicos y la nota se da por perdida (RF-30, RF-31).
+            // `error` es `AppError` (typed throws): mensaje sin detalles técnicos y la nota
+            // sigue en la papelera (spec 014, RF-14, RF-15).
             showBanner(.restoreFailed)
         }
     }
 
     private func showBanner(_ banner: NoteListBanner) {
-        // Otro aviso sustituye al de una eliminación: esa queda definitiva.
-        if case .deleted(let previous) = state.banner, banner != state.banner {
-            deleteImages(of: previous)
-        }
         state.banner = banner
         scheduleBannerTimeout()
     }
 
-    /// Ocultar el aviso descarta la copia: la eliminación queda definitiva (RF-14, RF-23) y se
-    /// borran los archivos de sus imágenes (spec 010, RF-48), salvo al recuperarla con "Deshacer".
-    private func hideBanner(isFinal: Bool = true) {
+    /// La nota sigue en la papelera, con sus imágenes (spec 014, RF-7, RF-11).
+    private func hideBanner() {
         bannerTimeout?.cancel()
         bannerTimeout = nil
-        if isFinal, case .deleted(let note) = state.banner {
-            deleteImages(of: note)
-        }
         state.banner = nil
-    }
-
-    private func deleteImages(of note: Note) {
-        guard !note.imageIDs.isEmpty else { return }
-        let deleteNoteImages = deleteNoteImages
-        Task {
-            // `try?` justificado (plan 010, D-24): si falla, solo queda un archivo sin nota, que la
-            // limpieza del siguiente arranque elimina. No se muestra al usuario.
-            try? await deleteNoteImages(for: note)
-        }
     }
 
     /// Con VoiceOver activo el aviso no caduca (RF-13); si no, se oculta a los 5 s (RF-12).

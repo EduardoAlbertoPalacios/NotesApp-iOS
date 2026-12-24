@@ -30,6 +30,12 @@ extension Note {
     }
 }
 
+extension TrashedNote {
+    static func fixture(_ note: Note = .fixture(), deletedAt: Date = .fixture) -> TrashedNote {
+        TrashedNote(note: note, deletedAt: deletedAt)
+    }
+}
+
 extension Calendar {
     /// Gregoriano en UTC: las pruebas no dependen de la zona del simulador.
     static let fixtureUTC: Calendar = {

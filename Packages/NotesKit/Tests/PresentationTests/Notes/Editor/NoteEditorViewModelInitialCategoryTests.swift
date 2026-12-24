@@ -188,5 +188,6 @@ struct NoteEditorViewModelInitialCategoryTests {
         #expect(await effects.next() == .close)
         #expect(repository.saveCallCount == 0)
         #expect(repository.deletedIDs.isEmpty)
+        #expect(repository.moveToTrashCalls.isEmpty)
     }
 }

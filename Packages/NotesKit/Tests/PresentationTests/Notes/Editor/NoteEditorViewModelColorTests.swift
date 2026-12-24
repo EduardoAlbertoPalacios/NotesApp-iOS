@@ -227,6 +227,23 @@ struct NoteEditorViewModelColorTests {
         #expect(saved.color == .pink)
     }
 
+    @Test(
+        "given another color applied and not saved yet when delete tapped then the note enters the trash with that color"
+    )
+    func deleteAfterApplyKeepsColor() async {
+        let note = Note.fixture(color: .mint, sequence: 3)
+        let viewModel = makeViewModel(.note(note))
+        var effects = viewModel.effects().makeAsyncIterator()
+        apply(.pink, in: viewModel)
+
+        viewModel.send(.deleteTapped)
+
+        let expected = Note.fixture(id: note.id, color: .pink, sequence: 3)
+        #expect(await effects.next() == .deleted(expected))
+        #expect(repository.trash.map(\.note) == [expected])
+        #expect(repository.saveCallCount == 0)
+    }
+
     @Test("given a new note with the default color when typing and saving then the note is created with that color")
     func newNoteSavedWithDefaultColor() async throws {
         let viewModel = makeViewModel(settings: FakeSettingsRepository(defaultNoteColor: .plain))

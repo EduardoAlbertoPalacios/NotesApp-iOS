@@ -16,9 +16,7 @@ struct AppContainer {
     let setDefaultNoteColor: SetDefaultNoteColorUseCase
     /// Guarda las imágenes que se añaden a las notas (spec 010).
     let importNoteImage: ImportNoteImageUseCase
-    /// Borra los archivos de una nota eliminada para siempre y los que no son de ninguna nota (spec 010, D-24).
-    let deleteNoteImages: DeleteNoteImagesUseCase
-    /// Una sola para toda la app: la limpieza se hace una vez por proceso, no por ventana.
+    /// Borra los archivos que no son de ninguna nota (spec 010, D-24). Una sola para toda la app: la limpieza se hace una vez por proceso, no por ventana.
     let imagePurge: NoteImagePurge
     /// Carga las imágenes para el editor y las tarjetas (spec 010, plan D-13).
     let noteImageLoader: NoteImageLoader
@@ -86,7 +84,6 @@ struct AppContainer {
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settingsRepository),
             setDefaultNoteColor: SetDefaultNoteColorUseCase(settings: settingsRepository),
             importNoteImage: ImportNoteImageUseCase(repository: imageRepository),
-            deleteNoteImages: DeleteNoteImagesUseCase(repository: imageRepository),
             imagePurge: NoteImagePurge(
                 purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: noteRepository, images: imageRepository)),
             noteImageLoader: NoteImageLoader(loadData: LoadNoteImageDataUseCase(repository: imageRepository)),

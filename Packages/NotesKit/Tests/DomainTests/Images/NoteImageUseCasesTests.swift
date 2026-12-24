@@ -66,42 +66,6 @@ struct NoteImageUseCasesTests {
         }
     }
 
-    // MARK: - DeleteNoteImagesUseCase (RF-48)
-
-    @Test("given a note with images when deleting its images then deletes exactly those ids")
-    func deleteNoteImagesDeletesItsIDs() async throws {
-        let first = NoteImage.fixture()
-        let second = NoteImage.fixture()
-        let unrelated = NoteImageID()
-        let repository = FakeNoteImageRepository(images: [first.id: bytes, second.id: bytes, unrelated: bytes])
-        let note = Note.fixture(blocks: [.image(first), .text("a"), .image(second)])
-
-        try await DeleteNoteImagesUseCase(repository: repository)(for: note)
-
-        #expect(repository.deletedBatches == [[first.id, second.id]])
-        #expect(repository.currentIDs == [unrelated])
-    }
-
-    @Test("given a note without images when deleting its images then does not call the repository")
-    func deleteNoteImagesWithoutImagesDoesNothing() async throws {
-        let repository = FakeNoteImageRepository(deleteFailure: .storageUnavailable)
-        let note = Note.fixture(blocks: [.text("a"), .task(NoteTask(text: "b"))])
-
-        try await DeleteNoteImagesUseCase(repository: repository)(for: note)
-
-        #expect(repository.deletedBatches.isEmpty)
-    }
-
-    @Test("given the repository fails when deleting a note's images then throws its error")
-    func deleteNoteImagesPropagatesError() async {
-        let image = NoteImage.fixture()
-        let repository = FakeNoteImageRepository(images: [image.id: bytes], deleteFailure: .storageUnavailable)
-
-        await #expect(throws: AppError.storageUnavailable) {
-            try await DeleteNoteImagesUseCase(repository: repository)(for: .fixture(blocks: [.image(image)]))
-        }
-    }
-
     // MARK: - PurgeUnusedNoteImagesUseCase (D-24)
 
     @Test("given stored images used by several notes and orphans when purging then deletes only the orphans")

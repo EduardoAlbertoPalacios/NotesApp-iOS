@@ -30,7 +30,6 @@ struct NoteListViewModelSearchTests {
                 dateProvider: FixedDateProvider()
             ),
             restoreNote: RestoreNoteUseCase(repository: repository),
-            deleteNoteImages: DeleteNoteImagesUseCase(repository: FakeNoteImageRepository()),
             imagePurge: NoteImagePurge(purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: FakeNoteImageRepository())),
             getNotesViewMode: GetNotesViewModeUseCase(settings: settings),
             setNotesViewMode: SetNotesViewModeUseCase(settings: settings),
@@ -176,7 +175,7 @@ struct NoteListViewModelSearchTests {
         let observation = await startObserving(viewModel)
         viewModel.send(.searchTextChanged("re"))
 
-        try await repository.delete(id: meeting.id)
+        try await repository.moveToTrash(meeting, at: .fixture)
         await waitUntil { viewModel.state.notes.count == 2 }
 
         #expect(viewModel.state.results == [ideas])
@@ -190,7 +189,7 @@ struct NoteListViewModelSearchTests {
         let viewModel = makeViewModel(repository: repository)
         let observation = await startObserving(viewModel)
         viewModel.send(.searchTextChanged("reu"))
-        try await repository.delete(id: meeting.id)
+        try await repository.moveToTrash(meeting, at: .fixture)
         await waitUntil { viewModel.state.notes.count == 2 }
         viewModel.send(.noteDeleted(NoteDeletion(note: meeting)))
 
@@ -208,7 +207,7 @@ struct NoteListViewModelSearchTests {
         let viewModel = makeViewModel(repository: repository)
         let observation = await startObserving(viewModel)
         viewModel.send(.searchTextChanged("reu"))
-        try await repository.delete(id: shopping.id)
+        try await repository.moveToTrash(shopping, at: .fixture)
         await waitUntil { viewModel.state.notes.count == 2 }
         viewModel.send(.noteDeleted(NoteDeletion(note: shopping)))
 
@@ -271,7 +270,7 @@ struct NoteListViewModelSearchTests {
         viewModel.send(.searchTextChanged("reu"))
         await waitForSleepers()
 
-        try await repository.delete(id: meeting.id)
+        try await repository.moveToTrash(meeting, at: .fixture)
         await waitUntil { viewModel.state.notes.isEmpty }
 
         #expect(viewModel.state.searchText == "")

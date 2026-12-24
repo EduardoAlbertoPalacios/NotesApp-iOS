@@ -63,11 +63,11 @@ El protocolo y su implementación van en un solo commit, porque por separado el 
 
 ## Paso 3 — Eliminar mueve a la papelera (`feat(presentation)`)
 
-- [ ] **T-11 · Eliminar y restaurar** — *yo* · depende de T-10 · RF-1 a RF-7, RF-9, RF-13, RF-29 · D-10, D-11
+- [x] **T-11 · Eliminar y restaurar** — *yo* · depende de T-10 · RF-1 a RF-7, RF-9, RF-13, RF-29 · D-10, D-11
   `DeleteNoteUseCase` usa `moveToTrash`, con el color del editor; `RestoreNoteUseCase` recibe el `id`.
-- [ ] **T-12 · Aviso de "Mis notas"** — *yo* · depende de T-11 · RF-10 a RF-15, RF-67 · D-17
+- [x] **T-12 · Aviso de "Mis notas"** — *yo* · depende de T-11 · RF-10 a RF-15, RF-67 · D-17
   Texto y anuncio "Nota movida a la papelera"; ocultar el aviso ya no borra nada. Se quita `deleteNoteImages` de `NoteListViewModel`, `NoteListRoute`, `AppContainer` y `NotesAppApp`, y se elimina `DeleteNoteImagesUseCase`.
-- [ ] **T-13 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-12
+- [x] **T-13 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-12
   Se adaptan las de eliminar, deshacer, aviso e imágenes. Nuevas: nota nunca guardada, vaciada y nueva vacía; color sin guardar; ocultar el aviso por cada vía conserva la nota y sus imágenes; fallo de "Deshacer".
   **Hecho cuando:** las unitarias de los tres targets en verde y commit `feat(presentation): move deleted notes to trash`.
 

@@ -60,7 +60,6 @@ struct NoteListViewModelFilterTests {
                 dateProvider: FixedDateProvider()
             ),
             restoreNote: RestoreNoteUseCase(repository: repository),
-            deleteNoteImages: DeleteNoteImagesUseCase(repository: FakeNoteImageRepository()),
             imagePurge: NoteImagePurge(purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: FakeNoteImageRepository())),
             getNotesViewMode: GetNotesViewModeUseCase(settings: settings),
             setNotesViewMode: SetNotesViewModeUseCase(settings: settings),
@@ -485,7 +484,7 @@ struct NoteListViewModelFilterTests {
         let observation = await startObserving(viewModel)
         viewModel.send(.filterTapped(.personal))
 
-        try await repository.delete(id: personalMeeting.id)
+        try await repository.moveToTrash(personalMeeting, at: .fixture)
         await waitUntil { viewModel.state.notes.count == 3 }
 
         #expect(viewModel.state.selectedCategory == .personal)
@@ -500,7 +499,7 @@ struct NoteListViewModelFilterTests {
         let viewModel = makeViewModel(repository: repository)
         let observation = await startObserving(viewModel)
         viewModel.send(.filterTapped(.personal))
-        try await repository.delete(id: personalMeeting.id)
+        try await repository.moveToTrash(personalMeeting, at: .fixture)
         await waitUntil { viewModel.state.notes.count == 3 }
         viewModel.send(.noteDeleted(NoteDeletion(note: personalMeeting)))
 
@@ -518,7 +517,7 @@ struct NoteListViewModelFilterTests {
         let viewModel = makeViewModel(repository: repository)
         let observation = await startObserving(viewModel)
         viewModel.send(.filterTapped(.work))
-        try await repository.delete(id: personalMeeting.id)
+        try await repository.moveToTrash(personalMeeting, at: .fixture)
         await waitUntil { viewModel.state.notes.count == 3 }
         viewModel.send(.noteDeleted(NoteDeletion(note: personalMeeting)))
 
@@ -555,7 +554,7 @@ struct NoteListViewModelFilterTests {
         let observation = await startObserving(viewModel)
         viewModel.send(.filterTapped(.work))
 
-        try await repository.delete(id: workMeeting.id)
+        try await repository.moveToTrash(workMeeting, at: .fixture)
         await waitUntil { viewModel.state.notes.isEmpty }
 
         #expect(viewModel.state.selectedCategory == nil)
@@ -572,7 +571,7 @@ struct NoteListViewModelFilterTests {
         let viewModel = makeViewModel(repository: repository)
         let observation = await startObserving(viewModel)
         viewModel.send(.filterTapped(.work))
-        try await repository.delete(id: workMeeting.id)
+        try await repository.moveToTrash(workMeeting, at: .fixture)
         await waitUntil { viewModel.state.notes.isEmpty }
         viewModel.send(.noteDeleted(NoteDeletion(note: workMeeting)))
 
@@ -593,7 +592,7 @@ struct NoteListViewModelFilterTests {
         var effects = viewModel.effects().makeAsyncIterator()
         viewModel.send(.filterTapped(.work))
         #expect(await effects.next() == .announce(.notes(1)))
-        try await repository.delete(id: workMeeting.id)
+        try await repository.moveToTrash(workMeeting, at: .fixture)
         await waitUntil { viewModel.state.notes.isEmpty }
 
         viewModel.send(.newNoteTapped)

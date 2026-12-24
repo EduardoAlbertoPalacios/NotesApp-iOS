@@ -24,7 +24,6 @@ struct NotesAppApp: App {
                         observeNotes: container.observeNotes,
                         seedSampleNotes: container.seedSampleNotes,
                         restoreNote: container.restoreNote,
-                        deleteNoteImages: container.deleteNoteImages,
                         imagePurge: container.imagePurge,
                         getNotesViewMode: container.getNotesViewMode,
                         setNotesViewMode: container.setNotesViewMode,

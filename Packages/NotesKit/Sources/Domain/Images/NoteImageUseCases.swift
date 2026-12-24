@@ -27,21 +27,6 @@ public struct LoadNoteImageDataUseCase: Sendable {
     }
 }
 
-/// Borra los archivos de las imágenes de una nota eliminada de forma definitiva (spec 010, RF-48).
-public struct DeleteNoteImagesUseCase: Sendable {
-    private let repository: any NoteImageRepository
-
-    public init(repository: any NoteImageRepository) {
-        self.repository = repository
-    }
-
-    public func callAsFunction(for note: Note) async throws(AppError) {
-        let ids = note.imageIDs
-        guard !ids.isEmpty else { return }
-        try await repository.delete(ids)
-    }
-}
-
 /// Borra las imágenes que no aparecen en ninguna nota guardada, tampoco en la papelera (plan 010, D-24;
 /// spec 014, RF-7): las que se
 /// insertaron y nunca se guardaron, o las que se quitaron de una nota y ya no se pueden deshacer.
