@@ -202,4 +202,38 @@ struct UnavailableNoteRepositoryTests {
             try await repository.nextSequence()
         }
     }
+
+    @Test("given unavailable storage when observing the trash then emits storage unavailable failure")
+    func observeTrashEmitsFailure() async {
+        var results = DataAssembly.makeUnavailableNoteRepository().observeTrash().makeAsyncIterator()
+
+        #expect(await results.next() == .failure(.storageUnavailable))
+    }
+
+    @Test("given unavailable storage when moving to trash then throws storage unavailable")
+    func moveToTrashThrows() async {
+        let repository = DataAssembly.makeUnavailableNoteRepository()
+
+        await #expect(throws: AppError.storageUnavailable) {
+            try await repository.moveToTrash(.fixture(), at: .fixture)
+        }
+    }
+
+    @Test("given unavailable storage when restoring then throws storage unavailable")
+    func restoreThrows() async {
+        let repository = DataAssembly.makeUnavailableNoteRepository()
+
+        await #expect(throws: AppError.storageUnavailable) {
+            try await repository.restore(id: UUID())
+        }
+    }
+
+    @Test("given unavailable storage when deleting from trash then throws storage unavailable")
+    func deleteFromTrashThrows() async {
+        let repository = DataAssembly.makeUnavailableNoteRepository()
+
+        await #expect(throws: AppError.storageUnavailable) {
+            try await repository.deleteFromTrash(ids: [UUID()])
+        }
+    }
 }

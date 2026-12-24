@@ -41,19 +41,19 @@ Desglose del [plan 014](plan.md) (aprobado el 2026-12-24). Cada tarea es una uni
 
 El protocolo y su implementación van en un solo commit, porque por separado el paquete no compila.
 
-- [ ] **T-04 · Modelos y contratos** — *yo* · RF-6, RF-49 · D-2, D-3, D-5, D-6, D-8, D-9
+- [x] **T-04 · Modelos y contratos** — *yo* · RF-6, RF-49 · D-2, D-3, D-5, D-6, D-8, D-9
   `AppError.notFound`, `TrashedNote` y `TrashRetention`. `NoteRepository`: `observeTrash()`, `moveToTrash(_:at:)`, `restore(id:)` y `deleteFromTrash(ids:)`. `SettingsRepository`: `trashRetention` y `setTrashRetention(_:)`.
-- [ ] **T-05 · Reglas de tiempo** — *yo* · depende de T-04 · RF-23, RF-25, RF-58, RF-65, CL-12, CL-13 · D-7
+- [x] **T-05 · Reglas de tiempo** — *yo* · depende de T-04 · RF-23, RF-25, RF-58, RF-65, CL-12, CL-13 · D-7
   `NoteTrash`: vencida, días que faltan, orden y selección de vencidas, con `now` y `Calendar` como parámetros.
-- [ ] **T-06 · Casos de uso** — *yo* · depende de T-05 · RF-37, RF-44, RF-60, RF-61, RF-64, RF-66 · D-12 a D-16
+- [x] **T-06 · Casos de uso** — *yo* · depende de T-05 · RF-37, RF-44, RF-60, RF-61, RF-64, RF-66 · D-12 a D-16
   `ObserveTrashUseCase`, `DeleteTrashedNotesUseCase`, `PurgeExpiredNotesUseCase`, `GetTrashRetentionUseCase` y `SetTrashRetentionUseCase`. `PurgeUnusedNoteImagesUseCase` cuenta las imágenes de la papelera y no borra nada si falla cualquiera de las dos lecturas.
-- [ ] **T-07 · Repositorio de notas** — *yo* · depende de T-04 · RF-2, RF-3, RF-7, RF-8, RF-29, RF-46 · D-3, D-4
+- [x] **T-07 · Repositorio de notas** — *yo* · depende de T-04 · RF-2, RF-3, RF-7, RF-8, RF-29, RF-46 · D-3, D-4
   Implementación en `NoteLocalDataSource`, `NoteRepositoryImpl` y `UnavailableNoteRepository`. `save` no toca `deletedAt`; `deleteFromTrash` comprueba dentro del actor que la nota siga en la papelera, y es un solo guardado.
-- [ ] **T-08 · Repositorio de ajustes** — *yo* · depende de T-04 · RF-59 a RF-62 · D-8, D-9
+- [x] **T-08 · Repositorio de ajustes** — *yo* · depende de T-04 · RF-59 a RF-62 · D-8, D-9
   `SettingsKey.trashRetention`; distingue ausente de ilegible, también si el valor es de otro tipo; repone el anterior si no se puede guardar.
-- [ ] **T-09 · Fakes** [P] — *test-writer* · depende de T-04
+- [x] **T-09 · Fakes** [P] — *test-writer* · depende de T-04
   `FakeNoteRepository` y `FakeSettingsRepository` en `DomainTests/Support` y `PresentationTests/Support`: papelera en memoria, plazo ausente o ilegible y fallos por operación.
-- [ ] **T-10 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-05 a T-09
+- [x] **T-10 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-05 a T-09
   - `NoteTrash`: justo antes y justo después de vencer; 0, 1 y N días; cambio de hora; reloj atrasado y adelantado; "Nunca"; orden.
   - Casos de uso: solo se borran las imágenes de las notas borradas de verdad; un fallo de imágenes no es un error; con "Nunca" o sin poder leer no se borra nada.
   - Limpieza de imágenes: conserva las de la papelera; si falla la lectura de la papelera, no borra ninguna.

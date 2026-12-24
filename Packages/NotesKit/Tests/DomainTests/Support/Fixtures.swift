@@ -29,3 +29,9 @@ extension Note {
         )
     }
 }
+
+extension TrashedNote {
+    static func fixture(_ note: Note = .fixture(), deletedAt: Date = .fixture) -> TrashedNote {
+        TrashedNote(note: note, deletedAt: deletedAt)
+    }
+}

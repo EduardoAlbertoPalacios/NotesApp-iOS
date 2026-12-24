@@ -17,3 +17,15 @@ extension AsyncStream<Result<[Note], AppError>>.Iterator {
         return nil
     }
 }
+
+extension AsyncStream<Result<[TrashedNote], AppError>>.Iterator {
+    /// Como `next(matching:)` de las notas, para la papelera.
+    mutating func next(matching expected: Set<TrashedNote>) async -> Set<TrashedNote>? {
+        while let result = await next() {
+            if case .success(let notes) = result, Set(notes) == expected {
+                return Set(notes)
+            }
+        }
+        return nil
+    }
+}
