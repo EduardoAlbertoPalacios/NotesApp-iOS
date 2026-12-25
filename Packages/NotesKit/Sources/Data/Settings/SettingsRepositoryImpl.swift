@@ -9,6 +9,7 @@ enum SettingsKey: String {
     case defaultNoteColor
     case themeMode
     case notesViewMode
+    case trashRetention
 }
 
 final class SettingsRepositoryImpl: SettingsRepository {
@@ -141,5 +142,30 @@ final class SettingsRepositoryImpl: SettingsRepository {
             self?.notesViewModeSubscribers.withLock { _ = $0.removeValue(forKey: id) }
         }
         return stream
+    }
+
+    var trashRetention: TrashRetention? {
+        get throws(AppError) {
+            // `object` y no `string`: un valor de otro tipo también es ilegible, no ausente (spec 014, RF-61).
+            guard let stored = defaults.object(forKey: SettingsKey.trashRetention.rawValue) else {
+                return nil
+            }
+            guard let rawValue = stored as? String, let retention = TrashRetention(rawValue: rawValue) else {
+                throw .corruptedData
+            }
+            return retention
+        }
+    }
+
+    func setTrashRetention(_ retention: TrashRetention) throws(AppError) {
+        let key = SettingsKey.trashRetention.rawValue
+        let previous = defaults.object(forKey: key)
+        defaults.set(retention.rawValue, forKey: key)
+        // `UserDefaults` no informa de fallos al escribir; se comprueba releyendo la clave.
+        guard defaults.string(forKey: key) == retention.rawValue else {
+            // Sigue vigente el anterior, también si la escritura quedó a medias (RF-62).
+            defaults.set(previous, forKey: key)
+            throw .storageUnavailable
+        }
     }
 }

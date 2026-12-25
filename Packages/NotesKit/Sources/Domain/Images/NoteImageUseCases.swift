@@ -27,22 +27,8 @@ public struct LoadNoteImageDataUseCase: Sendable {
     }
 }
 
-/// Borra los archivos de las imágenes de una nota eliminada de forma definitiva (spec 010, RF-48).
-public struct DeleteNoteImagesUseCase: Sendable {
-    private let repository: any NoteImageRepository
-
-    public init(repository: any NoteImageRepository) {
-        self.repository = repository
-    }
-
-    public func callAsFunction(for note: Note) async throws(AppError) {
-        let ids = note.imageIDs
-        guard !ids.isEmpty else { return }
-        try await repository.delete(ids)
-    }
-}
-
-/// Borra las imágenes que no aparecen en ninguna nota guardada (plan 010, D-24): las que se
+/// Borra las imágenes que no aparecen en ninguna nota guardada, tampoco en la papelera (plan 010, D-24;
+/// spec 014, RF-7): las que se
 /// insertaron y nunca se guardaron, o las que se quitaron de una nota y ya no se pueden deshacer.
 /// Solo es seguro cuando ningún editor puede tener una imagen importada y sin guardar: al arrancar.
 public struct PurgeUnusedNoteImagesUseCase: Sendable {
@@ -55,17 +41,35 @@ public struct PurgeUnusedNoteImagesUseCase: Sendable {
     }
 
     public func callAsFunction() async throws(AppError) {
-        var savedNotes: [Note]?
-        for await result in notes.observeNotes() {
-            savedNotes = try result.get()
-            break
+        // Las imágenes guardadas se listan antes que las notas, y la papelera a los dos lados de la
+        // lista: así una nota eliminada o restaurada entre lecturas aparece al menos en una.
+        let stored = try await images.storedIDs()
+        guard !stored.isEmpty else { return }
+        var used = Set<NoteImageID>()
+        // Sin alguna de las lecturas no se sabe qué imágenes se usan: no se borra nada.
+        guard let trashBefore = try await firstTrash() else { return }
+        guard let savedNotes = try await firstNotes() else { return }
+        guard let trashAfter = try await firstTrash() else { return }
+        for note in savedNotes + (trashBefore + trashAfter).map(\.note) {
+            used.formUnion(note.imageIDs)
         }
-        // Sin una lectura de las notas no se sabe qué imágenes se usan: no se borra nada.
-        guard let savedNotes else { return }
-        let used = savedNotes.reduce(into: Set<NoteImageID>()) { $0.formUnion($1.imageIDs) }
-        let unused = try await images.storedIDs().subtracting(used)
+        let unused = stored.subtracting(used)
         guard !unused.isEmpty else { return }
         try await images.delete(unused)
+    }
+
+    private func firstNotes() async throws(AppError) -> [Note]? {
+        for await result in notes.observeNotes() {
+            return try result.get()
+        }
+        return nil
+    }
+
+    private func firstTrash() async throws(AppError) -> [TrashedNote]? {
+        for await result in notes.observeTrash() {
+            return try result.get()
+        }
+        return nil
     }
 }
 

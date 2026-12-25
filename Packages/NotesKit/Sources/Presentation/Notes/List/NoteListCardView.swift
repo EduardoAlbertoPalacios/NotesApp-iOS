@@ -2,10 +2,18 @@ import Domain
 import SwiftUI
 
 /// Tarjeta de "Mis notas" en la vista "Lista" (spec 012, RF-17 a RF-31; Figma 55:880 claro y
-/// 62:311 oscuro): primera imagen, título, resumen de cuatro líneas y pie con categoría y fecha.
+/// 62:311 oscuro): primera imagen, título, resumen de cuatro líneas y pie. También es la de la
+/// papelera, que solo cambia el pie (spec 014, RF-24, plan D-20).
 struct NoteListCardView: View {
+    enum Footer: Equatable {
+        /// Categoría y fecha de última edición, en "Mis notas" (spec 012, RF-23 a RF-26).
+        case edited(String)
+        /// Días que faltan para que se elimine, o `nil` con el plazo "Nunca" (spec 014, RF-25).
+        case trash(String?)
+    }
+
     let note: Note
-    let dateText: String
+    let footer: Footer
 
     private static let cornerRadius: CGFloat = 20
 
@@ -21,7 +29,7 @@ struct NoteListCardView: View {
                 title
                 NoteSummaryText(blocks: note.blocks)
                     .foregroundStyle(note.color.onFill)
-                footer
+                footerView
             }
             .padding(16)
         }
@@ -30,7 +38,16 @@ struct NoteListCardView: View {
         .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
         // Una parada de VoiceOver por tarjeta, con el contenido completo aunque se vea recortado (RF-48, RF-49).
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(NoteCardAccessibility.label(for: note, dateText: dateText, includesCategory: true))
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var accessibilityLabel: String {
+        switch footer {
+        case .edited(let dateText):
+            NoteCardAccessibility.label(for: note, dateText: dateText, includesCategory: true)
+        case .trash(let daysLeftText):
+            NoteCardAccessibility.label(for: note, dateText: daysLeftText)
+        }
     }
 
     private var title: some View {
@@ -47,17 +64,32 @@ struct NoteListCardView: View {
         }
     }
 
+    @ViewBuilder
+    private var footerView: some View {
+        switch footer {
+        case .edited(let dateText):
+            editedFooter(dateText)
+        case .trash(let daysLeftText?):
+            // `onFill`, como la etiqueta: el gris no llega a 4,5:1 sobre Rosa (plan 012, D-14).
+            Text(daysLeftText)
+                .font(.caption)
+                .foregroundStyle(note.color.onFill)
+        case .trash(nil):
+            EmptyView()
+        }
+    }
+
     /// Etiqueta a la izquierda y fecha a la derecha; si no caben juntas, la fecha va debajo (RF-23 a RF-26).
-    private var footer: some View {
+    private func editedFooter(_ dateText: String) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 categoryTag
                 Spacer(minLength: 0)
-                date
+                date(dateText)
             }
             VStack(alignment: .leading, spacing: 8) {
                 categoryTag
-                date
+                date(dateText)
             }
         }
     }
@@ -75,7 +107,7 @@ struct NoteListCardView: View {
         }
     }
 
-    private var date: some View {
+    private func date(_ dateText: String) -> some View {
         Text(dateText)
             .font(.caption)
             .foregroundStyle(note.color.onFillSecondary)
@@ -142,7 +174,7 @@ private enum PreviewData {
     @MainActor static func cards(_ notes: [Note]) -> some View {
         ScrollView {
             VStack(spacing: 12) {
-                ForEach(notes) { NoteListCardView(note: $0, dateText: "Hoy, 9:41") }
+                ForEach(notes) { NoteListCardView(note: $0, footer: .edited("Hoy, 9:41")) }
             }
             .padding(24)
         }

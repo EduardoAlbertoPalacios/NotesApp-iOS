@@ -54,7 +54,7 @@ enum NoteListError: Equatable, Sendable {
 }
 
 enum NoteListBanner: Equatable, Sendable {
-    /// "Nota eliminada" con "Deshacer"; contiene la copia para recuperarla.
+    /// "Nota movida a la papelera" con "Deshacer" (spec 014, RF-10).
     case deleted(Note)
     /// "No se pudo recuperar la nota".
     case restoreFailed

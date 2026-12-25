@@ -7,10 +7,12 @@ import SwiftData
 /// ocurre en este actor, fuera del hilo principal; hacia fuera solo salen modelos de dominio.
 @ModelActor
 actor NoteLocalDataSource {
+    /// Las notas que no están en la papelera.
     func fetchAll() throws(AppError) -> [Note] {
         let entities: [NoteEntity]
         do {
-            entities = try modelContext.fetch(FetchDescriptor<NoteEntity>())
+            entities = try modelContext.fetch(
+                FetchDescriptor<NoteEntity>(predicate: #Predicate { $0.deletedAt == nil }))
         } catch {
             // Límite con SwiftData: `fetch` lanza `any Error`; se traduce a AppError.
             throw .storageUnavailable
@@ -20,7 +22,85 @@ actor NoteLocalDataSource {
         }
     }
 
-    /// Inserta o reemplaza por `id`, en una sola operación de guardado.
+    func fetchTrash() throws(AppError) -> [TrashedNote] {
+        let entities: [NoteEntity]
+        do {
+            entities = try modelContext.fetch(
+                FetchDescriptor<NoteEntity>(predicate: #Predicate { $0.deletedAt != nil }))
+        } catch {
+            // Límite con SwiftData: `fetch` lanza `any Error`; se traduce a AppError.
+            throw .storageUnavailable
+        }
+        var trashed: [TrashedNote] = []
+        for entity in entities {
+            guard let deletedAt = entity.deletedAt else { continue }
+            trashed.append(TrashedNote(note: try entity.toDomain(), deletedAt: deletedAt))
+        }
+        return trashed
+    }
+
+    /// Guarda el contenido de la nota, exista o no, y la pone en la papelera en el mismo guardado.
+    func moveToTrash(_ note: Note, at date: Date) throws(AppError) {
+        do {
+            let entity: NoteEntity
+            if let existing = try entities(ids: [note.id]).first {
+                try existing.update(from: note)
+                entity = existing
+            } else {
+                entity = try note.toEntity()
+                modelContext.insert(entity)
+            }
+            entity.deletedAt = date
+            try modelContext.save()
+        } catch let error as AppError {
+            modelContext.rollback()
+            throw error
+        } catch {
+            // Límite con SwiftData: `fetch`/`save` lanzan `any Error`; se traduce a AppError.
+            modelContext.rollback()
+            throw .storageUnavailable
+        }
+    }
+
+    /// Saca la nota de la papelera. Lanza `.notFound` si no existe.
+    func restore(id: UUID) throws(AppError) {
+        do {
+            guard let entity = try entities(ids: [id]).first else { throw AppError.notFound }
+            entity.deletedAt = nil
+            try modelContext.save()
+        } catch let error as AppError {
+            modelContext.rollback()
+            throw error
+        } catch {
+            // Límite con SwiftData: `fetch`/`save` lanzan `any Error`; se traduce a AppError.
+            modelContext.rollback()
+            throw .storageUnavailable
+        }
+    }
+
+    /// Borra en un solo guardado las notas indicadas que sigan en la papelera y devuelve cuáles eran.
+    func deleteFromTrash(ids: Set<UUID>) throws(AppError) -> Set<UUID> {
+        do {
+            let trashed = try entities(ids: Array(ids)).filter { $0.deletedAt != nil }
+            let deleted = Set(trashed.map(\.id))
+            guard !deleted.isEmpty else { return [] }
+            for entity in trashed {
+                modelContext.delete(entity)
+            }
+            try modelContext.save()
+            return deleted
+        } catch {
+            // Límite con SwiftData: `fetch`/`save` lanzan `any Error`; se traduce a AppError.
+            modelContext.rollback()
+            throw .storageUnavailable
+        }
+    }
+
+    private func entities(ids: [UUID]) throws -> [NoteEntity] {
+        try modelContext.fetch(FetchDescriptor<NoteEntity>(predicate: #Predicate { ids.contains($0.id) }))
+    }
+
+    /// Inserta o reemplaza por `id`, en una sola operación de guardado. No cambia `deletedAt`.
     func save(_ notes: [Note]) throws(AppError) {
         do {
             for note in notes {

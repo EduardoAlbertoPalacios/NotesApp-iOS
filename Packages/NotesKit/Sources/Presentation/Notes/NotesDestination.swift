@@ -1,6 +1,6 @@
 import Domain
 
-/// Pantallas a las que se navega desde "Mis notas" (specs 002 y 005). `NotesApp` las mantiene
+/// Pantallas a las que se navega desde "Mis notas" y "Ajustes" (specs 002, 005 y 014). `NotesApp` las mantiene
 /// en el `path` de su `NavigationStack` y crea la vista de cada una.
 public enum NotesDestination: Hashable, Sendable {
     /// Editor de una nota nueva, desde "Nueva nota", con la categoría del filtro seleccionado
@@ -10,4 +10,6 @@ public enum NotesDestination: Hashable, Sendable {
     case note(Note)
     /// Pantalla "Ajustes", desde el botón de ajustes (spec 005, RF-1).
     case settings
+    /// Pantalla "Papelera", desde "Ajustes" (spec 014, RF-20).
+    case trash
 }

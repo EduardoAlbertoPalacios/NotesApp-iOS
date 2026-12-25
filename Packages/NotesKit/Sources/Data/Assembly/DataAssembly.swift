@@ -5,13 +5,27 @@ import SwiftData
 
 /// Punto único de ensamblado de `Data`, usado por `AppContainer`.
 public enum DataAssembly {
-    public static func makeModelContainer(inMemory: Bool = false) throws(AppError) -> ModelContainer {
+    /// - Parameter trashedNotes: notas con las que empieza la papelera, solo en un almacén en memoria:
+    ///   las pruebas de UI no pueden cambiar la fecha del dispositivo (spec 014, plan D-27).
+    public static func makeModelContainer(
+        inMemory: Bool = false, trashedNotes: [TrashedNote] = []
+    ) throws(AppError) -> ModelContainer {
         do {
-            return try ModelContainer(
-                for: Schema(versionedSchema: NotesSchemaV2.self),
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: NotesSchemaV3.self),
                 migrationPlan: NotesMigrationPlan.self,
                 configurations: ModelConfiguration(isStoredInMemoryOnly: inMemory)
             )
+            if inMemory, !trashedNotes.isEmpty {
+                let context = ModelContext(container)
+                for trashed in trashedNotes {
+                    let entity = try trashed.note.toEntity()
+                    entity.deletedAt = trashed.deletedAt
+                    context.insert(entity)
+                }
+                try context.save()
+            }
+            return container
         } catch {
             // Límite con SwiftData: el init lanza `any Error`; se traduce a AppError.
             throw .storageUnavailable

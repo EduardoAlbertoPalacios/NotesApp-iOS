@@ -4,11 +4,16 @@ import Foundation
 import Testing
 @testable import Presentation
 
-/// Archivos de imagen al eliminar una nota de forma definitiva y limpieza al arrancar
-/// (spec 010, RF-47, RF-48; plan D-24).
+/// Las imágenes de una nota eliminada siguen guardadas mientras está en la papelera (spec 014, RF-7, RF-11)
+/// y limpieza al arrancar (spec 010, plan D-24).
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct NoteListViewModelImageTests {
+    /// Lo que oculta el aviso sin tocar "Deshacer".
+    enum BannerHiding: CaseIterable {
+        case expiry, noteTapped, newNoteTapped, settingsTapped, movedToBackground, anotherDeletion
+    }
+
     private let clock = ManualClock()
     private let imageID = NoteImageID()
 
@@ -25,7 +30,6 @@ struct NoteListViewModelImageTests {
                 dateProvider: FixedDateProvider()
             ),
             restoreNote: RestoreNoteUseCase(repository: repository),
-            deleteNoteImages: DeleteNoteImagesUseCase(repository: images),
             imagePurge: NoteImagePurge(purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: images)),
             getNotesViewMode: GetNotesViewModeUseCase(settings: settings),
             setNotesViewMode: SetNotesViewModeUseCase(settings: settings),
@@ -56,125 +60,54 @@ struct NoteListViewModelImageTests {
         await waitForBannerTimeout()
     }
 
-    // MARK: - Eliminación definitiva (RF-48)
+    // MARK: - Ocultar el aviso (spec 014, RF-7, RF-11)
 
-    @Test("given deleted note with an image when banner expires then deletes its image files")
-    func bannerExpiryDeletesImages() async {
-        let images = imagesStoring(imageID)
-        let viewModel = makeViewModel(images: images)
-        await showDeletedBanner(of: noteWithImage(), in: viewModel)
+    @Test(
+        "given deleted note with images when the banner is hidden then the note stays in the trash with its images",
+        arguments: BannerHiding.allCases
+    )
+    func hidingBannerKeepsNoteAndImages(hiding: BannerHiding) async {
+        let second = NoteImageID()
+        let trashed = TrashedNote.fixture(
+            .fixture(blocks: [.image(.fixture(id: imageID)), .text(""), .image(.fixture(id: second))]))
+        let another = Note.fixture(title: "Otra")
+        let repository = FakeNoteRepository(finishesStreams: true, trash: [trashed])
+        let images = imagesStoring(imageID, second)
+        let viewModel = makeViewModel(repository: repository, images: images)
+        await showDeletedBanner(of: trashed.note, in: viewModel)
 
-        clock.advance(by: NoteListViewModel.bannerDuration)
-        await waitUntil { !images.deletedBatches.isEmpty }
-
-        #expect(viewModel.state.banner == nil)
-        #expect(images.deletedBatches == [[imageID]])
-        #expect(images.currentIDs.isEmpty)
-    }
-
-    @Test("given deleted note with an image when banner has not expired yet then keeps its image files")
-    func bannerNotExpiredKeepsImages() async {
-        let images = imagesStoring(imageID)
-        let viewModel = makeViewModel(images: images)
-        await showDeletedBanner(of: noteWithImage(), in: viewModel)
-
-        clock.advance(by: .milliseconds(4_900))
+        switch hiding {
+        case .expiry: clock.advance(by: NoteListViewModel.bannerDuration)
+        case .noteTapped: viewModel.send(.noteTapped(another))
+        case .newNoteTapped: viewModel.send(.newNoteTapped)
+        case .settingsTapped: viewModel.send(.settingsTapped)
+        case .movedToBackground: viewModel.send(.movedToBackground)
+        case .anotherDeletion: viewModel.send(.noteDeleted(NoteDeletion(note: another)))
+        }
+        await waitUntil { viewModel.state.banner != .deleted(trashed.note) }
         await yieldMany()
 
+        #expect(viewModel.state.banner == (hiding == .anotherDeletion ? .deleted(another) : nil))
+        #expect(repository.trash == [trashed])
+        #expect(repository.operations.isEmpty)
         #expect(images.deletedBatches.isEmpty)
+        #expect(images.currentIDs == [imageID, second])
     }
 
-    @Test("given deleted note with several images when banner expires then deletes all of them in one call")
-    func bannerExpiryDeletesAllImages() async {
-        let second = NoteImageID()
-        let images = imagesStoring(imageID, second)
-        let viewModel = makeViewModel(images: images)
-        let note = Note.fixture(blocks: [.image(.fixture(id: imageID)), .text(""), .image(.fixture(id: second))])
-        await showDeletedBanner(of: note, in: viewModel)
-
-        clock.advance(by: NoteListViewModel.bannerDuration)
-        await waitUntil { !images.deletedBatches.isEmpty }
-
-        #expect(images.deletedBatches == [[imageID, second]])
-    }
-
-    @Test("given deleted note with an image when new note tapped then deletes its image files")
-    func newNoteTappedDeletesImages() async {
-        let images = imagesStoring(imageID)
-        let viewModel = makeViewModel(images: images)
-        await showDeletedBanner(of: noteWithImage(), in: viewModel)
-
-        viewModel.send(.newNoteTapped)
-        await waitUntil { !images.deletedBatches.isEmpty }
-
-        #expect(images.deletedBatches == [[imageID]])
-    }
-
-    @Test("given deleted note with an image when another note tapped then deletes its image files")
-    func noteTappedDeletesImages() async {
-        let images = imagesStoring(imageID)
-        let viewModel = makeViewModel(images: images)
-        await showDeletedBanner(of: noteWithImage(), in: viewModel)
-
-        viewModel.send(.noteTapped(.fixture(title: "Otra")))
-        await waitUntil { !images.deletedBatches.isEmpty }
-
-        #expect(images.deletedBatches == [[imageID]])
-    }
-
-    @Test("given deleted note with an image when settings tapped then deletes its image files")
-    func settingsTappedDeletesImages() async {
-        let images = imagesStoring(imageID)
-        let viewModel = makeViewModel(images: images)
-        await showDeletedBanner(of: noteWithImage(), in: viewModel)
-
-        viewModel.send(.settingsTapped)
-        await waitUntil { !images.deletedBatches.isEmpty }
-
-        #expect(images.deletedBatches == [[imageID]])
-    }
-
-    @Test("given deleted note with an image when app moves to background then deletes its image files")
-    func movedToBackgroundDeletesImages() async {
-        let images = imagesStoring(imageID)
-        let viewModel = makeViewModel(images: images)
-        await showDeletedBanner(of: noteWithImage(), in: viewModel)
-
-        viewModel.send(.movedToBackground)
-        await waitUntil { !images.deletedBatches.isEmpty }
-
-        #expect(images.deletedBatches == [[imageID]])
-    }
-
-    @Test("given deleted note with an image when another deletion replaces the banner then deletes only its images")
-    func replacedBannerDeletesPreviousImages() async {
-        let otherImageID = NoteImageID()
-        let images = imagesStoring(imageID, otherImageID)
-        let viewModel = makeViewModel(images: images)
-        let second = noteWithImage(otherImageID)
-        await showDeletedBanner(of: noteWithImage(), in: viewModel)
-
-        viewModel.send(.noteDeleted(NoteDeletion(note: second)))
-        await waitUntil { !images.deletedBatches.isEmpty }
-
-        #expect(viewModel.state.banner == .deleted(second))
-        #expect(images.deletedBatches == [[imageID]])
-        #expect(images.currentIDs == [otherImageID])
-    }
-
-    // MARK: - Recuperar con "Deshacer" (RF-47)
+    // MARK: - "Deshacer" (spec 010, RF-47; spec 014, RF-13, RF-14)
 
     @Test("given deleted note with an image when undo tapped then keeps its image files and restores the note")
     func undoKeepsImages() async {
-        let repository = FakeNoteRepository(finishesStreams: true)
+        let note = noteWithImage()
+        let repository = FakeNoteRepository(finishesStreams: true, trash: [.fixture(note)])
         let images = imagesStoring(imageID)
         let viewModel = makeViewModel(repository: repository, images: images)
-        let note = noteWithImage()
         await showDeletedBanner(of: note, in: viewModel)
 
         viewModel.send(.undoTapped)
-        await waitUntil { repository.saveCallCount == 1 }
-        clock.advance(by: NoteListViewModel.bannerDuration)
+        await waitUntil { !repository.operations.isEmpty }
+        viewModel.send(.newNoteTapped)
+        viewModel.send(.movedToBackground)
         await yieldMany()
 
         #expect(repository.notes == [note])
@@ -182,58 +115,24 @@ struct NoteListViewModelImageTests {
         #expect(images.currentIDs == [imageID])
     }
 
-    @Test("given restored note with an image when another screen opens then its image files are not deleted")
-    func undoThenOpeningScreenKeepsImages() async {
-        let repository = FakeNoteRepository(finishesStreams: true)
+    @Test("given undo fails when the restore failed banner is hidden then the note stays in the trash with its images")
+    func failedUndoKeepsImages() async {
+        let trashed = TrashedNote.fixture(noteWithImage())
+        let repository = FakeNoteRepository(
+            finishesStreams: true, trash: [trashed], restoreFailure: .storageUnavailable)
         let images = imagesStoring(imageID)
         let viewModel = makeViewModel(repository: repository, images: images)
-        await showDeletedBanner(of: noteWithImage(), in: viewModel)
+        await showDeletedBanner(of: trashed.note, in: viewModel)
         viewModel.send(.undoTapped)
-        await waitUntil { repository.saveCallCount == 1 }
+        await waitUntil { viewModel.state.banner == .restoreFailed }
 
-        viewModel.send(.newNoteTapped)
         viewModel.send(.movedToBackground)
         await yieldMany()
 
-        #expect(images.deletedBatches.isEmpty)
-    }
-
-    // MARK: - Sin imágenes
-
-    @Test("given deleted note without images when banner expires then the image repository is not called")
-    func noteWithoutImagesDoesNotDelete() async {
-        let images = imagesStoring(imageID)
-        let viewModel = makeViewModel(images: images)
-        await showDeletedBanner(of: .fixture(blocks: [.text("Solo texto")]), in: viewModel)
-
-        clock.advance(by: NoteListViewModel.bannerDuration)
-        await yieldMany()
-
         #expect(viewModel.state.banner == nil)
+        #expect(repository.trash == [trashed])
         #expect(images.deletedBatches.isEmpty)
         #expect(images.currentIDs == [imageID])
-    }
-
-    // MARK: - Fallos (plan D-24)
-
-    @Test("given image deletion fails when banner expires then state is the same as without the failure")
-    func deletionFailureDoesNotChangeState() async {
-        let note = Note.fixture(title: "Guardada")
-        let failing = FakeNoteImageRepository(images: [imageID: .imageFixture], deleteFailure: .storageUnavailable)
-        let failingViewModel = makeViewModel(
-            repository: FakeNoteRepository(notes: [note], finishesStreams: true),
-            images: failing
-        )
-        await failingViewModel.start()
-        let expected = failingViewModel.state
-        await showDeletedBanner(of: noteWithImage(), in: failingViewModel)
-
-        clock.advance(by: NoteListViewModel.bannerDuration)
-        await waitUntil { failingViewModel.state.banner == nil }
-        await yieldMany()
-
-        #expect(failingViewModel.state == expected)
-        #expect(failing.currentIDs == [imageID])
     }
 
     // MARK: - Limpieza al arrancar (plan D-24)
@@ -253,6 +152,21 @@ struct NoteListViewModelImageTests {
         #expect(images.currentIDs == [imageID])
         #expect(images.deletedBatches == [[orphan]])
         #expect(viewModel.state.notes == [note])
+    }
+
+    @Test("given images used only by a note in the trash when starting then purge keeps them")
+    func startKeepsImagesOfTrash() async {
+        let orphan = NoteImageID()
+        let images = imagesStoring(imageID, orphan)
+        let viewModel = makeViewModel(
+            repository: FakeNoteRepository(finishesStreams: true, trash: [.fixture(noteWithImage())]),
+            images: images
+        )
+
+        await viewModel.start()
+
+        #expect(images.currentIDs == [imageID])
+        #expect(images.deletedBatches == [[orphan]])
     }
 
     @Test("given sample notes not seeded yet when starting then purge runs after seeding and before observing")

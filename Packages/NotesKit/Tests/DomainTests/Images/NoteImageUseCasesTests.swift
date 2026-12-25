@@ -66,42 +66,6 @@ struct NoteImageUseCasesTests {
         }
     }
 
-    // MARK: - DeleteNoteImagesUseCase (RF-48)
-
-    @Test("given a note with images when deleting its images then deletes exactly those ids")
-    func deleteNoteImagesDeletesItsIDs() async throws {
-        let first = NoteImage.fixture()
-        let second = NoteImage.fixture()
-        let unrelated = NoteImageID()
-        let repository = FakeNoteImageRepository(images: [first.id: bytes, second.id: bytes, unrelated: bytes])
-        let note = Note.fixture(blocks: [.image(first), .text("a"), .image(second)])
-
-        try await DeleteNoteImagesUseCase(repository: repository)(for: note)
-
-        #expect(repository.deletedBatches == [[first.id, second.id]])
-        #expect(repository.currentIDs == [unrelated])
-    }
-
-    @Test("given a note without images when deleting its images then does not call the repository")
-    func deleteNoteImagesWithoutImagesDoesNothing() async throws {
-        let repository = FakeNoteImageRepository(deleteFailure: .storageUnavailable)
-        let note = Note.fixture(blocks: [.text("a"), .task(NoteTask(text: "b"))])
-
-        try await DeleteNoteImagesUseCase(repository: repository)(for: note)
-
-        #expect(repository.deletedBatches.isEmpty)
-    }
-
-    @Test("given the repository fails when deleting a note's images then throws its error")
-    func deleteNoteImagesPropagatesError() async {
-        let image = NoteImage.fixture()
-        let repository = FakeNoteImageRepository(images: [image.id: bytes], deleteFailure: .storageUnavailable)
-
-        await #expect(throws: AppError.storageUnavailable) {
-            try await DeleteNoteImagesUseCase(repository: repository)(for: .fixture(blocks: [.image(image)]))
-        }
-    }
-
     // MARK: - PurgeUnusedNoteImagesUseCase (D-24)
 
     @Test("given stored images used by several notes and orphans when purging then deletes only the orphans")
@@ -173,5 +137,65 @@ struct NoteImageUseCasesTests {
         await #expect(throws: AppError.storageUnavailable) {
             try await PurgeUnusedNoteImagesUseCase(notes: FakeNoteRepository(), images: images)()
         }
+    }
+
+    // MARK: - PurgeUnusedNoteImagesUseCase y la papelera (spec 014, D-16)
+
+    @Test("given images used only by notes in the trash when purging then keeps them and deletes the orphans")
+    func purgeKeepsImagesOfTrash() async throws {
+        let inNote = NoteImage.fixture()
+        let inTrash = NoteImage.fixture()
+        let orphan = NoteImageID()
+        let notes = FakeNoteRepository(
+            notes: [.fixture(blocks: [.image(inNote)])],
+            trash: [.fixture(.fixture(blocks: [.text("a"), .image(inTrash)]))])
+        let images = FakeNoteImageRepository(images: [inNote.id: bytes, inTrash.id: bytes, orphan: bytes])
+
+        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+
+        #expect(images.deletedBatches == [[orphan]])
+        #expect(images.currentIDs == [inNote.id, inTrash.id])
+    }
+
+    @Test("given the trash cannot be read when purging then throws it and deletes nothing")
+    func purgeWithTrashFailureDeletesNothing() async {
+        let notes = FakeNoteRepository(trashReadFailure: .corruptedData)
+        let images = FakeNoteImageRepository(images: [NoteImageID(): bytes])
+
+        await #expect(throws: AppError.corruptedData) {
+            try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+        }
+        #expect(images.deletedBatches.isEmpty)
+        #expect(images.currentIDs.count == 1)
+    }
+
+    @Test("given only the second read of the trash fails when purging then throws it and deletes nothing")
+    func purgeWithSecondTrashReadFailureDeletesNothing() async {
+        let notes = FakeNoteRepository(scriptedTrashReads: [.success([]), .failure(.storageUnavailable)])
+        let images = FakeNoteImageRepository(images: [NoteImageID(): bytes])
+
+        await #expect(throws: AppError.storageUnavailable) {
+            try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+        }
+        #expect(images.deletedBatches.isEmpty)
+    }
+
+    @Test(
+        "given a note deleted or restored between reads when purging then keeps its images",
+        arguments: [true, false]
+    )
+    func purgeKeepsImagesOfNoteMovedMeanwhile(isDeletedMeanwhile: Bool) async throws {
+        let image = NoteImage.fixture()
+        let moved: [TrashedNote] = [.fixture(.fixture(blocks: [.image(image)]))]
+        // La lectura de las notas no la ve en ningún caso: solo aparece en una de las dos de la papelera.
+        let notes = FakeNoteRepository(
+            scriptedTrashReads: isDeletedMeanwhile
+                ? [.success([]), .success(moved)] : [.success(moved), .success([])])
+        let images = FakeNoteImageRepository(images: [image.id: bytes])
+
+        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+
+        #expect(images.deletedBatches.isEmpty)
+        #expect(images.currentIDs == [image.id])
     }
 }

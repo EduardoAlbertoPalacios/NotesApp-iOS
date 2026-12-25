@@ -1,5 +1,7 @@
 # Spec 010 — Imágenes en las notas
 
+> **Cambiada por la [spec 014](../014-papelera/spec.md) (papelera):** las imágenes de una nota eliminada se conservan en la papelera y se borran al eliminarla definitivamente (RF-48).
+
 ## Contexto y objetivo
 Desde la spec 002 el editor muestra un botón "Imagen", pero no hace nada (RF-45 y RF-49 de la spec 002). La spec 008 dejó las imágenes fuera de deshacer porque todavía no existían. Hoy una nota solo admite texto y tareas, y el usuario no puede guardar junto a sus ideas una foto de una pizarra, un recibo o una captura que encontró en Safari. Esta iteración hace funcionar el botón "Imagen". El usuario podrá insertar imágenes de la fototeca, de la cámara o del portapapeles dentro del contenido, en la posición del cursor, entre párrafos y tareas. Las imágenes se ven en el editor y en las tarjetas de "Mis notas", se borran como cualquier otro contenido y entran en deshacer y rehacer.
 

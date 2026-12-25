@@ -587,6 +587,26 @@ struct NoteEditorViewModelImageTests {
 
     // MARK: - Al salir
 
+    @Test(
+        "given a new note with only an unsaved image when delete tapped then it enters the trash and keeps the image file"
+    )
+    func deletingUnsavedImageNoteKeepsImage() async {
+        let imageRepository = FakeNoteImageRepository(importResult: image)
+        let viewModel = makeViewModel(imageRepository: imageRepository)
+        focusContent(viewModel, at: 0..<0)
+        viewModel.send(.imagePasted(.imageFixture))
+        await waitForImage(viewModel)
+        var effects = viewModel.effects().makeAsyncIterator()
+
+        viewModel.send(.deleteTapped)
+        _ = await effects.next()
+
+        #expect(repository.trash.map(\.note.imageIDs) == [[image.id]])
+        #expect(repository.saveCallCount == 0)
+        #expect(imageRepository.currentIDs == [image.id])
+        #expect(imageRepository.deletedBatches.isEmpty)
+    }
+
     @Test("given the note was deleted when image intents arrive then they are ignored")
     func imageIntentsIgnoredAfterDeleting() async {
         let imageRepository = FakeNoteImageRepository(importResult: image)

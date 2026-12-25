@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Vista sin estado de "Ajustes" (spec 005; Figma 40:1211 claro y 4:1794 oscuro).
 ///
-/// Funcionan las filas "Tema" (spec 011), "Color predeterminado" y "Vista de notas" (spec 012).
+/// Funcionan las filas "Tema" (spec 011), "Color predeterminado", "Vista de notas" (spec 012)
+/// y "Papelera" (spec 014).
 /// Las demás se ven atenuadas y no hacen nada (RF-10, RF-11, D-13): sus valores son fijos.
 struct SettingsScreen: View {
     let state: SettingsState
@@ -281,13 +282,27 @@ struct SettingsScreen: View {
         }
     }
 
-    /// Sin valor: no hay papelera, las notas eliminadas son definitivas (RF-15).
+    /// Abre la papelera y muestra cuántas notas tiene (spec 014, RF-16 a RF-20). Un solo elemento
+    /// para VoiceOver con título y descripción (RF-71).
     private var trashRow: some View {
-        disabledRow(id: SettingsAccessibilityID.trashRow) {
-            rowContent(icon: "trash", title: "Papelera", subtitle: "Las notas se conservan 30 días") {
+        let description = SettingsStrings.trashDescription(state.trashCount)
+        return Button {
+            onIntent(.trashRowTapped)
+        } label: {
+            rowContent(icon: "trash", title: "Papelera", subtitle: description.map { Text($0) }) {
                 chevron
             }
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            description.map {
+                // Clave "%@, %@" ya existente en `Localizable.xcstrings`.
+                Text("\(SettingsStrings.trashTitle), \($0)", bundle: .module)
+            } ?? Text(SettingsStrings.trashTitle)
+        )
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(SettingsAccessibilityID.trashRow)
     }
 
     private var helpRow: some View {
@@ -325,6 +340,16 @@ struct SettingsScreen: View {
         subtitle: LocalizedStringKey,
         @ViewBuilder trailing: () -> some View
     ) -> some View {
+        rowContent(icon: icon, title: title, subtitle: Text(subtitle, bundle: .module), trailing: trailing)
+    }
+
+    /// Con `subtitle` a `nil`, la fila sale sin descripción.
+    private func rowContent(
+        icon: String,
+        title: LocalizedStringKey,
+        subtitle: Text?,
+        @ViewBuilder trailing: () -> some View
+    ) -> some View {
         HStack(spacing: 16) {
             Image(systemName: icon)
                 .font(.title3)
@@ -335,9 +360,11 @@ struct SettingsScreen: View {
                 Text(title, bundle: .module)
                     .font(.body.weight(.medium))
                     .foregroundStyle(Palette.textPrimary)
-                Text(subtitle, bundle: .module)
-                    .font(.footnote)
-                    .foregroundStyle(Palette.textSecondary)
+                if let subtitle {
+                    subtitle
+                        .font(.footnote)
+                        .foregroundStyle(Palette.textSecondary)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
@@ -398,6 +425,10 @@ private enum PreviewData {
         SettingsState(
             defaultColor: .aqua, theme: theme, notesViewMode: mode, isNotesViewSheetPresented: isSheetPresented,
             saveError: saveError, appVersion: "1.0")
+    }
+    static func trash(_ count: Int?) -> SettingsState {
+        SettingsState(
+            defaultColor: .aqua, theme: .light, notesViewMode: .grid, trashCount: count, appVersion: "1.0")
     }
     static let themeSaveErrorDark = SettingsState(
         defaultColor: .aqua, theme: .dark, notesViewMode: .grid, saveError: .theme, appVersion: "1.0")
@@ -498,4 +529,21 @@ private enum PreviewData {
 #Preview("Fallo al guardar la vista · oscuro") {
     SettingsScreen(state: PreviewData.notesView(.list, theme: .dark, saveError: .notesView), onIntent: { _ in })
         .preferredColorScheme(.dark)
+}
+
+#Preview("Papelera con notas") {
+    SettingsScreen(state: PreviewData.trash(8), onIntent: { _ in })
+}
+
+#Preview("Papelera con una nota · oscuro") {
+    SettingsScreen(state: PreviewData.trash(1), onIntent: { _ in })
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Papelera vacía") {
+    SettingsScreen(state: PreviewData.trash(0), onIntent: { _ in })
+}
+
+#Preview("Papelera sin leer") {
+    SettingsScreen(state: PreviewData.trash(nil), onIntent: { _ in })
 }

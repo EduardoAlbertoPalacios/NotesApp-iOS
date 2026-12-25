@@ -1,3 +1,4 @@
+import Common
 import Domain
 import Foundation
 import Testing
@@ -339,5 +340,97 @@ final class SettingsRepositoryImplTests {
 
         #expect(settings.notesViewMode == nil)
         #expect(try makeSut().notesViewMode == nil)
+    }
+
+    // MARK: - Plazo de la papelera (spec 014, D-8, D-9)
+
+    @Test("given fresh defaults when reading trash retention then is nil (RF-60)")
+    func trashRetentionDefaultsToNil() throws {
+        let settings = try makeSut()
+
+        #expect(try settings.trashRetention == nil)
+    }
+
+    @Test("given unknown text stored when reading trash retention then throws corrupted data (RF-61)")
+    func unknownTrashRetentionThrows() throws {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set("days15", forKey: "trashRetention")
+        let settings = try makeSut()
+
+        #expect(throws: AppError.corruptedData) { try settings.trashRetention }
+    }
+
+    @Test("given a number stored when reading trash retention then throws corrupted data (RF-61)")
+    func numberTrashRetentionThrows() throws {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set(30, forKey: "trashRetention")
+        let settings = try makeSut()
+
+        #expect(throws: AppError.corruptedData) { try settings.trashRetention }
+    }
+
+    @Test("given a list stored when reading trash retention then throws corrupted data (RF-61)")
+    func listTrashRetentionThrows() throws {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set(["days7"], forKey: "trashRetention")
+        let settings = try makeSut()
+
+        #expect(throws: AppError.corruptedData) { try settings.trashRetention }
+    }
+
+    @Test("given fresh defaults when setting trash retention then reads it", arguments: TrashRetention.allCases)
+    func setThenReadTrashRetention(retention: TrashRetention) throws {
+        let settings = try makeSut()
+
+        try settings.setTrashRetention(retention)
+
+        #expect(try settings.trashRetention == retention)
+    }
+
+    @Test("given an unreadable value stored when setting trash retention then reads the new one (RF-61)")
+    func setReplacesUnreadableTrashRetention() throws {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set(30, forKey: "trashRetention")
+        let settings = try makeSut()
+
+        try settings.setTrashRetention(.days90)
+
+        #expect(try settings.trashRetention == .days90)
+    }
+
+    @Test(
+        "given trash retention set by one instance when a new instance uses the same suite then reads it (RF-59)",
+        arguments: TrashRetention.allCases
+    )
+    func trashRetentionPersistsAcrossInstances(retention: TrashRetention) throws {
+        try makeSut().setTrashRetention(retention)
+
+        let settings = try makeSut()
+
+        #expect(try settings.trashRetention == retention)
+    }
+
+    @Test("given trash retention set when reading the suite then stores the raw value under trashRetention")
+    func setStoresTrashRetentionRawValue() throws {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+
+        try makeSut().setTrashRetention(.days7)
+
+        #expect(defaults.string(forKey: "trashRetention") == "days7")
+    }
+
+    @Test(
+        "given a write that leaves another value when setting trash retention then throws and keeps the previous (RF-62)",
+        arguments: [TrashRetention.days90, nil]
+    )
+    func failedTrashRetentionWriteKeepsPrevious(previous: TrashRetention?) throws {
+        if let previous { try makeSut().setTrashRetention(previous) }
+        let settings = DataAssembly.makeSettingsRepository(
+            defaults: try #require(CorruptingUserDefaults(suiteName: suiteName)))
+
+        #expect(throws: AppError.storageUnavailable) { try settings.setTrashRetention(.days7) }
+
+        #expect(try settings.trashRetention == previous)
+        #expect(try makeSut().trashRetention == previous)
     }
 }

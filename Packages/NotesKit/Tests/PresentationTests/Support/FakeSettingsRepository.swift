@@ -17,6 +17,10 @@ final class FakeSettingsRepository: SettingsRepository {
         var failsNotesViewWrites: Bool
         var setNotesViewModeCalls: [NotesViewMode] = []
         var notesViewModeSubscribers: [UUID: AsyncStream<NotesViewMode>.Continuation] = [:]
+        var trashRetention: TrashRetention?
+        var trashRetentionReadFailure: AppError?
+        var failsTrashRetentionWrites: Bool
+        var setTrashRetentionCalls: [TrashRetention] = []
     }
 
     private let state: Mutex<State>
@@ -26,6 +30,9 @@ final class FakeSettingsRepository: SettingsRepository {
     /// `failsThemeWrites: true` hace lo mismo con `setThemeMode`: fija el tema, avisa a los
     /// suscriptores y luego lanza `AppError.storageUnavailable` (spec 011, RF-29).
     /// `failsNotesViewWrites: true` hace lo mismo con `setNotesViewMode` (spec 012, RF-43).
+    /// `trashRetentionReadFailure`: leer el plazo lanza ese error hasta que se guarde otro (spec 014, RF-61).
+    /// `failsTrashRetentionWrites: true` hace que `setTrashRetention` lance `AppError.storageUnavailable`
+    /// y, al contrario que los demás ajustes, conserve el plazo anterior (spec 014, RF-62).
     init(
         hasSeededSampleNotes: Bool = false,
         defaultNoteColor: NoteColor? = nil,
@@ -33,7 +40,10 @@ final class FakeSettingsRepository: SettingsRepository {
         themeMode: ThemeMode? = nil,
         failsThemeWrites: Bool = false,
         notesViewMode: NotesViewMode? = nil,
-        failsNotesViewWrites: Bool = false
+        failsNotesViewWrites: Bool = false,
+        trashRetention: TrashRetention? = nil,
+        trashRetentionReadFailure: AppError? = nil,
+        failsTrashRetentionWrites: Bool = false
     ) {
         state = Mutex(
             State(
@@ -43,7 +53,10 @@ final class FakeSettingsRepository: SettingsRepository {
                 themeMode: themeMode,
                 failsThemeWrites: failsThemeWrites,
                 notesViewMode: notesViewMode,
-                failsNotesViewWrites: failsNotesViewWrites
+                failsNotesViewWrites: failsNotesViewWrites,
+                trashRetention: trashRetention,
+                trashRetentionReadFailure: trashRetentionReadFailure,
+                failsTrashRetentionWrites: failsTrashRetentionWrites
             ))
     }
 
@@ -148,5 +161,32 @@ final class FakeSettingsRepository: SettingsRepository {
             self?.state.withLock { _ = $0.notesViewModeSubscribers.removeValue(forKey: id) }
         }
         return stream
+    }
+
+    var trashRetention: TrashRetention? {
+        get throws(AppError) {
+            try state.withLock { (state) throws(AppError) -> TrashRetention? in
+                if let failure = state.trashRetentionReadFailure { throw failure }
+                return state.trashRetention
+            }
+        }
+    }
+
+    /// Plazos recibidos por `setTrashRetention`, en orden, haya fallado o no.
+    var setTrashRetentionCalls: [TrashRetention] {
+        state.withLock { $0.setTrashRetentionCalls }
+    }
+
+    func failTrashRetentionWrites(_ fails: Bool) {
+        state.withLock { $0.failsTrashRetentionWrites = fails }
+    }
+
+    func setTrashRetention(_ retention: TrashRetention) throws(AppError) {
+        try state.withLock { (state) throws(AppError) in
+            state.setTrashRetentionCalls.append(retention)
+            if state.failsTrashRetentionWrites { throw AppError.storageUnavailable }
+            state.trashRetention = retention
+            state.trashRetentionReadFailure = nil
+        }
     }
 }

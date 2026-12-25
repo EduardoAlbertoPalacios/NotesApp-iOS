@@ -41,4 +41,12 @@ public protocol SettingsRepository: Sendable {
     /// Un stream nuevo en cada llamada que emite cada vista fijada con `setNotesViewMode(_:)`
     /// después de suscribirse (no la vigente). Termina cuando se cancela la tarea que lo consume.
     func notesViewModeUpdates() -> AsyncStream<NotesViewMode>
+
+    /// Plazo de la papelera, o `nil` si nunca se eligió uno. Lanza `.corruptedData` si hay uno
+    /// guardado que no se puede leer: no es lo mismo que no haberlo elegido (spec 014, RF-60, RF-61).
+    var trashRetention: TrashRetention? { get throws(AppError) }
+
+    /// Guarda el plazo. Si no se puede guardar, lanza el error y sigue vigente el anterior
+    /// (spec 014, RF-62), al contrario que el tema y la vista.
+    func setTrashRetention(_ retention: TrashRetention) throws(AppError)
 }

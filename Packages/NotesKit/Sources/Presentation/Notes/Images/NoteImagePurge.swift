@@ -2,8 +2,7 @@ import Domain
 
 /// Limpieza de las imágenes sin nota, una sola vez por proceso (spec 010, plan D-24). La crea
 /// `AppContainer` y la comparten todas las listas: al volver del editor, o al abrir otra ventana
-/// en iPad, otro editor puede tener una imagen aún sin guardar o una nota eliminada que todavía
-/// se puede recuperar, y sus archivos no se pueden tocar.
+/// en iPad, otro editor puede tener una imagen aún sin guardar, y su archivo no se puede tocar.
 @MainActor
 public final class NoteImagePurge {
     private let purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase

@@ -1,13 +1,16 @@
+import Common
 import Domain
 import SwiftUI
 
 /// Pantalla "Ajustes" (spec 005). Es lo único público de la feature.
 public struct SettingsRoute: View {
     @State private var viewModel: SettingsViewModel
+    private let onOpenTrash: @MainActor () -> Void
     private let onClose: @MainActor () -> Void
 
     /// - Parameters:
     ///   - appVersion: versión instalada de la app, para el pie (RF-8). La lee `NotesApp` (D-14).
+    ///   - onOpenTrash: abre la papelera (spec 014, RF-20).
     ///   - onClose: vuelve a "Mis notas" (RF-2).
     public init(
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
@@ -18,7 +21,11 @@ public struct SettingsRoute: View {
         getNotesViewMode: GetNotesViewModeUseCase,
         setNotesViewMode: SetNotesViewModeUseCase,
         observeNotesViewMode: ObserveNotesViewModeUseCase,
+        observeTrash: ObserveTrashUseCase,
+        getTrashRetention: GetTrashRetentionUseCase,
+        dateProvider: any DateProvider = SystemDateProvider(),
         appVersion: String,
+        onOpenTrash: @escaping @MainActor () -> Void,
         onClose: @escaping @MainActor () -> Void
     ) {
         _viewModel = State(
@@ -31,9 +38,13 @@ public struct SettingsRoute: View {
                 getNotesViewMode: getNotesViewMode,
                 setNotesViewMode: setNotesViewMode,
                 observeNotesViewMode: observeNotesViewMode,
+                observeTrash: observeTrash,
+                getTrashRetention: getTrashRetention,
+                dateProvider: dateProvider,
                 appVersion: appVersion
             )
         )
+        self.onOpenTrash = onOpenTrash
         self.onClose = onClose
     }
 
@@ -46,10 +57,13 @@ public struct SettingsRoute: View {
                     switch effect {
                     case .close:
                         onClose()
+                    case .openTrash:
+                        onOpenTrash()
                     }
                 }
             }
             .task { await viewModel.observeTheme() }
             .task { await viewModel.observeNotesView() }
+            .task { await viewModel.observeTrashCount() }
     }
 }
