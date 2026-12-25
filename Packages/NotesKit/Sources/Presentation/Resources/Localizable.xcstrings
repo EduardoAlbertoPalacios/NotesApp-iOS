@@ -1,10 +1,27 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
+    "¿Cambiar el plazo?" : {
+
+    },
+    "¿Eliminar definitivamente?" : {
+
+    },
+    "¿Vaciar la papelera?" : {
+
+    },
+    "%@, %@" : {
+      "comment" : "Tarea de una tarjeta para VoiceOver: texto de la tarea y su estado (\"Tomates, pendiente\")"
+    },
     "%@: %@" : {
       "comment" : "Tramo con formato que lee VoiceOver: formatos y texto",
       "localizations" : {
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "%1$@: %2$@" } }
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        }
       }
     },
     "%lld notas" : {
@@ -13,8 +30,18 @@
         "es" : {
           "variations" : {
             "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld nota" } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld notas" } }
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nota"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notas"
+                }
+              }
             }
           }
         }
@@ -25,8 +52,40 @@
         "es" : {
           "variations" : {
             "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld nota · un espacio para tus ideas" } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld notas · un espacio para tus ideas" } }
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nota · un espacio para tus ideas"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notas · un espacio para tus ideas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld notas llevan más de %@ días en la papelera y se eliminarán definitivamente." : {
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld nota lleva más de %2$@ días en la papelera y se eliminará definitivamente."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld notas llevan más de %2$@ días en la papelera y se eliminarán definitivamente."
+                }
+              }
             }
           }
         }
@@ -37,209 +96,475 @@
         "es" : {
           "variations" : {
             "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "%lld resultado" } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "%lld resultados" } }
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld resultado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld resultados"
+                }
+              }
             }
           }
         }
       }
     },
-    "%@, %@" : {
-      "comment" : "Tarea de una tarjeta para VoiceOver: texto de la tarea y su estado (\"Tomates, pendiente\")"
+    "7 días" : {
+
     },
-    "%lld notas llevan más de %@ días en la papelera y se eliminarán definitivamente." : {
-      "localizations" : {
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld nota lleva más de %2$@ días en la papelera y se eliminará definitivamente." } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "%1$lld notas llevan más de %2$@ días en la papelera y se eliminarán definitivamente." } }
-            }
-          }
-        }
-      }
+    "30 días" : {
+
     },
-    "Se eliminarán definitivamente %lld notas." : {
-      "localizations" : {
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "one" : { "stringUnit" : { "state" : "translated", "value" : "Se eliminará definitivamente %lld nota." } },
-              "other" : { "stringUnit" : { "state" : "translated", "value" : "Se eliminarán definitivamente %lld notas." } }
-            }
-          }
-        }
-      }
+    "90 días" : {
+
     },
-    "7 días" : { },
-    "30 días" : { },
-    "90 días" : { },
-    "Nunca" : { },
-    "Cancelar" : { },
-    "Eliminar" : { },
-    "Eliminar definitivamente" : { },
-    "La papelera está vacía" : { },
-    "No podrás recuperarla." : { },
-    "No se pudo cargar la papelera" : { },
-    "No se pudo guardar el plazo" : { },
-    "No se pudo restaurar la nota" : { },
-    "No se pudo vaciar la papelera" : { },
-    "Nota restaurada" : { },
-    "Restaurar" : { },
-    "Se eliminará en %lld días" : { },
-    "Se eliminará hoy" : { },
-    "Se eliminará mañana" : { },
-    "Vaciar" : { },
-    "Vaciar automáticamente" : { },
-    "Vaciar papelera" : { },
-    "Vacía" : { },
-    "¿Cambiar el plazo?" : { },
-    "¿Eliminar definitivamente?" : { },
-    "¿Vaciar la papelera?" : { },
-    "Abrir Ajustes" : { },
-    "Aceptar" : { },
-    "Acerca de" : { },
-    "Ajustes" : { },
-    "Apariencia" : { },
-    "Aplicar color" : { },
-    "Arena" : { },
+    "Abrir Ajustes" : {
+
+    },
+    "Aceptar" : {
+
+    },
+    "Acerca de" : {
+
+    },
+    "Ajustes" : {
+
+    },
+    "Algunas imágenes no se pudieron compartir" : {
+
+    },
+    "Apariencia" : {
+
+    },
+    "Aplicar color" : {
+
+    },
+    "Arena" : {
+
+    },
     "Así se verá en tus notas · %@" : {
       "comment" : "Descripción de la vista previa en la hoja de color: nombre del color elegido (\"Así se verá en tus notas · Cielo\")"
     },
-    "Ayuda y comentarios" : { },
-    "Aún no tienes notas." : { },
-    "Ayer" : { },
-    "Borrar búsqueda" : { },
-    "Buscar en tus notas" : { },
-    "Cargando notas" : { },
-    "Categoría" : { },
-    "Cerrar" : { },
-    "Cielo" : { },
-    "Claro" : { },
-    "Color de la nota" : { },
-    "Color predeterminado" : { },
-    "Compartir nota" : { },
-    "Algunas imágenes no se pudieron compartir" : { },
-    "No se pudo compartir la nota" : { },
-    "Cámara" : { },
-    "Eliminar imagen" : { },
-    "Fototeca" : { },
-    "Imagen" : { },
-    "Imagen no disponible" : { },
-    "No hay espacio suficiente para guardar la imagen." : { },
-    "No se pudo añadir la imagen." : { },
-    "Notas no tiene acceso a la cámara. Puedes permitirlo en Ajustes." : { },
-    "completada" : { },
-    "Contenido" : { },
-    "Crea la primera." : { },
-    "Crea una copia de tus ideas" : { },
-    "Cuadrícula" : { },
-    "Dale a cada idea su propio color." : { },
-    "Descartar cambios" : { },
-    "Deshacer" : { },
-    "Eliminar nota" : { },
-    "Escribir nota…" : { },
-    "Exportar notas" : { },
-    "Fijada" : { },
-    "Fijar nota" : { },
+    "Aún no tienes notas." : {
+
+    },
+    "Ayer" : {
+
+    },
+    "Ayuda y comentarios" : {
+
+    },
+    "Borrar búsqueda" : {
+
+    },
+    "Buscar en tus notas" : {
+
+    },
+    "Cámara" : {
+
+    },
+    "Cancelar" : {
+
+    },
+    "Cargando notas" : {
+
+    },
+    "Categoría" : {
+
+    },
+    "Cerrar" : {
+
+    },
+    "Cielo" : {
+
+    },
+    "Claro" : {
+
+    },
+    "Color de la nota" : {
+
+    },
+    "Color predeterminado" : {
+
+    },
+    "Compartir nota" : {
+
+    },
+    "completada" : {
+
+    },
+    "Contenido" : {
+
+    },
+    "Crea la primera." : {
+
+    },
+    "Crea una copia de tus ideas" : {
+
+    },
+    "Cuadrícula" : {
+
+    },
+    "Dale a cada idea su propio color." : {
+
+    },
+    "Descartar cambios" : {
+
+    },
+    "Deshacer" : {
+
+    },
+    "Eliminar" : {
+
+    },
+    "Eliminar definitivamente" : {
+
+    },
+    "Eliminar imagen" : {
+
+    },
+    "Eliminar nota" : {
+
+    },
+    "Escribir nota…" : {
+
+    },
+    "Exportar notas" : {
+
+    },
+    "Fijada" : {
+
+    },
+    "Fijar nota" : {
+
+    },
     "format.spoken.bold" : {
       "comment" : "VoiceOver la antepone al texto en negrita del editor",
       "localizations" : {
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "negrita" } }
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "negrita"
+          }
+        }
       }
     },
     "format.spoken.separator" : {
       "comment" : "Separa los formatos de un tramo que lee VoiceOver",
       "localizations" : {
-        "es" : { "stringUnit" : { "state" : "translated", "value" : ", " } }
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", "
+          }
+        }
       }
     },
     "format.spoken.strikethrough" : {
       "comment" : "VoiceOver la antepone al texto tachado del editor",
       "localizations" : {
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "tachado" } }
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tachado"
+          }
+        }
       }
     },
     "format.spoken.underline" : {
       "comment" : "VoiceOver la antepone al texto subrayado del editor",
       "localizations" : {
-        "es" : { "stringUnit" : { "state" : "translated", "value" : "subrayado" } }
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "subrayado"
+          }
+        }
       }
     },
-    "Formato de texto" : { },
-    "Guarda mientras escribes" : { },
-    "Guardado automático" : { },
-    "Hoy, %@" : { },
-    "Insertar imagen" : { },
-    "Lavanda" : { },
+    "Formato de texto" : {
+
+    },
+    "Fototeca" : {
+
+    },
+    "Guarda mientras escribes" : {
+
+    },
+    "Guardado automático" : {
+
+    },
+    "Hoy, %@" : {
+
+    },
+    "Imagen" : {
+
+    },
+    "Imagen no disponible" : {
+
+    },
+    "La papelera está vacía" : {
+
+    },
+    "Lavanda" : {
+
+    },
     "Lista" : {
       "comment" : "Nombre de la vista de notas en lista, junto a \"Cuadrícula\" (spec 012, RF-1)"
     },
-    "Lista de tareas" : { },
-    "Más opciones" : { },
-    "Melocotón" : { },
-    "Menta" : { },
-    "Mis notas" : { },
-    "Negrita" : { },
-    "No hay notas que coincidan con «%@»" : { },
-    "No pudimos cargar tus notas." : { },
-    "No se pudieron guardar los cambios" : { },
-    "No se pudieron guardar los cambios. Lo que escribiste sigue aquí." : { },
-    "No se pudo eliminar la nota" : { },
-    "No se pudo guardar el color predeterminado" : { },
+    "Lista de tareas" : {
+
+    },
+    "Más opciones" : {
+
+    },
+    "Melocotón" : {
+
+    },
+    "Menta" : {
+
+    },
+    "Mis notas" : {
+
+    },
+    "Negrita" : {
+
+    },
+    "No hay espacio suficiente para guardar la imagen." : {
+
+    },
+    "No hay notas que coincidan con «%@»" : {
+
+    },
+    "No podrás recuperarla." : {
+
+    },
+    "No pudimos cargar tus notas." : {
+
+    },
+    "No se pudieron guardar los cambios" : {
+
+    },
+    "No se pudieron guardar los cambios. Lo que escribiste sigue aquí." : {
+
+    },
+    "No se pudo añadir la imagen." : {
+
+    },
+    "No se pudo cargar la papelera" : {
+
+    },
+    "No se pudo compartir la nota" : {
+
+    },
+    "No se pudo eliminar la nota" : {
+
+    },
+    "No se pudo guardar el color predeterminado" : {
+
+    },
+    "No se pudo guardar el plazo" : {
+
+    },
     "No se pudo guardar el tema" : {
       "comment" : "Alerta de Ajustes cuando no se puede guardar el tema elegido (spec 011, RF-30)"
     },
     "No se pudo guardar la vista" : {
       "comment" : "Alerta cuando no se puede guardar la vista de notas elegida (spec 012, RF-44)"
     },
-    "No se pudo recuperar la nota" : { },
-    "No tienes notas de Personal" : { },
-    "No tienes notas de Trabajo" : { },
-    "Nos encanta escucharte" : { },
-    "Nota nueva" : { },
+    "No se pudo recuperar la nota" : {
+
+    },
+    "No se pudo restaurar la nota" : {
+
+    },
+    "No se pudo vaciar la papelera" : {
+
+    },
+    "No tienes notas de Personal" : {
+
+    },
+    "No tienes notas de Trabajo" : {
+
+    },
+    "Nos encanta escucharte" : {
+
+    },
+    "Nota movida a la papelera" : {
+
+    },
+    "Nota nueva" : {
+
+    },
+    "Nota restaurada" : {
+
+    },
     "Notas · Versión %@" : {
       "comment" : "Pie de Ajustes: versión instalada de la app (\"Notas · Versión 1.0\")"
+    },
+    "Notas no tiene acceso a la cámara. Puedes permitirlo en Ajustes." : {
+
     },
     "noteCard.accessibility.separator" : {
       "comment" : "Separa las partes que lee VoiceOver en una tarjeta",
       "localizations" : {
-        "es" : { "stringUnit" : { "state" : "translated", "value" : ". " } }
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ". "
+          }
+        }
       }
     },
-    "Nota movida a la papelera" : { },
-    "Nueva nota" : { },
-    "Organiza tu pantalla de inicio" : { },
-    "Oscuro" : { },
-    "Papelera" : { },
-    "Para tus nuevas notas" : { },
-    "pendiente" : { },
-    "Personal" : { },
-    "Proyectos, reuniones y tareas" : { },
-    "Recordatorios y vida diaria" : { },
-    "Rehacer" : { },
-    "Reintentar" : { },
-    "Rosa" : { },
-    "Seguir editando" : { },
-    "Si sales ahora, perderás lo que no se pudo guardar." : { },
-    "Sin color" : { },
-    "Sin fijar" : { },
-    "Sin título" : { },
-    "Subrayado" : { },
-    "Tachado" : { },
-    "Tema" : { },
-    "Tus ideas, solo tuyas" : { },
-    "Tus notas" : { },
-    "Tus notas se guardan en este dispositivo." : { },
-    "Título" : { },
-    "Todas" : { },
-    "Todos los cambios guardados" : { },
-    "Trabajo" : { },
-    "Un espacio cómodo para escribir" : { },
-    "Vista de notas" : { },
-    "Última edición" : { },
-    "Vainilla" : { },
-    "Volver" : { }
+    "Nueva nota" : {
+
+    },
+    "Nunca" : {
+
+    },
+    "Organiza tu pantalla de inicio" : {
+
+    },
+    "Oscuro" : {
+
+    },
+    "Papelera" : {
+
+    },
+    "Para tus nuevas notas" : {
+
+    },
+    "pendiente" : {
+
+    },
+    "Personal" : {
+
+    },
+    "Proyectos, reuniones y tareas" : {
+
+    },
+    "Recordatorios y vida diaria" : {
+
+    },
+    "Rehacer" : {
+
+    },
+    "Reintentar" : {
+
+    },
+    "Restaurar" : {
+
+    },
+    "Rosa" : {
+
+    },
+    "Se eliminará en %lld días" : {
+
+    },
+    "Se eliminará hoy" : {
+
+    },
+    "Se eliminará mañana" : {
+
+    },
+    "Se eliminarán definitivamente %lld notas." : {
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se eliminará definitivamente %lld nota."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se eliminarán definitivamente %lld notas."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Seguir editando" : {
+
+    },
+    "Si sales ahora, perderás lo que no se pudo guardar." : {
+
+    },
+    "Sin color" : {
+
+    },
+    "Sin fijar" : {
+
+    },
+    "Sin título" : {
+
+    },
+    "Subrayado" : {
+
+    },
+    "Tachado" : {
+
+    },
+    "Tema" : {
+
+    },
+    "Título" : {
+
+    },
+    "Todas" : {
+
+    },
+    "Todos los cambios guardados" : {
+
+    },
+    "Trabajo" : {
+
+    },
+    "Tus ideas, solo tuyas" : {
+
+    },
+    "Tus notas" : {
+
+    },
+    "Tus notas se guardan en este dispositivo." : {
+
+    },
+    "Última edición" : {
+
+    },
+    "Un espacio cómodo para escribir" : {
+
+    },
+    "Vacía" : {
+
+    },
+    "Vaciar" : {
+
+    },
+    "Vaciar automáticamente" : {
+
+    },
+    "Vaciar papelera" : {
+
+    },
+    "Vainilla" : {
+
+    },
+    "Vista de notas" : {
+
+    },
+    "Volver" : {
+
+    }
   },
   "version" : "1.0"
 }
