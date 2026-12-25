@@ -128,14 +128,14 @@ El protocolo y su implementación van en un solo commit, porque por separado el 
 
 - [x] **T-29 · Arquitectura** — *architecture-reviewer* · depende de T-28
   **Hecho cuando:** responde "Sin violaciones de arquitectura".
-- [ ] **T-30 · Demo manual** — *tú* (con *yo*) · depende de T-29
+- [x] **T-30 · Demo manual** — *tú* (con *yo*) · depende de T-29
   Según los criterios de finalización de la spec. Además:
   - **Actualización:** instalar la versión de `main`, crear notas con imágenes e instalar encima la nueva.
   - **Imágenes:** eliminar una nota con imágenes, cerrar y abrir la app, y restaurarla con ellas.
   - VoiceOver, texto grande, y plegar y desplegar el iPhone Duo.
 - [x] **T-31 · Specs anteriores** — *yo* · depende de T-30
   Anotar las specs 003, 005, 010, 011 y 012 donde esta las sustituye. Commit `docs: note trash changes in earlier specs`.
-- [ ] **T-32 · Memoria y PR** — *yo* · depende de T-31
+- [x] **T-32 · Memoria y PR** — *yo* · depende de T-31
   Actualizar `MEMORY.md` y abrir el PR hacia `main` con `/create-pr`.
 
 ## Cobertura de RF
