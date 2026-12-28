@@ -121,11 +121,13 @@ Va en un solo commit, porque cambia el `init` de `SettingsRoute`.
 - [ ] **T-25 · Suite completa** — *test-runner* · depende de T-23 y T-24
   Con el `iPhone Duo` plegado. Una prueba que falle se repite sola y se compara con `main` antes de darla por ajena.
   **Hecho cuando:** suite en verde, salvo las intermitentes ya conocidas, y commit `test(app): cover note export flows`.
+  **Resultado (2026-12-28), sin cerrar:** 143 pruebas, 5 saltadas y 5 fallos. Dos pasaron al repetirlas en `iPhone Duo` (menú ⋯ y búsqueda al cambiar de vista). Tres de `NoteSearchUITests` fallan siempre: al tocar un resultado con el teclado abierto, la nota no se abre. Dos de las tres se probaron en `main` y fallan igual.
 
 ## Paso 7 — Cierre
 
-- [ ] **T-26 · Rendimiento y arquitectura** — *yo* + *architecture-reviewer* · depende de T-25
+- [x] **T-26 · Rendimiento y arquitectura** — *yo* + *architecture-reviewer* · depende de T-25
   Medir bloqueos de la interfaz y memoria con 20 notas de 5 fotos de 12 megapíxeles. El revisor responde "Sin violaciones de arquitectura".
+  **Resultado (2026-12-28):** bloqueo máximo de 49 ms al preparar y 121 MB de pico; unos 220 ms al abrirse el selector del sistema. El revisor no halló violaciones de capas; se corrigieron el selector que no llega a abrirse y la selección perdida al fallar una lectura.
 - [ ] **T-27 · Demo manual** — *tú* (con *yo*) · depende de T-26
   Según los criterios de finalización de la spec. Además:
   - Guardar en "En mi iPhone", cambiar el nombre propuesto y repetir un nombre que ya exista.

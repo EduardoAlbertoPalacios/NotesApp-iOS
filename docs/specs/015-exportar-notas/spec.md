@@ -139,7 +139,7 @@ Relación con otras specs:
 - CL-11: Captura de pantalla muy larga: se reduce a una página (RF-53).
 - CL-12: Imagen que el editor muestra como "Imagen no disponible": se omite con aviso (RF-61, RF-62).
 - CL-13: Nota cuya única parte es una imagen que no se puede leer: PDF solo con la fecha, con aviso (RF-61, RF-62).
-- CL-14: Archivo con el mismo nombre en el destino: lo resuelve el selector del sistema.
+- CL-14: Archivo con el mismo nombre en el destino: lo resuelve el selector del sistema. **Nota (2026-12-28, por decidir):** en el simulador (iOS 27.1), "Conservar ambos" sustituye el archivo anterior; ocurre también en una app mínima, sin código de esta app.
 - CL-15: Cambiar el nombre propuesto en el selector: se guarda con el nombre que ponga el usuario.
 - CL-16: Destino lleno o sin permiso de escritura: aviso de error, sin archivo incompleto (RF-33, RF-36). **Nota (2026-12-28, por validar en la demo):** si falla al guardar en el destino, el error lo muestra iOS en su propio selector; el aviso de RF-33 aparece si falla la preparación o si el selector no se puede abrir.
 - CL-17: Sin espacio en el dispositivo para preparar el archivo: aviso de error (RF-33).
