@@ -98,13 +98,13 @@ Desglose del [plan 015](plan.md) (aprobado el 2026-12-28). Cada tarea es una uni
 
 Va en un solo commit, porque cambia el `init` de `SettingsRoute`.
 
-- [ ] **T-19 · Fila y aviso** — *yo* · depende de T-18 · RF-1, RF-2, RF-31, RF-32, RF-62, RF-67 · D-25, D-26
+- [x] **T-19 · Fila y aviso** — *yo* · depende de T-18 · RF-1, RF-2, RF-31, RF-32, RF-62, RF-67 · D-25, D-26
   Fila "Exportar notas" habilitada, y aviso de 5 s con segunda línea si se omitieron imágenes. Previews con cada aviso.
-- [ ] **T-20 · Composición** — *yo* · depende de T-19 · RF-2, RF-3, RF-31 · D-19, D-25
+- [x] **T-20 · Composición** — *yo* · depende de T-19 · RF-2, RF-3, RF-31 · D-19, D-25
   `NotesDestination.export`, casos de uso en `AppContainer` y resultado de la exportación en `NotesAppApp`.
-- [ ] **T-21 · Comprobación en el simulador** — *yo* · depende de T-20
+- [x] **T-21 · Comprobación en el simulador** — *yo* · depende de T-20
   Exportar una y varias notas, abrir los archivos y comparar la pantalla con la captura.
-- [ ] **T-22 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-20
+- [x] **T-22 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-20
   ViewModel de "Ajustes": abrir la pantalla, aviso en singular y plural, con y sin imágenes omitidas, duración, y dos exportaciones seguidas.
   **Hecho cuando:** las unitarias de los tres targets en verde, la app compila y commit `feat(app): wire note export and settings row`.
 

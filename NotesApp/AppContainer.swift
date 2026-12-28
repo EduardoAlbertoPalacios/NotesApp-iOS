@@ -41,6 +41,10 @@ struct AppContainer {
     /// Borra las notas vencidas. Una sola para toda la app, como `imagePurge` (spec 014, plan D-26).
     let trashPurge: NoteTrashPurge
 
+    /// Preparan y borran los archivos de "Exportar notas" (spec 015).
+    let prepareNoteExport: PrepareNoteExportUseCase
+    let discardNoteExport: DiscardNoteExportUseCase
+
     /// Argumentos de lanzamiento que usan las pruebas de UI.
     enum LaunchArgument {
         /// Almacén en memoria y ajustes vacíos: siempre se siembran las notas de ejemplo.
@@ -79,6 +83,7 @@ struct AppContainer {
         let settingsRepository = DataAssembly.makeSettingsRepository(defaults: defaults(isUITesting: isUITesting))
         let dateProvider = SystemDateProvider()
         let imageRepository = DataAssembly.makeNoteImageRepository(directory: imageDirectory(isUITesting: isUITesting))
+        let noteExporter = DataAssembly.makeNoteExporter(images: imageRepository)
         let initialThemeMode = ResolveThemeModeUseCase(settings: settingsRepository)(
             systemMode: systemThemeMode(arguments: arguments, isUITesting: isUITesting))
 
@@ -121,7 +126,10 @@ struct AppContainer {
                     images: imageRepository,
                     settings: settingsRepository,
                     dateProvider: dateProvider
-                ))
+                )),
+            // Uno solo para los dos: el que prepara los archivos es el que sabe borrarlos (spec 015, plan D-17).
+            prepareNoteExport: PrepareNoteExportUseCase(exporter: noteExporter),
+            discardNoteExport: DiscardNoteExportUseCase(exporter: noteExporter)
         )
     }
 

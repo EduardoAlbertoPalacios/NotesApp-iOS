@@ -6,8 +6,15 @@ import Observation
 @MainActor
 @Observable
 final class SettingsViewModel {
+    /// Tiempo que se muestra el aviso tras exportar (spec 015, plan D-25).
+    static let bannerDuration: Duration = .seconds(5)
+
     private(set) var state: SettingsState
     @ObservationIgnored private var effectContinuation: AsyncStream<SettingsEffect>.Continuation?
+
+    /// Última exportación recibida: la misma no vuelve a mostrar el aviso.
+    @ObservationIgnored private var lastExportID: UUID?
+    @ObservationIgnored private var bannerTimeout: Task<Void, Never>?
 
     private let setDefaultNoteColor: SetDefaultNoteColorUseCase
     private let setThemeMode: SetThemeModeUseCase
@@ -17,6 +24,7 @@ final class SettingsViewModel {
     private let observeTrash: ObserveTrashUseCase
     private let getTrashRetention: GetTrashRetentionUseCase
     private let dateProvider: any DateProvider
+    private let clock: any Clock<Duration>
 
     init(
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
@@ -30,6 +38,7 @@ final class SettingsViewModel {
         observeTrash: ObserveTrashUseCase,
         getTrashRetention: GetTrashRetentionUseCase,
         dateProvider: any DateProvider,
+        clock: any Clock<Duration> = ContinuousClock(),
         appVersion: String
     ) {
         self.setDefaultNoteColor = setDefaultNoteColor
@@ -40,6 +49,7 @@ final class SettingsViewModel {
         self.observeTrash = observeTrash
         self.getTrashRetention = getTrashRetention
         self.dateProvider = dateProvider
+        self.clock = clock
         state = SettingsState(
             defaultColor: getDefaultNoteColor(),
             theme: getThemeMode(),
@@ -124,6 +134,25 @@ final class SettingsViewModel {
             state.isNotesViewSheetPresented = false
         case .trashRowTapped:
             emit(.openTrash)
+        case .exportRowTapped:
+            emit(.openExport)
+        case .exportFinished(let summary):
+            guard summary.id != lastExportID else { return }
+            lastExportID = summary.id
+            showBanner(summary)
+        }
+    }
+
+    private func showBanner(_ summary: NoteExportSummary) {
+        state.exportBanner = summary
+        bannerTimeout?.cancel()
+        let clock = clock
+        bannerTimeout = Task { [weak self] in
+            // `try?` justificado: `Clock.sleep` no usa typed throws y solo falla al cancelarse
+            // (salió otro aviso), lo que se comprueba justo después.
+            try? await clock.sleep(for: Self.bannerDuration)
+            guard !Task.isCancelled else { return }
+            self?.state.exportBanner = nil
         }
     }
 

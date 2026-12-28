@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Vista sin estado de "Ajustes" (spec 005; Figma 40:1211 claro y 4:1794 oscuro).
 ///
-/// Funcionan las filas "Tema" (spec 011), "Color predeterminado", "Vista de notas" (spec 012)
-/// y "Papelera" (spec 014).
+/// Funcionan las filas "Tema" (spec 011), "Color predeterminado", "Vista de notas" (spec 012),
+/// "Exportar notas" (spec 015) y "Papelera" (spec 014).
 /// Las demás se ven atenuadas y no hacen nada (RF-10, RF-11, D-13): sus valores son fijos.
 struct SettingsScreen: View {
     let state: SettingsState
@@ -42,6 +42,7 @@ struct SettingsScreen: View {
             .padding(.bottom, 24)
         }
         .accessibilityIdentifier(SettingsAccessibilityID.screen)
+        .overlay(alignment: .bottom) { exportBanner }
         .background(Palette.background.ignoresSafeArea())
         .sheet(
             isPresented: Binding(
@@ -275,11 +276,36 @@ struct SettingsScreen: View {
     }
 
     private var exportRow: some View {
-        disabledRow(id: SettingsAccessibilityID.exportRow) {
+        Button {
+            onIntent(.exportRowTapped)
+        } label: {
             rowContent(icon: "arrow.down.to.line", title: "Exportar notas", subtitle: "Crea una copia de tus ideas") {
                 chevron
             }
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(SettingsAccessibilityID.exportRow)
+    }
+
+    /// "3 notas exportadas" y, si faltan imágenes, una segunda línea (spec 015, RF-32, RF-62).
+    private var exportBanner: some View {
+        ZStack {
+            if let summary = state.exportBanner {
+                let text = ExportStrings.finished(summary)
+                NoteBanner {
+                    Text(text)
+                    Spacer(minLength: 0)
+                }
+                .accessibilityIdentifier(SettingsAccessibilityID.exportBanner)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 16)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                // Al aparecer, y no como efecto: llega mientras se vuelve a esta pantalla, cuando aún no
+                // hay quien reciba los efectos (spec 015, RF-67, plan D-26).
+                .onAppear { AccessibilityNotification.Announcement(text).post() }
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: state.exportBanner)
     }
 
     /// Abre la papelera y muestra cuántas notas tiene (spec 014, RF-16 a RF-20). Un solo elemento
@@ -392,6 +418,11 @@ struct SettingsScreen: View {
 // MARK: - Previews
 
 private enum PreviewData {
+    static func exported(missing: Bool) -> SettingsState {
+        SettingsState(
+            defaultColor: .aqua, theme: .light, notesViewMode: .grid,
+            exportBanner: NoteExportSummary(noteCount: 3, hasMissingImages: missing), appVersion: "1.0")
+    }
     static let base = SettingsState(defaultColor: .aqua, theme: .light, notesViewMode: .grid, appVersion: "1.0")
     static let baseDark = SettingsState(defaultColor: .aqua, theme: .dark, notesViewMode: .grid, appVersion: "1.0")
     static let plain = SettingsState(defaultColor: .plain, theme: .light, notesViewMode: .grid, appVersion: "1.0")
@@ -546,4 +577,10 @@ private enum PreviewData {
 
 #Preview("Papelera sin leer") {
     SettingsScreen(state: PreviewData.trash(nil), onIntent: { _ in })
+}
+#Preview("Notas exportadas") {
+    SettingsScreen(state: PreviewData.exported(missing: false), onIntent: { _ in })
+}
+#Preview("Exportadas sin algunas imágenes · oscuro") {
+    SettingsScreen(state: PreviewData.exported(missing: true), onIntent: { _ in }).preferredColorScheme(.dark)
 }

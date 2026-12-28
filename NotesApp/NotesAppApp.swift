@@ -15,6 +15,8 @@ struct NotesAppApp: App {
     @State private var path: [NotesDestination] = []
     /// Última nota eliminada en el editor: la lista ofrece "Deshacer" (spec 003, RF-10).
     @State private var lastDeletion: NoteDeletion?
+    /// Última exportación terminada: "Ajustes" muestra su aviso (spec 015, RF-32).
+    @State private var lastExport: NoteExportSummary?
 
     var body: some Scene {
         WindowGroup {
@@ -52,7 +54,9 @@ struct NotesAppApp: App {
                                 observeTrash: container.observeTrash,
                                 getTrashRetention: container.getTrashRetention,
                                 appVersion: container.appVersion,
+                                finishedExport: lastExport,
                                 onOpenTrash: { path.append(.trash) },
+                                onOpenExport: { path.append(.export) },
                                 onClose: { if !path.isEmpty { path.removeLast() } }
                             )
                         case .trash:
@@ -63,6 +67,17 @@ struct NotesAppApp: App {
                                 getRetention: container.getTrashRetention,
                                 setRetention: container.setTrashRetention,
                                 onClose: { if !path.isEmpty { path.removeLast() } }
+                            )
+                        case .export:
+                            ExportRoute(
+                                observeNotes: container.observeNotes,
+                                prepareExport: container.prepareNoteExport,
+                                discardExport: container.discardNoteExport,
+                                onClose: { if !path.isEmpty { path.removeLast() } },
+                                onFinished: { summary in
+                                    lastExport = summary
+                                    if !path.isEmpty { path.removeLast() }
+                                }
                             )
                         }
                     }

@@ -4,4 +4,6 @@ enum SettingsEffect: Equatable, Sendable {
     case close
     /// Abrir la papelera (spec 014, RF-20).
     case openTrash
+    /// Abrir "Exportar notas" (spec 015, RF-2).
+    case openExport
 }
