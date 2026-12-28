@@ -56,15 +56,15 @@ Desglose del [plan 015](plan.md) (aprobado el 2026-12-28). Cada tarea es una uni
 
 ## Paso 3 — Data: PDF y .zip (`feat(data)`)
 
-- [ ] **T-07 · Texto con formato para el PDF** — *yo* · depende de T-06 · RF-44 a RF-51, RF-57, RF-60 · D-10, D-11
+- [x] **T-07 · Texto con formato para el PDF** — *yo* · depende de T-06 · RF-44 a RF-51, RF-57, RF-60 · D-10, D-11
   Título, línea de categoría y fecha, contenido con negrita, subrayado y tachado, tareas y huecos de las imágenes.
-- [ ] **T-08 · Páginas** — *yo* · depende de T-07 · RF-52 a RF-61, CL-10 a CL-13 · D-9, D-12 a D-15, D-18
+- [x] **T-08 · Páginas** — *yo* · depende de T-07 · RF-52 a RF-61, CL-10 a CL-13 · D-9, D-12 a D-15, D-18
   `NotePDFRenderer`: reparto en páginas A4, casillas dibujadas, imágenes leídas página a página y comprobación del PDF al terminar.
-- [ ] **T-09 · Archivos y .zip** — *yo* · depende de T-08 · RF-21, RF-25, RF-27, RF-28, RF-35, RF-37, CL-17 · D-16 a D-18
+- [x] **T-09 · Archivos y .zip** — *yo* · depende de T-08 · RF-21, RF-25, RF-27, RF-28, RF-35, RF-37, CL-17 · D-16 a D-18
   `NoteExportFileStore`: carpeta propia por exportación, .zip, cancelación, `discard` y limpieza de restos en la primera exportación.
-- [ ] **T-10 · Ensamblado** — *yo* · depende de T-09
+- [x] **T-10 · Ensamblado** — *yo* · depende de T-09
   `DataAssembly.makeNoteExporter(images:directory:)`.
-- [ ] **T-11 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-10
+- [x] **T-11 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-10
   - PDF, abierto con PDFKit: A4 vertical; texto en orden y que se puede buscar; sin encabezado; con y sin categoría; varias páginas; nota solo con título.
   - Formato: atributos de negrita, subrayado, tachado y tarea completada.
   - Imágenes: en su posición; ancha, muy alta y pequeña; con transparencia; ilegible sin hueco y con `hasMissingImages`; nota cuya única parte es una imagen ilegible.
