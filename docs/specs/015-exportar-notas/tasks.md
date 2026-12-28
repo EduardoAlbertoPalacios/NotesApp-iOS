@@ -74,18 +74,18 @@ Desglose del [plan 015](plan.md) (aprobado el 2026-12-28). Cada tarea es una uni
 
 ## Paso 4 — Presentation: pantalla "Exportar notas" (`feat(presentation)`)
 
-- [ ] **T-12 · Textos y fecha** — *yo* · depende de T-11 · RF-4, RF-5, RF-14, RF-32, RF-33, RF-47, RF-62, RF-66 · D-27
+- [x] **T-12 · Textos y fecha** — *yo* · depende de T-11 · RF-4, RF-5, RF-14, RF-32, RF-33, RF-47, RF-62, RF-66 · D-27
   Claves nuevas en `Localizable.xcstrings`, con plurales e insertando solo esas; `ExportStrings`, `ExportAccessibilityID` y formato completo en `NoteDateFormatter`.
-- [ ] **T-13 · Estado y contrato MVI** — *yo* · depende de T-12 · D-19, D-20
+- [x] **T-13 · Estado y contrato MVI** — *yo* · depende de T-12 · D-19, D-20
   `ExportState`, `ExportIntent` y `ExportEffect`.
-- [ ] **T-14 · ViewModel: lista y selección** — *yo* · depende de T-13 · RF-4 a RF-16, CL-1, CL-19, CL-20 · D-21
-- [ ] **T-15 · ViewModel: exportar** — *yo* · depende de T-14 · RF-17 a RF-22, RF-26 a RF-28, RF-30 a RF-38, CL-18, CL-21 · D-1, D-20, D-22, D-24
+- [x] **T-14 · ViewModel: lista y selección** — *yo* · depende de T-13 · RF-4 a RF-16, CL-1, CL-19, CL-20 · D-21
+- [x] **T-15 · ViewModel: exportar** — *yo* · depende de T-14 · RF-17 a RF-22, RF-26 a RF-28, RF-30 a RF-38, CL-18, CL-21 · D-1, D-20, D-22, D-24
   Preparar, cancelar, guardar, cerrar el selector y fallos. Se borran los temporales en cada salida.
-- [ ] **T-16 · Pantalla** — *yo* · depende de T-13 · RF-3 a RF-18, RF-63 a RF-65, RF-68
+- [x] **T-16 · Pantalla** — *yo* · depende de T-13 · RF-3 a RF-18, RF-63 a RF-65, RF-68
   `ExportScreen` según la captura de Android, con previews en ambos temas: sin selección, parcial, todas, sin notas, error, exportando, aviso de fallo, títulos largos y texto grande.
-- [ ] **T-17 · Ruta** — *yo* · depende de T-15 y T-16 · RF-21, RF-26, RF-30 a RF-34, RF-66, RF-67 · D-22, D-23, D-26
+- [x] **T-17 · Ruta** — *yo* · depende de T-15 y T-16 · RF-21, RF-26, RF-30 a RF-34, RF-66, RF-67 · D-22, D-23, D-26
   `ExportRoute`: selector del sistema, efectos y cancelación al desaparecer.
-- [ ] **T-18 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-17
+- [x] **T-18 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-17
   - Lista: carga, vacía, error, "Sin título", orden, y una nota que desaparece con y sin selección.
   - Selección: cada intent, y el paso entre "Seleccionar todas" y "Quitar selección".
   - Exportar: durante la preparación no se cambia la selección ni se exporta otra vez; documentos con categoría, fecha y nombres correctos; una nota editada después no cambia lo exportado.

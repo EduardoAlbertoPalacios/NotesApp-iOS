@@ -33,6 +33,14 @@ struct NoteDateFormatter: Sendable {
         return date.formatted(dayMonth.year())
     }
 
+    /// Fecha completa, nunca relativa: "12 nov 2026, 10:30" (spec 015, RF-47). Es para un PDF, que se
+    /// lee después.
+    func fullString(for date: Date) -> String {
+        let day = date.formatted(style().day().month(.abbreviated).year())
+        let time = date.formatted(style(date: .omitted, time: .shortened))
+        return "\(day), \(time)"
+    }
+
     private func style(
         date: Date.FormatStyle.DateStyle? = nil,
         time: Date.FormatStyle.TimeStyle? = nil

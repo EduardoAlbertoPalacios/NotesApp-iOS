@@ -69,6 +69,28 @@
         }
       }
     },
+    "%lld notas exportadas" : {
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nota exportada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notas exportadas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld notas llevan más de %@ días en la papelera y se eliminarán definitivamente." : {
       "localizations" : {
         "es" : {
@@ -113,6 +135,28 @@
         }
       }
     },
+    "%lld seleccionadas" : {
+      "localizations" : {
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seleccionada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seleccionadas"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "7 días" : {
 
     },
@@ -135,6 +179,9 @@
 
     },
     "Algunas imágenes no se pudieron compartir" : {
+
+    },
+    "Algunas imágenes no se pudieron incluir" : {
 
     },
     "Apariencia" : {
@@ -231,6 +278,15 @@
 
     },
     "Escribir nota…" : {
+
+    },
+    "Exportando…" : {
+
+    },
+    "Exportando notas" : {
+
+    },
+    "Exportar" : {
 
     },
     "Exportar notas" : {
@@ -337,6 +393,9 @@
     "No hay espacio suficiente para guardar la imagen." : {
 
     },
+    "No hay notas para exportar" : {
+
+    },
     "No hay notas que coincidan con «%@»" : {
 
     },
@@ -344,6 +403,12 @@
 
     },
     "No pudimos cargar tus notas." : {
+
+    },
+    "No se pudieron cargar las notas" : {
+
+    },
+    "No se pudieron exportar las notas" : {
 
     },
     "No se pudieron guardar los cambios" : {
@@ -403,6 +468,9 @@
     "Nota restaurada" : {
 
     },
+    "Notas" : {
+
+    },
     "Notas · Versión %@" : {
       "comment" : "Pie de Ajustes: versión instalada de la app (\"Notas · Versión 1.0\")"
     },
@@ -445,6 +513,9 @@
 
     },
     "Proyectos, reuniones y tareas" : {
+
+    },
+    "Quitar selección" : {
 
     },
     "Recordatorios y vida diaria" : {
@@ -494,6 +565,9 @@
       }
     },
     "Seguir editando" : {
+
+    },
+    "Seleccionar todas" : {
 
     },
     "Si sales ahora, perderás lo que no se pudo guardar." : {
