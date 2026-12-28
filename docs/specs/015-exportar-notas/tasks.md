@@ -110,13 +110,13 @@ Va en un solo commit, porque cambia el `init` de `SettingsRoute`.
 
 ## Paso 6 — Pruebas de UI (`test(app)`)
 
-- [ ] **T-23 · `ExportUITests`** — *test-writer* · depende de T-22
+- [x] **T-23 · `ExportUITests`** — *test-writer* · depende de T-22
   - Abrir desde "Ajustes" y volver; orden de la lista; una nota eliminada no aparece.
   - Seleccionar una, todas y ninguna: contador, "Seleccionar todas" o "Quitar selección" y botón "Exportar".
   - Salir y volver a entrar: nada seleccionado.
   - Exportar y cerrar el selector: se conserva la selección, si XCUITest puede manejar el selector; si no, se anota y queda para T-27.
   - Error de carga con `-UITestingLoadFailure`.
-- [ ] **T-24 · Adaptar las existentes** [P] — *test-writer* · depende de T-22
+- [x] **T-24 · Adaptar las existentes** [P] — *test-writer* · depende de T-22
   `NoteColorUITests` espera atenuada la fila "Exportar notas".
 - [ ] **T-25 · Suite completa** — *test-runner* · depende de T-23 y T-24
   Con el `iPhone Duo` plegado. Una prueba que falle se repite sola y se compara con `main` antes de darla por ajena.
