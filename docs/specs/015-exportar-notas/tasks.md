@@ -30,7 +30,7 @@ Desglose del [plan 015](plan.md) (aprobado el 2026-12-28). Cada tarea es una uni
 
 ## Paso 1 — Prueba de concepto (sin commit)
 
-- [ ] **T-02 · Comprobar lo arriesgado** — *yo* · D-9, D-13, D-16, D-22, D-23
+- [x] **T-02 · Comprobar lo arriesgado** — *yo* · D-9, D-13, D-16, D-22, D-23
   Código desechable en el scratchpad, ejecutado en el simulador:
   1. TextKit fuera del hilo principal: tachado y subrayado visibles, texto seleccionable, imagen que pasa entera a la página siguiente.
   2. Peso del PDF con fotos de 12 megapíxeles y memoria máxima con 100 fotos.
@@ -41,13 +41,13 @@ Desglose del [plan 015](plan.md) (aprobado el 2026-12-28). Cada tarea es una uni
 
 ## Paso 2 — Domain: reglas y contrato (`feat(domain)`)
 
-- [ ] **T-03 · Modelos y contrato** — *yo* · depende de T-02 · CL-21 · D-1, D-5, D-6
+- [x] **T-03 · Modelos y contrato** — *yo* · depende de T-02 · CL-21 · D-1, D-5, D-6
   `NoteExportDocument`, `NoteExport`, `NoteExportError` y `protocol NoteExporter`.
-- [ ] **T-04 · Reglas de nombres** — *yo* · depende de T-03 · RF-29, RF-39 a RF-43, CL-4 a CL-9, CL-22 · D-2 a D-4
+- [x] **T-04 · Reglas de nombres** — *yo* · depende de T-03 · RF-29, RF-39 a RF-43, CL-4 a CL-9, CL-22 · D-2 a D-4
   `NoteExportNaming`: nombres de los PDF y del .zip.
-- [ ] **T-05 · Casos de uso** — *yo* · depende de T-03 · D-7
+- [x] **T-05 · Casos de uso** — *yo* · depende de T-03 · D-7
   `PrepareNoteExportUseCase` y `DiscardNoteExportUseCase`.
-- [ ] **T-06 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-04 y T-05
+- [x] **T-06 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-04 y T-05
   - Nombres: cada carácter no permitido, saltos de línea, punto inicial, solo espacios, 100 y 101 caracteres, emojis largos, repetidos con mayúsculas y con tildes escritas de dos formas, "A" + "A" + "A (2)", y sufijo que no pasa del límite de bytes.
   - Nombre del .zip con día y mes de una cifra, y con otro calendario en el dispositivo.
   - Casos de uso con `FakeNoteExporter`.

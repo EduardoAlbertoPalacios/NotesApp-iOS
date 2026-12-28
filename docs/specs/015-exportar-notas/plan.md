@@ -30,7 +30,7 @@ Implementa la [spec 015](spec.md) (aprobada el 2026-12-28). Sigue `CLAUDE.md` y 
 | D-13 | Memoria y peso | El hueco se reserva con el tamaño que ya guarda la nota. Los bytes se leen al dibujar cada página, se reducen con ImageIO a 200 ppp como máximo y se incrustan como JPEG; las que tienen transparencia, sobre blanco | 100 fotos de 12 megapíxeles no pueden estar a la vez en memoria, y sin JPEG cada una ocuparía varios MB en el PDF |
 | D-14 | Imagen ilegible | Antes de maquetar cada nota se comprueba qué imágenes se pueden leer; las que no, no reservan hueco y se marca `hasMissingImages` | RF-61 sin dejar un espacio en blanco |
 | D-15 | Detectar un PDF incompleto | Al cerrar cada PDF se abre y se comprueba su número de páginas | El contexto PDF no avisa si se llena el disco: sin esto se guardaría un archivo dañado (RF-33, RF-35) |
-| D-16 | .zip | `NSFileCoordinator` con la opción `.forUploading` sobre la carpeta de los PDF | Lo hace el sistema, sin dependencias. El .zip lleva los PDF dentro de una carpeta "Notas AAAA-MM-DD", así que al descomprimir quedan juntos |
+| D-16 | .zip | `NSFileCoordinator` con la opción `.forUploading` sobre la carpeta de los PDF | Lo hace el sistema, sin dependencias. El .zip lleva los PDF dentro de una carpeta "Notas AAAA-MM-DD", así que al descomprimir quedan juntos. **Añadido (2026-12-28):** iOS no indica en el .zip que los nombres están en UTF-8, y Windows podría mostrar mal las tildes; `ZipFileNames` activa ese indicador después |
 | D-17 | Archivos temporales | Cada exportación usa su propia carpeta en el directorio temporal. Se borra al terminar, fallar o cancelar (RF-37). La primera exportación de cada arranque borra las que dejara un cierre inesperado | Dos ventanas de iPad no se pisan |
 | D-18 | Cancelar | Se comprueba entre páginas, entre notas y antes del .zip | RF-21 sin esperar a que acabe la nota |
 
@@ -42,7 +42,7 @@ Implementa la [spec 015](spec.md) (aprobada el 2026-12-28). Sigue `CLAUDE.md` y 
 | D-20 | Fases | `enum ExportPhase { case selecting, preparing, saving(NoteExport) }` | Un solo valor decide si se puede tocar la lista, el indicador y si se abre el selector (RF-18 a RF-20) |
 | D-21 | Selección | `Set` de ids que se cruza con las notas en cada actualización | Una nota eliminada en otra ventana sale de la selección (CL-20) |
 | D-22 | Volver | La flecha cancela y emite `.close`. El gesto del sistema se detecta cuando la pantalla desaparece y cancela igual | RF-21, RF-22, CL-18. Un gesto a medias que se arrepiente no cancela |
-| D-23 | Guardar | `fileExporter` de SwiftUI con el archivo leído desde disco, no cargado entero en memoria | Es el selector del sistema (RF-26); avisa por separado de guardado, cancelado y fallo (RF-30 a RF-34), y resuelve nombres repetidos (CL-14) |
+| D-23 | Guardar | `UIDocumentPickerViewController` con copia del archivo preparado, en `ExportFilePicker`. **Cambio (2026-12-28, T-21):** iba a ser `fileExporter` de SwiftUI, pero deja en los temporales de la app una copia por cada exportación, en contra de RF-37 | Es el selector del sistema (RF-26); avisa de guardado y de cancelado, también al deslizar (RF-30, RF-31), deja cambiar el nombre (CL-15) y resuelve los repetidos (CL-14). Un fallo al copiar lo muestra el propio sistema |
 | D-24 | Fallo | Aviso inferior `NoteBanner` en "Exportar notas", 5 s, en el estado | Una alerta presentada mientras se cierra el selector se pierde (spec 014, D-23) |
 | D-25 | Éxito | `ExportRoute` entrega el resultado a `NotesAppApp`, que vuelve a "Ajustes" y se lo pasa a `SettingsRoute`; este muestra `NoteBanner` 5 s. Con imágenes omitidas, el aviso tiene una segunda línea | RF-31, RF-32, RF-62. Mismo mecanismo que `lastDeletion` con "Mis notas" |
 | D-26 | VoiceOver | "Exportando notas" como efecto; los avisos se anuncian al aparecer en pantalla | El aviso de "Ajustes" llega mientras la pantalla vuelve: un efecto se perdería (RF-66, RF-67) |
@@ -74,6 +74,12 @@ Código desechable fuera del repo, para confirmar en el simulador lo que más ri
 - `fileExporter`: nombre propuesto, avisos de guardado y cancelado, y volver a "Ajustes" justo después de cerrarse.
 
 Si algo no funciona, cambio la decisión en este plan y te aviso antes de seguir.
+
+**Resultado (2026-12-28), sin cambios en las decisiones:**
+- **TextKit fuera del hilo principal:** funciona. El tachado y el subrayado se ven, el texto se puede buscar y una imagen que no cabe pasa entera a la página siguiente.
+- **100 fotos distintas de 12 megapíxeles en una nota:** 9 s, 53 MB de memoria máxima y un PDF de 33 MB (la foto original ocupa 6,7 MB).
+- **.zip:** 0,7 s para 35 MB; los nombres con tildes y emojis se conservan y los PDF van en una carpeta interior.
+- **`fileExporter`:** con `contentTypes:` avisa de guardado y de cancelado, y se puede volver a "Ajustes" justo después. XCUITest puede manejarlo, así que guardar también tendrá prueba de UI.
 
 ### Paso 2 — Domain: reglas y contrato (`feat(domain)`)
 - D-1 a D-7.
