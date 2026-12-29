@@ -27,6 +27,8 @@ struct NoteEditorShareTests {
             deleteNote: DeleteNoteUseCase(repository: repository, dateProvider: FixedDateProvider(.fixture)),
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: FakeSettingsRepository()),
             getAutosave: GetAutosaveUseCase(settings: FakeSettingsRepository(isAutosaveEnabled: true)),
+            keepDraft: KeepNoteDraftUseCase(drafts: FakeNoteDraftRepository()),
+            discardDraft: DiscardNoteDraftUseCase(drafts: FakeNoteDraftRepository()),
             importImage: ImportNoteImageUseCase(repository: images),
             loadImageData: LoadNoteImageDataUseCase(repository: images),
             cameraAccess: FakeCameraAccess(),

@@ -26,6 +26,12 @@ final class NoteEditorViewModel {
     /// Guardado pedido con "Guardar"; `nil` si no hay ninguno en curso (spec 016).
     @ObservationIgnored private var manualSave: Task<Void, Never>?
     @ObservationIgnored private var isSavingManually = false
+    /// Hay cambios de esta nota conservados por si se cierra la app (spec 016, RF-42).
+    @ObservationIgnored private var hasStoredDraft = false
+    /// Escrituras y borrados del borrador, en orden: un borrado no puede adelantarse a una escritura.
+    @ObservationIgnored private var draftTask: Task<Void, Never>?
+    /// El editor se está cerrando: lo que se ve ya no se conserva (spec 016, RF-45).
+    @ObservationIgnored private var isClosed = false
     @ObservationIgnored private var isLeaving = false
     @ObservationIgnored private var isDeleting = false
     /// Historial de deshacer de esta apertura del editor (spec 008, plan D-7, D-13).
@@ -46,6 +52,8 @@ final class NoteEditorViewModel {
 
     private let saveNote: SaveNoteUseCase
     private let deleteNote: DeleteNoteUseCase
+    private let keepDraft: KeepNoteDraftUseCase
+    private let discardDraft: DiscardNoteDraftUseCase
     private let importImage: ImportNoteImageUseCase
     private let loadImageData: LoadNoteImageDataUseCase
     private let cameraAccess: any CameraAccess
@@ -57,6 +65,8 @@ final class NoteEditorViewModel {
         deleteNote: DeleteNoteUseCase,
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
         getAutosave: GetAutosaveUseCase,
+        keepDraft: KeepNoteDraftUseCase,
+        discardDraft: DiscardNoteDraftUseCase,
         importImage: ImportNoteImageUseCase,
         loadImageData: LoadNoteImageDataUseCase,
         cameraAccess: any CameraAccess = SystemCameraAccess(),
@@ -65,6 +75,8 @@ final class NoteEditorViewModel {
     ) {
         self.saveNote = saveNote
         self.deleteNote = deleteNote
+        self.keepDraft = keepDraft
+        self.discardDraft = discardDraft
         self.importImage = importImage
         self.loadImageData = loadImageData
         self.cameraAccess = cameraAccess
@@ -82,9 +94,21 @@ final class NoteEditorViewModel {
             isNew = false
             lastSaved = note
             openedNote = note
+        case .recovered(let recovered):
+            noteID = recovered.draft.id
+            isNew = recovered.draft.isNew
+            lastSaved = recovered.saved
+            openedNote = recovered.saved
         }
         // Se lee una vez: cambiar el ajuste solo afecta a las notas que se abran después (spec 016, RF-9).
         state.isManualSave = !getAutosave()
+        if case .recovered = destination {
+            // Siempre en modo manual: los cambios recuperados siguen sin guardar aunque el guardado
+            // automático se haya activado después (RF-43, plan D-5).
+            state.isManualSave = true
+            hasStoredDraft = true
+            refreshUnsavedChanges()
+        }
     }
 
     /// Crea un stream nuevo por suscripción (ver `CLAUDE.md`).
@@ -199,9 +223,12 @@ final class NoteEditorViewModel {
             Task { await saveAndLeave() }
         case .leaveDiscardTapped:
             state.isLeaveDialogPresented = false
-            emit(.close)
+            removeDraft()
+            close()
         case .leaveCancelled:
             state.isLeaveDialogPresented = false
+        case .appDeactivated:
+            syncDraft()
         case .discardConfirmed:
             state.isDiscardDialogPresented = false
             pendingSave?.cancel()
@@ -639,11 +666,13 @@ final class NoteEditorViewModel {
         }
         // Tras eliminar, `isDeleting` sigue activo: la pantalla se cierra y ningún cambio
         // posterior debe programar un guardado que vuelva a crear la nota.
+        removeDraft()
         switch result {
         case .deleted(let note):
+            isClosed = true
             emit(.deleted(note))
         case .discarded:
-            emit(.close)
+            close()
         }
     }
 
@@ -720,6 +749,8 @@ final class NoteEditorViewModel {
     private func saveAndAnnounce() async -> Bool {
         let isSaved = await saveManually()
         if isSaved {
+            // Con algo escrito mientras se guardaba, el borrador se actualiza en vez de borrarse.
+            if hasUnsavedChanges { if hasStoredDraft { syncDraft() } } else { removeDraft() }
             emit(.announce(.saved))
         } else if state.saveStatus == .failed {
             emit(.announce(.saveFailed))
@@ -732,7 +763,8 @@ final class NoteEditorViewModel {
         await manualSave?.value
         refreshUnsavedChanges()
         guard hasUnsavedChanges else {
-            emit(.close)
+            syncDraft()
+            close()
             return
         }
         state.leaveDialogOffersSave = state.canSave
@@ -743,7 +775,43 @@ final class NoteEditorViewModel {
     private func saveAndLeave() async {
         defer { isLeaving = false }
         guard await saveAndAnnounce(), !hasUnsavedChanges else { return }
+        close()
+    }
+
+    private func close() {
+        isClosed = true
         emit(.close)
+    }
+
+    /// Conserva los cambios sin guardar por si la app se cierra; sin cambios, borra lo que este editor
+    /// hubiera conservado (RF-42, plan D-10). En modo automático no hay nada que conservar.
+    private func syncDraft() {
+        guard state.isManualSave, !isClosed else { return }
+        guard hasUnsavedChanges else {
+            if hasStoredDraft { removeDraft() }
+            return
+        }
+        hasStoredDraft = true
+        let draft = currentDraft()
+        let previous = draftTask
+        draftTask = Task { [keepDraft] in
+            await previous?.value
+            // `try?` justificado: la app ya no está a la vista y no hay a quién avisar. Los cambios
+            // siguen en el editor; solo se perderían si además se cierra la app.
+            try? await keepDraft(draft)
+        }
+    }
+
+    /// Borra lo conservado de esta nota (RF-45).
+    private func removeDraft() {
+        hasStoredDraft = false
+        let previous = draftTask
+        draftTask = Task { [discardDraft, noteID] in
+            await previous?.value
+            // `try?` justificado: si queda el archivo, al abrir la app se compara con la nota guardada
+            // y se borra si no hay cambios (plan D-11).
+            try? await discardDraft(id: noteID)
+        }
     }
 
     private func currentDraft() -> NoteDraft {

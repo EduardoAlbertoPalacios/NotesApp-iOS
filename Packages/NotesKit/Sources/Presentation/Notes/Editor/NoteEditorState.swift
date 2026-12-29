@@ -129,6 +129,17 @@ extension NoteEditorState {
                 headerDate: note.updatedAt,
                 saveStatus: .saved
             )
+        case .recovered(let recovered):
+            let draft = recovered.draft
+            return NoteEditorState(
+                title: draft.title,
+                content: NoteContent(blocks: withTrailingTextBlock(draft.blocks)),
+                category: draft.category,
+                color: draft.color,
+                isPinned: draft.isPinned,
+                headerDate: recovered.saved?.updatedAt ?? now,
+                saveStatus: .unsaved
+            )
         }
     }
 

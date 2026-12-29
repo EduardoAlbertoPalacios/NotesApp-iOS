@@ -18,6 +18,10 @@ struct AppContainer {
     let getAutosave: GetAutosaveUseCase
     let setAutosave: SetAutosaveUseCase
     let observeAutosave: ObserveAutosaveUseCase
+    let keepNoteDraft: KeepNoteDraftUseCase
+    let discardNoteDraft: DiscardNoteDraftUseCase
+    /// Recupera los cambios sin guardar al abrir la app. Una sola, como `imagePurge` (spec 016, plan D-13).
+    let draftRecovery: NoteDraftRecovery
     /// Guarda las imágenes que se añaden a las notas (spec 010).
     let importNoteImage: ImportNoteImageUseCase
     /// Borra los archivos que no son de ninguna nota (spec 010, D-24). Una sola para toda la app: la limpieza se hace una vez por proceso, no por ventana.
@@ -63,6 +67,8 @@ struct AppContainer {
         static let uiTestingTrash = "-UITestingTrash"
         /// Con `-UITesting`: arranca con el guardado automático desactivado (spec 016).
         static let uiTestingManualSave = "-UITestingManualSave"
+        /// Con `-UITesting`: arranca con los cambios sin guardar de una nota nueva (spec 016).
+        static let uiTestingRecoveredDraft = "-UITestingRecoveredDraft"
     }
 
     private static let uiTestingDefaultsSuite = "eduardoAlberto.NotesApp.UITesting"
@@ -93,6 +99,8 @@ struct AppContainer {
         }
         let dateProvider = SystemDateProvider()
         let imageRepository = DataAssembly.makeNoteImageRepository(directory: imageDirectory(isUITesting: isUITesting))
+        let draftRepository = draftRepository(
+            isUITesting: isUITesting, hasDraft: arguments.contains(LaunchArgument.uiTestingRecoveredDraft))
         let noteExporter = DataAssembly.makeNoteExporter(images: imageRepository)
         let initialThemeMode = ResolveThemeModeUseCase(settings: settingsRepository)(
             systemMode: systemThemeMode(arguments: arguments, isUITesting: isUITesting))
@@ -114,9 +122,14 @@ struct AppContainer {
             getAutosave: GetAutosaveUseCase(settings: settingsRepository),
             setAutosave: SetAutosaveUseCase(settings: settingsRepository),
             observeAutosave: ObserveAutosaveUseCase(settings: settingsRepository),
+            keepNoteDraft: KeepNoteDraftUseCase(drafts: draftRepository),
+            discardNoteDraft: DiscardNoteDraftUseCase(drafts: draftRepository),
+            draftRecovery: NoteDraftRecovery(
+                recoverNoteDraft: RecoverNoteDraftUseCase(drafts: draftRepository, notes: noteRepository)),
             importNoteImage: ImportNoteImageUseCase(repository: imageRepository),
             imagePurge: NoteImagePurge(
-                purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: noteRepository, images: imageRepository)),
+                purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(
+                    notes: noteRepository, images: imageRepository, drafts: draftRepository)),
             noteImageLoader: NoteImageLoader(loadData: LoadNoteImageDataUseCase(repository: imageRepository)),
             loadNoteImageData: LoadNoteImageDataUseCase(repository: imageRepository),
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
@@ -180,6 +193,15 @@ struct AppContainer {
         guard isUITesting else { return nil }
         return FileManager.default.temporaryDirectory
             .appending(path: "NoteImages-UITesting-\(UUID().uuidString)", directoryHint: .isDirectory)
+    }
+
+    private static func draftRepository(isUITesting: Bool, hasDraft: Bool) -> any NoteDraftRepository {
+        guard isUITesting else { return DataAssembly.makeNoteDraftRepository() }
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "NoteDrafts-UITesting-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let draft = NoteDraft(
+            isNew: true, title: "Borrador recuperado", blocks: [.text("Texto sin guardar")], color: .aqua)
+        return DataAssembly.makeNoteDraftRepository(directory: directory, initialDrafts: hasDraft ? [draft] : [])
     }
 
     private static func defaults(isUITesting: Bool) -> UserDefaults {

@@ -41,6 +41,8 @@ struct NotesAppApp: App {
                             editor(.newNote(category: category))
                         case .note(let note):
                             editor(.note(note))
+                        case .recoveredNote(let recovered):
+                            editor(.recovered(recovered))
                         case .settings:
                             SettingsRoute(
                                 getDefaultNoteColor: container.getDefaultNoteColor,
@@ -86,6 +88,7 @@ struct NotesAppApp: App {
                     }
                 }
                 .environment(\.noteImageLoader, container.noteImageLoader)
+                .task { await openRecoveredNote() }
             }
         }
         // Al abrir la app y al volver a primer plano, nunca antes de estar activa (spec 014, RF-64).
@@ -96,6 +99,15 @@ struct NotesAppApp: App {
         }
     }
 
+    /// Abre el editor con los cambios sin guardar con los que se cerró la app (spec 016, RF-42). Si el
+    /// usuario ya abrió otra pantalla no se le interrumpe: siguen guardados para la próxima vez.
+    private func openRecoveredNote() async {
+        guard let recovered = await container.draftRecovery.recoverOnce(), path.isEmpty else { return }
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { path = [.recoveredNote(recovered)] }
+    }
+
     private func editor(_ target: NoteEditorTarget) -> NoteEditorRoute {
         NoteEditorRoute(
             destination: target,
@@ -103,6 +115,8 @@ struct NotesAppApp: App {
             deleteNote: container.deleteNote,
             getDefaultNoteColor: container.getDefaultNoteColor,
             getAutosave: container.getAutosave,
+            keepDraft: container.keepNoteDraft,
+            discardDraft: container.discardNoteDraft,
             importImage: container.importNoteImage,
             loadImageData: container.loadNoteImageData,
             onDeleted: { lastDeletion = NoteDeletion(note: $0) }

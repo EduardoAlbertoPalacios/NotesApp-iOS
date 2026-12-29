@@ -28,16 +28,18 @@ public struct LoadNoteImageDataUseCase: Sendable {
 }
 
 /// Borra las imágenes que no aparecen en ninguna nota guardada, tampoco en la papelera (plan 010, D-24;
-/// spec 014, RF-7): las que se
+/// spec 014, RF-7), ni en los cambios sin guardar que se pueden recuperar (spec 016, CL-20): las que se
 /// insertaron y nunca se guardaron, o las que se quitaron de una nota y ya no se pueden deshacer.
 /// Solo es seguro cuando ningún editor puede tener una imagen importada y sin guardar: al arrancar.
 public struct PurgeUnusedNoteImagesUseCase: Sendable {
     private let notes: any NoteRepository
     private let images: any NoteImageRepository
+    private let drafts: any NoteDraftRepository
 
-    public init(notes: any NoteRepository, images: any NoteImageRepository) {
+    public init(notes: any NoteRepository, images: any NoteImageRepository, drafts: any NoteDraftRepository) {
         self.notes = notes
         self.images = images
+        self.drafts = drafts
     }
 
     public func callAsFunction() async throws(AppError) {
@@ -46,6 +48,11 @@ public struct PurgeUnusedNoteImagesUseCase: Sendable {
         let stored = try await images.storedIDs()
         guard !stored.isEmpty else { return }
         var used = Set<NoteImageID>()
+        // Antes que las notas: si un borrador se guarda entre lecturas, aparece al menos en una. Si no
+        // se pueden leer, el error detiene la limpieza.
+        for draft in try await drafts.drafts() {
+            used.formUnion(draft.imageIDs)
+        }
         // Sin alguna de las lecturas no se sabe qué imágenes se usan: no se borra nada.
         guard let trashBefore = try await firstTrash() else { return }
         guard let savedNotes = try await firstNotes() else { return }
@@ -75,8 +82,17 @@ public struct PurgeUnusedNoteImagesUseCase: Sendable {
 
 extension Note {
     /// Las imágenes del contenido.
-    public var imageIDs: Set<NoteImageID> {
-        Set(blocks.compactMap { block in
+    public var imageIDs: Set<NoteImageID> { blocks.imageIDs }
+}
+
+extension NoteDraft {
+    /// Las imágenes del contenido, guardadas o no.
+    var imageIDs: Set<NoteImageID> { blocks.imageIDs }
+}
+
+extension [NoteBlock] {
+    fileprivate var imageIDs: Set<NoteImageID> {
+        Set(compactMap { block in
             if case .image(let image) = block { image.id } else { nil }
         })
     }

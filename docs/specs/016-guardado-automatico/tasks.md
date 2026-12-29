@@ -88,17 +88,17 @@ Desglose del [plan 016](plan.md) (aprobado el 2026-12-29). Cada tarea es una uni
 
 Un solo commit al final del paso: los borradores no se escriben nunca sin que la limpieza de imágenes los tenga en cuenta (T-17).
 
-- [ ] **T-15 · Contrato y regla de recuperación** — *yo* · depende de T-14 · RF-42 a RF-45, CL-19, CL-21 · D-11, D-12, D-14
+- [x] **T-15 · Contrato y regla de recuperación** — *yo* · depende de T-14 · RF-42 a RF-45, CL-19, CL-21 · D-11, D-12, D-14
   `NoteDraftRepository`, casos de uso para conservar y borrar un borrador, y `RecoverNoteDraftUseCase`.
-- [ ] **T-16 · Archivo de borradores** — *yo* · depende de T-15 · RF-42, CL-20 · D-9, D-14
+- [x] **T-16 · Archivo de borradores** — *yo* · depende de T-15 · RF-42, CL-20 · D-9, D-14
   `NoteDraftFileStore` y su factoría en `DataAssembly`.
-- [ ] **T-17 · Limpieza de imágenes** — *yo* · depende de T-16 · CL-20 · D-15
+- [x] **T-17 · Limpieza de imágenes** — *yo* · depende de T-16 · CL-20 · D-15
   `PurgeUnusedNoteImagesUseCase` cuenta las imágenes de los borradores; sin poder leerlos, no borra nada.
-- [ ] **T-18 · Editor** — *yo* · depende de T-17 · RF-41 a RF-43, RF-45, CL-17, CL-18 · D-10, D-11
+- [x] **T-18 · Editor** — *yo* · depende de T-17 · RF-41 a RF-43, RF-45, CL-17, CL-18 · D-10, D-11
   Escribe el borrador al dejar de estar activa la app y lo borra al guardar, descartar o eliminar. Abre una nota recuperada en modo manual.
-- [ ] **T-19 · Apertura** — *yo* · depende de T-18 · RF-42, RF-44 · D-13
+- [x] **T-19 · Apertura** — *yo* · depende de T-18 · RF-42, RF-44 · D-13
   `NoteDraftRecovery`, destino nuevo, `AppContainer`, `NotesAppApp` y el argumento `-UITestingRecoveredDraft`.
-- [ ] **T-20 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-19
+- [x] **T-20 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-19
   - Archivo: ida y vuelta con formato, tareas e imágenes; varios borradores; archivo dañado; carpeta inexistente; borrar uno que no existe.
   - Recuperar: nota igual (se borra el borrador), distinta, nueva y que ya no está en "Mis notas"; el más reciente primero.
   - Limpieza: no borra las imágenes de un borrador; un fallo de lectura la detiene; un borrador dañado no la bloquea.

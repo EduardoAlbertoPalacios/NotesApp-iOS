@@ -60,7 +60,7 @@ struct NoteListViewModelFilterTests {
                 dateProvider: FixedDateProvider()
             ),
             restoreNote: RestoreNoteUseCase(repository: repository),
-            imagePurge: NoteImagePurge(purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: FakeNoteImageRepository())),
+            imagePurge: NoteImagePurge(purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: FakeNoteImageRepository(), drafts: FakeNoteDraftRepository())),
             getNotesViewMode: GetNotesViewModeUseCase(settings: settings),
             setNotesViewMode: SetNotesViewModeUseCase(settings: settings),
             observeNotesViewMode: ObserveNotesViewModeUseCase(settings: settings),

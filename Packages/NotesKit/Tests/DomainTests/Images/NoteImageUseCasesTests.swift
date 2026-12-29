@@ -80,7 +80,7 @@ struct NoteImageUseCasesTests {
         ])
         let images = FakeNoteImageRepository(images: [inFirst.id: bytes, inSecond.id: bytes, orphan: bytes])
 
-        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images, drafts: FakeNoteDraftRepository())()
 
         #expect(images.deletedBatches == [[orphan]])
         #expect(images.currentIDs == [inFirst.id, inSecond.id])
@@ -91,7 +91,8 @@ struct NoteImageUseCasesTests {
         let stored: Set<NoteImageID> = [NoteImageID(), NoteImageID()]
         let images = FakeNoteImageRepository(images: Dictionary(uniqueKeysWithValues: stored.map { ($0, bytes) }))
 
-        try await PurgeUnusedNoteImagesUseCase(notes: FakeNoteRepository(), images: images)()
+        try await PurgeUnusedNoteImagesUseCase(
+            notes: FakeNoteRepository(), images: images, drafts: FakeNoteDraftRepository())()
 
         #expect(images.deletedBatches == [stored])
         #expect(images.currentIDs.isEmpty)
@@ -103,7 +104,7 @@ struct NoteImageUseCasesTests {
         let notes = FakeNoteRepository(notes: [.fixture(blocks: [.image(image)])])
         let images = FakeNoteImageRepository(images: [image.id: bytes], deleteFailure: .storageUnavailable)
 
-        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images, drafts: FakeNoteDraftRepository())()
 
         #expect(images.deletedBatches.isEmpty)
     }
@@ -114,7 +115,7 @@ struct NoteImageUseCasesTests {
         let images = FakeNoteImageRepository(images: [NoteImageID(): bytes])
 
         await #expect(throws: AppError.corruptedData) {
-            try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+            try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images, drafts: FakeNoteDraftRepository())()
         }
         #expect(images.deletedBatches.isEmpty)
         #expect(images.currentIDs.count == 1)
@@ -125,7 +126,8 @@ struct NoteImageUseCasesTests {
         let images = FakeNoteImageRepository(images: [NoteImageID(): bytes], storedIDsFailure: .storageUnavailable)
 
         await #expect(throws: AppError.storageUnavailable) {
-            try await PurgeUnusedNoteImagesUseCase(notes: FakeNoteRepository(), images: images)()
+            try await PurgeUnusedNoteImagesUseCase(
+                notes: FakeNoteRepository(), images: images, drafts: FakeNoteDraftRepository())()
         }
         #expect(images.deletedBatches.isEmpty)
     }
@@ -135,7 +137,8 @@ struct NoteImageUseCasesTests {
         let images = FakeNoteImageRepository(images: [NoteImageID(): bytes], deleteFailure: .storageUnavailable)
 
         await #expect(throws: AppError.storageUnavailable) {
-            try await PurgeUnusedNoteImagesUseCase(notes: FakeNoteRepository(), images: images)()
+            try await PurgeUnusedNoteImagesUseCase(
+                notes: FakeNoteRepository(), images: images, drafts: FakeNoteDraftRepository())()
         }
     }
 
@@ -151,7 +154,7 @@ struct NoteImageUseCasesTests {
             trash: [.fixture(.fixture(blocks: [.text("a"), .image(inTrash)]))])
         let images = FakeNoteImageRepository(images: [inNote.id: bytes, inTrash.id: bytes, orphan: bytes])
 
-        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images, drafts: FakeNoteDraftRepository())()
 
         #expect(images.deletedBatches == [[orphan]])
         #expect(images.currentIDs == [inNote.id, inTrash.id])
@@ -163,7 +166,7 @@ struct NoteImageUseCasesTests {
         let images = FakeNoteImageRepository(images: [NoteImageID(): bytes])
 
         await #expect(throws: AppError.corruptedData) {
-            try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+            try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images, drafts: FakeNoteDraftRepository())()
         }
         #expect(images.deletedBatches.isEmpty)
         #expect(images.currentIDs.count == 1)
@@ -175,7 +178,7 @@ struct NoteImageUseCasesTests {
         let images = FakeNoteImageRepository(images: [NoteImageID(): bytes])
 
         await #expect(throws: AppError.storageUnavailable) {
-            try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+            try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images, drafts: FakeNoteDraftRepository())()
         }
         #expect(images.deletedBatches.isEmpty)
     }
@@ -193,9 +196,71 @@ struct NoteImageUseCasesTests {
                 ? [.success([]), .success(moved)] : [.success(moved), .success([])])
         let images = FakeNoteImageRepository(images: [image.id: bytes])
 
-        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images)()
+        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images, drafts: FakeNoteDraftRepository())()
 
         #expect(images.deletedBatches.isEmpty)
         #expect(images.currentIDs == [image.id])
+    }
+
+    // MARK: - PurgeUnusedNoteImagesUseCase y los cambios sin guardar (spec 016, CL-20, plan D-15)
+
+    @Test("given images used only by unsaved changes when purging then keeps them and deletes the orphans")
+    func purgeKeepsImagesOfDrafts() async throws {
+        let inFirst = NoteImage.fixture()
+        let inSecond = NoteImage.fixture()
+        let orphan = NoteImageID()
+        let images = FakeNoteImageRepository(images: [inFirst.id: bytes, inSecond.id: bytes, orphan: bytes])
+        let drafts = FakeNoteDraftRepository([
+            NoteDraft(isNew: true, blocks: [.image(inFirst)], color: .yellow),
+            NoteDraft(isNew: false, blocks: [.text("a"), .image(inSecond)], color: .yellow),
+        ])
+
+        try await PurgeUnusedNoteImagesUseCase(notes: FakeNoteRepository(), images: images, drafts: drafts)()
+
+        #expect(images.deletedBatches == [[orphan]])
+        #expect(images.currentIDs == [inFirst.id, inSecond.id])
+    }
+
+    @Test("given the unsaved changes cannot be read when purging then throws it and deletes nothing")
+    func purgeWithDraftsFailureDeletesNothing() async {
+        let images = FakeNoteImageRepository(images: [NoteImageID(): bytes])
+        let drafts = FakeNoteDraftRepository(readFailure: .storageUnavailable)
+
+        await #expect(throws: AppError.storageUnavailable) {
+            try await PurgeUnusedNoteImagesUseCase(notes: FakeNoteRepository(), images: images, drafts: drafts)()
+        }
+        #expect(images.deletedBatches.isEmpty)
+        #expect(images.currentIDs.count == 1)
+    }
+
+    @Test("given unsaved changes saved to a note while they are read when purging then keeps their images")
+    func purgeReadsDraftsBeforeNotes() async throws {
+        let image = NoteImage.fixture()
+        let notes = FakeNoteRepository()
+        let images = FakeNoteImageRepository(images: [image.id: bytes])
+        // El borrador ya no está cuando se lee: su imagen solo aparece si las notas se leen después.
+        let drafts = FakeNoteDraftRepository(onRead: {
+            await #expect(throws: Never.self) { try await notes.save([.fixture(blocks: [.image(image)])]) }
+        })
+
+        try await PurgeUnusedNoteImagesUseCase(notes: notes, images: images, drafts: drafts)()
+
+        #expect(images.deletedBatches.isEmpty)
+        #expect(images.currentIDs == [image.id])
+    }
+
+    @Test("given an image added while the unsaved changes are read when purging then keeps it")
+    func purgeListsImagesBeforeDrafts() async throws {
+        let orphan = NoteImageID()
+        let added = NoteImage.fixture()
+        let images = FakeNoteImageRepository(images: [orphan: bytes], importResult: added)
+        let drafts = FakeNoteDraftRepository(onRead: { [bytes] in
+            await #expect(throws: Never.self) { _ = try await images.importImage(bytes) }
+        })
+
+        try await PurgeUnusedNoteImagesUseCase(notes: FakeNoteRepository(), images: images, drafts: drafts)()
+
+        #expect(images.deletedBatches == [[orphan]])
+        #expect(images.currentIDs == [added.id])
     }
 }

@@ -15,6 +15,8 @@ struct ManualSaveHarness {
 
     let repository: FakeNoteRepository
     let images: FakeNoteImageRepository
+    /// Los cambios sin guardar que se conservan por si la app se cierra.
+    let drafts: FakeNoteDraftRepository
     let settings: FakeSettingsRepository
     let clock = ManualClock()
     /// La imagen que se añade con `addImage()`.
@@ -23,20 +25,39 @@ struct ManualSaveHarness {
 
     /// Abre `note`, ya guardada, o una nota nueva si es `nil`.
     init(_ note: Note? = nil, autosave: Bool = false, storedImages: [NoteImageID: Data] = [:]) {
+        self.init(
+            destination: note.map { .note($0) } ?? .newNote(category: nil), saved: note,
+            drafts: FakeNoteDraftRepository(), autosave: autosave, storedImages: storedImages)
+    }
+
+    /// Abre los cambios recuperados, que siguen conservados como al abrir la app.
+    init(recovered: RecoveredNoteDraft, autosave: Bool = false) {
+        self.init(
+            destination: .recovered(recovered), saved: recovered.saved,
+            drafts: FakeNoteDraftRepository([recovered.draft]), autosave: autosave, storedImages: [:])
+    }
+
+    private init(
+        destination: NoteEditorTarget, saved: Note?, drafts: FakeNoteDraftRepository, autosave: Bool,
+        storedImages: [NoteImageID: Data]
+    ) {
         let addedImage = NoteImage.fixture()
-        let repository = FakeNoteRepository(notes: note.map { [$0] } ?? [])
+        let repository = FakeNoteRepository(notes: saved.map { [$0] } ?? [])
         let images = FakeNoteImageRepository(images: storedImages, importResult: addedImage)
         let settings = FakeSettingsRepository(isAutosaveEnabled: autosave)
         self.addedImage = addedImage
         self.repository = repository
         self.images = images
+        self.drafts = drafts
         self.settings = settings
         viewModel = NoteEditorViewModel(
-            destination: note.map { .note($0) } ?? .newNote(category: nil),
+            destination: destination,
             saveNote: SaveNoteUseCase(repository: repository, dateProvider: FixedDateProvider(Self.savedAt)),
             deleteNote: DeleteNoteUseCase(repository: repository, dateProvider: FixedDateProvider(Self.deletedAt)),
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settings),
             getAutosave: GetAutosaveUseCase(settings: settings),
+            keepDraft: KeepNoteDraftUseCase(drafts: drafts),
+            discardDraft: DiscardNoteDraftUseCase(drafts: drafts),
             importImage: ImportNoteImageUseCase(repository: images),
             loadImageData: LoadNoteImageDataUseCase(repository: images),
             cameraAccess: FakeCameraAccess(),
@@ -113,6 +134,13 @@ struct ManualSaveHarness {
         repository.holdSaves()
         send(.saveTapped)
         await waitUntil { repository.heldSaveCount == 1 }
+    }
+
+    /// La app deja de estar activa y termina la escritura del borrador.
+    func deactivateAndKeepDraft() async {
+        let calls = drafts.calls.count
+        send(.appDeactivated)
+        await waitUntil { drafts.calls.count == calls + 1 }
     }
 
     /// Toca volver y espera al diálogo "¿Guardar los cambios?".

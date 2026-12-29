@@ -23,6 +23,8 @@ struct NoteEditorViewModelFormatTests {
             deleteNote: DeleteNoteUseCase(repository: repository, dateProvider: FixedDateProvider(.fixture)),
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: FakeSettingsRepository()),
             getAutosave: GetAutosaveUseCase(settings: FakeSettingsRepository(isAutosaveEnabled: true)),
+            keepDraft: KeepNoteDraftUseCase(drafts: FakeNoteDraftRepository()),
+            discardDraft: DiscardNoteDraftUseCase(drafts: FakeNoteDraftRepository()),
             importImage: ImportNoteImageUseCase(repository: FakeNoteImageRepository()),
             loadImageData: LoadNoteImageDataUseCase(repository: FakeNoteImageRepository()),
             cameraAccess: FakeCameraAccess(),
