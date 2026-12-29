@@ -36,9 +36,10 @@ final class NoteColorUITests: XCTestCase {
         static let notesViewRow = "settings.notesViewRow"
         /// Habilitada desde la spec 014 (sus flujos están en `TrashUITests`).
         static let trashRow = "settings.trashRow"
+        /// Habilitada desde la spec 015 (sus flujos están en `ExportUITests`).
+        static let exportRow = "settings.exportRow"
         static let disabledRows = [
             "settings.autosaveRow",
-            "settings.exportRow",
             "settings.helpRow",
         ]
 
@@ -82,6 +83,8 @@ final class NoteColorUITests: XCTestCase {
         XCTAssertTrue(notesViewRow.isEnabled, "La fila \"Vista de notas\" debería estar habilitada (spec 012).")
         let trashRow = try XCTUnwrap(find(ID.trashRow, in: screen), "Falta \(ID.trashRow)")
         XCTAssertTrue(trashRow.isEnabled, "La fila \"Papelera\" debería estar habilitada (spec 014).")
+        let exportRow = try XCTUnwrap(find(ID.exportRow, in: screen), "Falta \(ID.exportRow)")
+        XCTAssertTrue(exportRow.isEnabled, "La fila \"Exportar notas\" debería estar habilitada (spec 015).")
         for identifier in ID.disabledRows {
             let disabled = try XCTUnwrap(find(identifier, in: screen), "Falta \(identifier)")
             XCTAssertFalse(

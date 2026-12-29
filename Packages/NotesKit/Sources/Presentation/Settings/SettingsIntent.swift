@@ -27,4 +27,8 @@ enum SettingsIntent: Equatable, Sendable {
     case notesViewSheetDismissed
     /// Fila "Papelera" (spec 014, RF-20).
     case trashRowTapped
+    /// Fila "Exportar notas" (spec 015, RF-2).
+    case exportRowTapped
+    /// Se volvió de "Exportar notas" con el archivo guardado (spec 015, RF-32).
+    case exportFinished(NoteExportSummary)
 }

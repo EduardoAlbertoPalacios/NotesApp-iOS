@@ -1,5 +1,7 @@
 # Spec 013 — Compartir una nota
 
+> **Cambiada por la [spec 015](../015-exportar-notas/spec.md) (exportar notas):** la fila "Exportar notas" ya funciona ("Fuera de alcance").
+
 > Estado: aprobada · Fecha: 2026-12-22 · Base: spec 010 "Compartir una nota" de la versión Android (2026-11-10), adaptada a iOS · Diseño: Figma `JyeMmyDAEO1Y52QnwKwgGH`, botón Compartir en la barra superior del editor, entre Fijar y Más opciones: `4:1656` (oscuro) y `40:1037` (claro).
 
 ## Contexto y objetivo

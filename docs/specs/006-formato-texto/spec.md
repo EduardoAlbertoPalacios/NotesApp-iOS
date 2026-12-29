@@ -1,5 +1,7 @@
 # Spec 006 — Formato de texto en las notas
 
+> **Cambiada por la [spec 015](../015-exportar-notas/spec.md) (exportar notas):** las notas con formato ya se pueden exportar como PDF ("Fuera de alcance").
+
 > Estado: aprobada · Fecha: 2026-12-01 · Base: spec "Formato de texto en las notas" de la versión Android (2026-10-19), adaptada a iOS.
 
 ## Contexto y objetivo

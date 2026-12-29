@@ -51,6 +51,18 @@ public enum DataAssembly {
         NoteImageFileStore(directory: directory ?? defaultNoteImagesDirectory())
     }
 
+    /// Genera los PDF y el .zip de "Exportar notas" (spec 015). Una sola para toda la app. Con `nil` usa
+    /// el directorio temporal; las pruebas pasan uno propio.
+    public static func makeNoteExporter(
+        images: any NoteImageRepository, directory: URL? = nil
+    ) -> any NoteExporter {
+        NoteExportFileStore(
+            directory: directory
+                ?? FileManager.default.temporaryDirectory.appending(path: "NoteExports", directoryHint: .isDirectory),
+            images: images
+        )
+    }
+
     private static func defaultNoteImagesDirectory() -> URL {
         let fileManager = FileManager.default
         // En iOS, Application Support siempre existe en el contenedor de la app. Si aun así no se

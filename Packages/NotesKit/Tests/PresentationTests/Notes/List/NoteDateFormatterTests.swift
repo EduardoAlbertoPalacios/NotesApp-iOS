@@ -105,6 +105,44 @@ struct NoteDateFormatterTests {
         #expect(text == "Ayer")
     }
 
+    // MARK: - Fecha completa (spec 015, RF-47)
+
+    @Test("given a 24-hour clock when formatting the full date then shows day, month, year and time")
+    func fullIn24Hours() throws {
+        let formatter = makeFormatter(hourCycle: .zeroToTwentyThree)
+
+        #expect(formatter.fullString(for: try date(2026, 11, 12, 10, 30)) == "12 nov 2026, 10:30")
+        #expect(formatter.fullString(for: try date(2025, 3, 5, 21, 5)) == "5 mar 2025, 21:05")
+    }
+
+    @Test("given a 12-hour clock when formatting the full date then the time has its suffix")
+    func fullIn12Hours() throws {
+        let formatter = makeFormatter(hourCycle: .oneToTwelve)
+
+        #expect(
+            formatter.fullString(for: try date(2026, 11, 12, 10, 30)) == "12 nov 2026, 10:30\u{202F}a.\u{202F}m.")
+        #expect(formatter.fullString(for: try date(2026, 11, 12, 21, 38)) == "12 nov 2026, 9:38\u{202F}p.\u{202F}m.")
+    }
+
+    @Test("given an edit made right now when formatting the full date then is not relative")
+    func fullIsNeverRelative() {
+        let now = Date.now
+
+        let text = makeFormatter().fullString(for: now)
+
+        #expect(!text.contains("Hoy"))
+        #expect(text.contains(" \(calendar.component(.year, from: now)), "))
+    }
+
+    @Test("given a time zone when formatting the full date then uses its day and time")
+    func fullUsesTimeZone() throws {
+        var madrid = calendar
+        madrid.timeZone = try #require(TimeZone(identifier: "Europe/Madrid"))
+        let formatter = NoteDateFormatter(calendar: madrid, locale: .spanish(hourCycle: .zeroToTwentyThree))
+
+        #expect(formatter.fullString(for: try date(2026, 12, 31, 23, 30)) == "1 ene 2027, 0:30")
+    }
+
     @Test(
         "given device locale with an hour cycle when building app locale then keeps that hour cycle in Spanish",
         arguments: [Locale.HourCycle.zeroToTwentyThree, .oneToTwelve]

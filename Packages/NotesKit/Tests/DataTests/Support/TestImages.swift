@@ -31,6 +31,41 @@ enum TestImages {
         frame(width: width, height: height).flatMap { encode([$0], as: .png) }
     }
 
+    /// Mitad superior roja y mitad inferior azul, para saber si se dibuja del derecho (spec 015).
+    static func twoTonePNG(width: Int, height: Int) -> Data? {
+        twoTone(width: width, height: height, bottom: CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1))
+            .flatMap { encode([$0], as: .png) }
+    }
+
+    /// Como `twoTonePNG`, en JPEG y con la orientación EXIF indicada.
+    static func twoToneJPEG(width: Int, height: Int, orientation: Int) -> Data? {
+        twoTone(width: width, height: height, bottom: CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)).flatMap {
+            encode([$0], as: .jpeg, properties: [kCGImagePropertyOrientation: orientation])
+        }
+    }
+
+    /// Mitad superior roja y mitad inferior transparente.
+    static func halfTransparentPNG(width: Int, height: Int) -> Data? {
+        twoTone(width: width, height: height, bottom: nil).flatMap { encode([$0], as: .png) }
+    }
+
+    private static func twoTone(width: Int, height: Int, bottom: CGColor?) -> CGImage? {
+        guard
+            let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        // CoreGraphics mide desde abajo.
+        context.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: height / 2, width: width, height: height - height / 2))
+        if let bottom {
+            context.setFillColor(bottom)
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height / 2))
+        }
+        return context.makeImage()
+    }
+
     /// JPEG con la orientación EXIF indicada (1 = sin girar; 6 = girada 90°).
     static func jpeg(width: Int, height: Int, orientation: Int = 1) -> Data? {
         frame(width: width, height: height).flatMap {

@@ -1,5 +1,7 @@
 # Spec 012 — Vista de notas: cuadrícula o lista
 
+> **Cambiada por la [spec 015](../015-exportar-notas/spec.md) (exportar notas):** la fila "Exportar notas" ya funciona ("Fuera de alcance").
+
 > **Cambiada por la [spec 014](../014-papelera/spec.md) (papelera):** la fila "Papelera" ya funciona ("Fuera de alcance").
 
 **Estado:** aprobada (2026-12-16)

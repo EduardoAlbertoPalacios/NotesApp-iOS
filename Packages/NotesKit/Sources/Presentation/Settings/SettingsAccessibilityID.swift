@@ -22,6 +22,8 @@ enum SettingsAccessibilityID {
     static func notesViewOption(_ mode: NotesViewMode) -> String { "settings.notesViewOption.\(mode.rawValue)" }
     static let autosaveRow = "settings.autosaveRow"
     static let exportRow = "settings.exportRow"
+    /// Aviso "N notas exportadas" (spec 015, RF-32).
+    static let exportBanner = "settings.exportBanner"
     static let trashRow = "settings.trashRow"
     static let helpRow = "settings.helpRow"
     static let versionLabel = "settings.versionLabel"
