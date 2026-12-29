@@ -117,13 +117,13 @@ Un solo commit al final del paso: los borradores no se escriben nunca sin que la
   - Abrir con un borrador pendiente; fallo al guardar.
 - [x] **T-22 · Adaptar las existentes** [P] — *test-writer* · depende de T-20
   Las que esperan atenuada la fila "Guardado automático".
-- [ ] **T-23 · Suite completa** — *test-runner* · depende de T-21 y T-22
+- [x] **T-23 · Suite completa** — *test-runner* · depende de T-21 y T-22
   Con el simulador plegado. Una prueba que falle se repite sola y se compara con `main` antes de darla por ajena. Las 3 de `NoteSearchUITests` se arreglan en `fix/search-ui-tests`; si esa rama ya está en `main`, se incorpora antes.
   **Hecho cuando:** suite en verde, salvo las intermitentes ya conocidas, y commit `test(app): cover manual save flows`.
 
 ## Paso 7 — Cierre
 
-- [ ] **T-24 · Rendimiento y arquitectura** — *yo* + *architecture-reviewer* · depende de T-23
+- [x] **T-24 · Rendimiento y arquitectura** — *yo* + *architecture-reviewer* · depende de T-23
   Medir lo que tarda en recalcular los cambios al escribir, en una nota de 10 000 caracteres y 20 imágenes: menos de 16 ms por pulsación. El revisor responde "Sin violaciones de arquitectura".
 - [ ] **T-25 · Demo manual** — *tú* (con *yo*) · depende de T-24
   Según los criterios de finalización de la spec. Lo más importante: cerrar la app desde la multitarea con cambios e imágenes nuevas, volver a abrirla y comprobar que siguen ahí.
