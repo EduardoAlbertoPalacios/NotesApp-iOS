@@ -109,13 +109,13 @@ Un solo commit al final del paso: los borradores no se escriben nunca sin que la
 
 ## Paso 6 — Pruebas de UI (`test(app)`)
 
-- [ ] **T-21 · `NoteManualSaveUITests`** — *test-writer* · depende de T-20
+- [x] **T-21 · `NoteManualSaveUITests`** — *test-writer* · depende de T-20
   - Desactivar y activar desde la fila; "Guardar" aparece o no en el editor.
   - Guardar con el botón y volver sin diálogo; "Guardar", "Descartar" y "Cancelar" en el diálogo.
   - Nota vaciada, sin "Guardar" en el diálogo; nota nueva vacía, sin diálogo.
   - Eliminar con cambios y "Deshacer".
   - Abrir con un borrador pendiente; fallo al guardar.
-- [ ] **T-22 · Adaptar las existentes** [P] — *test-writer* · depende de T-20
+- [x] **T-22 · Adaptar las existentes** [P] — *test-writer* · depende de T-20
   Las que esperan atenuada la fila "Guardado automático".
 - [ ] **T-23 · Suite completa** — *test-runner* · depende de T-21 y T-22
   Con el simulador plegado. Una prueba que falle se repite sola y se compara con `main` antes de darla por ajena. Las 3 de `NoteSearchUITests` se arreglan en `fix/search-ui-tests`; si esa rama ya está en `main`, se incorpora antes.
