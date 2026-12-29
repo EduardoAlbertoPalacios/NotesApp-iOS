@@ -106,6 +106,22 @@ struct SaveNoteUseCaseTests {
         #expect(repository.savedBatches.isEmpty)
     }
 
+    @Test("given note saved with consecutive text blocks when saving it as the editor joins them then skips (spec 016)")
+    func unchangedWithJoinedTextBlocksSkips() async throws {
+        let saved = Note.fixture(title: "Compras", blocks: [.text("Leche"), .text("Pan")])
+        let repository = FakeNoteRepository(notes: [saved])
+        var draft = NoteDraft(editing: saved)
+        draft.blocks = NoteContent(blocks: saved.blocks).blocks
+
+        let result = try await makeSut(repository: repository)(draft, lastSaved: saved)
+
+        #expect(draft.blocks == [.text("Leche\nPan")])
+        #expect(result == .skipped)
+        #expect(repository.savedBatches.isEmpty)
+        #expect(repository.deletedIDs.isEmpty)
+        #expect(repository.nextSequenceCallCount == 0)
+    }
+
     // MARK: - Cambios
 
     @Test(

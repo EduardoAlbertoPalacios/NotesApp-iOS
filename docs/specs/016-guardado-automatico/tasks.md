@@ -42,9 +42,9 @@ Desglose del [plan 016](plan.md) (aprobado el 2026-12-29). Cada tarea es una uni
 
 ## Paso 2 — Domain: qué es un cambio (`feat(domain)`)
 
-- [ ] **T-04 · Regla de cambios** — *yo* · depende de T-03 · RF-13, RF-15, CL-2 a CL-5 · D-6
+- [x] **T-04 · Regla de cambios** — *yo* · depende de T-03 · RF-13, RF-15, CL-2 a CL-5 · D-6
   `NoteDraft.hasChanges(from:)`, con valores limpios y normalizados. `SaveNoteUseCase` usa la misma regla.
-- [ ] **T-05 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-04
+- [x] **T-05 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-04
   - Cada campo de RF-13 por separado, y volver al valor original.
   - Espacios al final, línea vacía final del editor y nota guardada con bloques de texto seguidos: sin cambios.
   - Nota nueva vacía, vacía con color y categoría, con texto y solo con imágenes; nota existente vaciada.
