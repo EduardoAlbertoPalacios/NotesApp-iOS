@@ -69,11 +69,11 @@ Relación con otras specs:
 - RF-26: CUANDO termine de preparar el archivo, EL SISTEMA abrirá el selector de archivos del sistema para elegir dónde guardarlo.
 - RF-27: DONDE se exporte una sola nota, EL SISTEMA guardará un PDF.
 - RF-28: DONDE se exporten dos o más notas, EL SISTEMA guardará un .zip con un PDF por cada nota.
-- RF-29: EL SISTEMA propondrá como nombre del .zip "Notas AAAA-MM-DD.zip", con la fecha del día.
+- RF-29: EL SISTEMA propondrá como nombre del .zip "Notas AAAA-MM-DD HH.MM.zip", con la fecha y la hora locales de la exportación, en formato de 24 horas. **Cambio (2026-12-28):** antes solo llevaba la fecha; con la hora se repite menos el nombre (CL-14).
 - RF-30: SI el usuario cierra el selector sin guardar, ENTONCES EL SISTEMA volverá a la pantalla "Exportar notas" con la misma selección.
 - RF-31: CUANDO termine de guardar el archivo, EL SISTEMA volverá a "Ajustes".
 - RF-32: CUANDO termine de guardar el archivo, EL SISTEMA mostrará en "Ajustes" el aviso "N notas exportadas" ("1 nota exportada" con una sola).
-- RF-33: SI el archivo no se puede preparar o guardar, ENTONCES EL SISTEMA mostrará el aviso "No se pudieron exportar las notas".
+- RF-33: SI el archivo no se puede preparar o el selector no se puede abrir, ENTONCES EL SISTEMA mostrará el aviso "No se pudieron exportar las notas". **Cambio (2026-12-28):** si falla el guardado en el destino, el error lo muestra iOS (CL-16).
 - RF-34: SI el archivo no se puede preparar o guardar, ENTONCES EL SISTEMA mantendrá la pantalla "Exportar notas" con la misma selección.
 - RF-35: SI el PDF de alguna nota no se puede generar, ENTONCES EL SISTEMA tratará toda la exportación como fallida (RF-33), sin guardar las demás.
 - RF-36: SI el archivo no se puede guardar, ENTONCES EL SISTEMA no dejará en el destino un archivo incompleto.
@@ -139,9 +139,9 @@ Relación con otras specs:
 - CL-11: Captura de pantalla muy larga: se reduce a una página (RF-53).
 - CL-12: Imagen que el editor muestra como "Imagen no disponible": se omite con aviso (RF-61, RF-62).
 - CL-13: Nota cuya única parte es una imagen que no se puede leer: PDF solo con la fecha, con aviso (RF-61, RF-62).
-- CL-14: Archivo con el mismo nombre en el destino: lo resuelve el selector del sistema. **Nota (2026-12-28, por decidir):** en el simulador (iOS 27.1), "Conservar ambos" sustituye el archivo anterior; ocurre también en una app mínima, sin código de esta app.
+- CL-14: Archivo con el mismo nombre en el destino: lo resuelve el selector del sistema. **Nota (2026-12-28):** en el simulador (iOS 27.1), "Conservar ambos" sustituye el archivo anterior; ocurre también en una app mínima, sin código de esta app. Por eso el .zip lleva la hora (RF-29). Sigue pudiendo ocurrir con dos .zip del mismo minuto y con los PDF de una sola nota.
 - CL-15: Cambiar el nombre propuesto en el selector: se guarda con el nombre que ponga el usuario.
-- CL-16: Destino lleno o sin permiso de escritura: aviso de error, sin archivo incompleto (RF-33, RF-36). **Nota (2026-12-28, por validar en la demo):** si falla al guardar en el destino, el error lo muestra iOS en su propio selector; el aviso de RF-33 aparece si falla la preparación o si el selector no se puede abrir.
+- CL-16: Destino lleno o sin permiso de escritura: aviso de error, sin archivo incompleto (RF-36). **Decidido con el usuario (2026-12-28):** si falla al guardar en el destino, el error lo muestra iOS en su propio selector; el aviso de RF-33 aparece si falla la preparación o si el selector no se puede abrir.
 - CL-17: Sin espacio en el dispositivo para preparar el archivo: aviso de error (RF-33).
 - CL-18: Gesto de volver desde el borde durante la preparación: cancela igual que el botón (RF-21).
 - CL-19: Volver sin exportar y abrir de nuevo la pantalla: ninguna nota seleccionada (RF-9).

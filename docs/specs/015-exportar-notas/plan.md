@@ -30,7 +30,7 @@ Implementa la [spec 015](spec.md) (aprobada el 2026-12-28). Sigue `CLAUDE.md` y 
 | D-13 | Memoria y peso | El hueco se reserva con el tamaño que ya guarda la nota. Los bytes se leen al dibujar cada página, se reducen con ImageIO a 200 ppp como máximo y se incrustan como JPEG; las que tienen transparencia, sobre blanco | 100 fotos de 12 megapíxeles no pueden estar a la vez en memoria, y sin JPEG cada una ocuparía varios MB en el PDF |
 | D-14 | Imagen ilegible | Antes de maquetar cada nota se comprueba qué imágenes se pueden leer; las que no, no reservan hueco y se marca `hasMissingImages` | RF-61 sin dejar un espacio en blanco |
 | D-15 | Detectar un PDF incompleto | Al cerrar cada PDF se abre y se comprueba su número de páginas | El contexto PDF no avisa si se llena el disco: sin esto se guardaría un archivo dañado (RF-33, RF-35) |
-| D-16 | .zip | `NSFileCoordinator` con la opción `.forUploading` sobre la carpeta de los PDF | Lo hace el sistema, sin dependencias. El .zip lleva los PDF dentro de una carpeta "Notas AAAA-MM-DD", así que al descomprimir quedan juntos. **Añadido (2026-12-28):** iOS no indica en el .zip que los nombres están en UTF-8, y Windows podría mostrar mal las tildes; `ZipFileNames` activa ese indicador después |
+| D-16 | .zip | `NSFileCoordinator` con la opción `.forUploading` sobre la carpeta de los PDF | Lo hace el sistema, sin dependencias. El .zip lleva los PDF dentro de una carpeta "Notas AAAA-MM-DD HH.MM", así que al descomprimir quedan juntos. **Añadido (2026-12-28):** iOS no indica en el .zip que los nombres están en UTF-8, y Windows podría mostrar mal las tildes; `ZipFileNames` activa ese indicador después |
 | D-17 | Archivos temporales | Cada exportación usa su propia carpeta en el directorio temporal. Se borra al terminar, fallar o cancelar (RF-37). La primera exportación de cada arranque borra las que dejara un cierre inesperado | Dos ventanas de iPad no se pisan |
 | D-18 | Cancelar | Se comprueba entre páginas, entre notas y antes del .zip | RF-21 sin esperar a que acabe la nota |
 
@@ -140,7 +140,7 @@ Se adaptan las pruebas que esperan atenuada la fila "Exportar notas" y se ejecut
 ## Riesgos y pendientes
 - **TextKit fuera del hilo principal:** es lo primero que se comprueba en el paso 1. La alternativa es maquetar en el hilo principal por páginas, con más riesgo de superar los 100 ms.
 - **PDF con el contexto en modo Swift 6 estricto:** los objetos de TextKit no son `Sendable`; se crean y se usan dentro de una sola función.
-- **Destino lleno (CL-16):** no se puede provocar en el simulador; queda cubierto por pruebas unitarias del fallo.
+- **Destino lleno (CL-16):** no se puede provocar en el simulador; el error lo muestra iOS y no llega a la app, así que queda sin probar salvo que se provoque en la demo.
 - **iCloud Drive u otros servicios:** el aviso de éxito sale cuando el sistema da el archivo por guardado, aunque aún se esté subiendo.
 - **Notas con datos corruptos:** hoy una sola hace fallar toda la lectura; se vería "No se pudieron cargar las notas". No se cambia en esta spec.
 - **iPad:** sigue sin simulador; dos ventanas quedan cubiertas solo por pruebas unitarias.
