@@ -25,6 +25,9 @@ public struct SettingsRoute: View {
         getNotesViewMode: GetNotesViewModeUseCase,
         setNotesViewMode: SetNotesViewModeUseCase,
         observeNotesViewMode: ObserveNotesViewModeUseCase,
+        getAutosave: GetAutosaveUseCase,
+        setAutosave: SetAutosaveUseCase,
+        observeAutosave: ObserveAutosaveUseCase,
         observeTrash: ObserveTrashUseCase,
         getTrashRetention: GetTrashRetentionUseCase,
         dateProvider: any DateProvider = SystemDateProvider(),
@@ -45,6 +48,9 @@ public struct SettingsRoute: View {
                 getNotesViewMode: getNotesViewMode,
                 setNotesViewMode: setNotesViewMode,
                 observeNotesViewMode: observeNotesViewMode,
+                getAutosave: getAutosave,
+                setAutosave: setAutosave,
+                observeAutosave: observeAutosave,
                 observeTrash: observeTrash,
                 getTrashRetention: getTrashRetention,
                 dateProvider: dateProvider,
@@ -80,6 +86,7 @@ public struct SettingsRoute: View {
             }
             .task { await viewModel.observeTheme() }
             .task { await viewModel.observeNotesView() }
+            .task { await viewModel.observeAutosaveSetting() }
             .task { await viewModel.observeTrashCount() }
     }
 }

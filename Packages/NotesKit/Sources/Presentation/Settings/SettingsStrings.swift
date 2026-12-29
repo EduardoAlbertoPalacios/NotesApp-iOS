@@ -16,6 +16,9 @@ enum SettingsStrings {
     static var notesViewTitle: String { String(localized: "Vista de notas", bundle: .module) }
     /// Descripción de la fila "Vista de notas" (spec 012, RF-6).
     static var notesViewDescription: String { String(localized: "Organiza tu pantalla de inicio", bundle: .module) }
+    /// Título y descripción de la fila "Guardado automático" (spec 016, RF-46).
+    static var autosaveTitle: String { String(localized: "Guardado automático", bundle: .module) }
+    static var autosaveDescription: String { String(localized: "Guarda mientras escribes", bundle: .module) }
     /// Título de la fila "Papelera" (spec 014, RF-16).
     static var trashTitle: String { String(localized: "Papelera", bundle: .module) }
     /// "8 notas", "1 nota" o "Vacía"; `nil` si no se sabe (spec 014, RF-17 a RF-19).

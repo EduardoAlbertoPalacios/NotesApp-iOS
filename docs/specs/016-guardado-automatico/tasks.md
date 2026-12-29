@@ -74,13 +74,13 @@ Desglose del [plan 016](plan.md) (aprobado el 2026-12-29). Cada tarea es una uni
 
 ## Paso 4 — Fila en "Ajustes" (`feat(app)`)
 
-- [ ] **T-11 · ViewModel de "Ajustes"** — *yo* · depende de T-10 · RF-2 a RF-4, RF-7, RF-8 · D-4
+- [x] **T-11 · ViewModel de "Ajustes"** — *yo* · depende de T-10 · RF-2 a RF-4, RF-7, RF-8 · D-4
   Estado del interruptor, intent, observación y alerta de fallo.
-- [ ] **T-12 · Fila** — *yo* · depende de T-11 · RF-1 a RF-3, RF-46 · D-3
+- [x] **T-12 · Fila** — *yo* · depende de T-11 · RF-1 a RF-3, RF-46 · D-3
   Toda la fila responde al toque y VoiceOver la lee como un solo interruptor. Previews activado, desactivado y con la alerta.
-- [ ] **T-13 · Composición** — *yo* · depende de T-12
+- [x] **T-13 · Composición** — *yo* · depende de T-12
   Casos de uso en `AppContainer`, `NotesAppApp` y el argumento `-UITestingManualSave`.
-- [ ] **T-14 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-13
+- [x] **T-14 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-13
   ViewModel: activar, desactivar, cambio desde otra ventana y fallo (sigue vigente y avisa).
   **Hecho cuando:** los tres targets en verde, la app compila y commit `feat(app): enable autosave setting row`.
 

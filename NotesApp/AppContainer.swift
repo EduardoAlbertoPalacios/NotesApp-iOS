@@ -16,6 +16,8 @@ struct AppContainer {
     let setDefaultNoteColor: SetDefaultNoteColorUseCase
     /// Decide si cada nota que se abre se guarda sola (spec 016).
     let getAutosave: GetAutosaveUseCase
+    let setAutosave: SetAutosaveUseCase
+    let observeAutosave: ObserveAutosaveUseCase
     /// Guarda las imágenes que se añaden a las notas (spec 010).
     let importNoteImage: ImportNoteImageUseCase
     /// Borra los archivos que no son de ninguna nota (spec 010, D-24). Una sola para toda la app: la limpieza se hace una vez por proceso, no por ventana.
@@ -59,6 +61,8 @@ struct AppContainer {
         /// Con `-UITesting`: la papelera empieza con una nota vencida, una que vence mañana y una
         /// reciente (spec 014, plan D-27).
         static let uiTestingTrash = "-UITestingTrash"
+        /// Con `-UITesting`: arranca con el guardado automático desactivado (spec 016).
+        static let uiTestingManualSave = "-UITestingManualSave"
     }
 
     private static let uiTestingDefaultsSuite = "eduardoAlberto.NotesApp.UITesting"
@@ -83,6 +87,10 @@ struct AppContainer {
         }
 
         let settingsRepository = DataAssembly.makeSettingsRepository(defaults: defaults(isUITesting: isUITesting))
+        if isUITesting, arguments.contains(LaunchArgument.uiTestingManualSave) {
+            // `try?` justificado: solo en pruebas de UI, y aunque no se guarde queda vigente en la sesión.
+            try? settingsRepository.setAutosaveEnabled(false)
+        }
         let dateProvider = SystemDateProvider()
         let imageRepository = DataAssembly.makeNoteImageRepository(directory: imageDirectory(isUITesting: isUITesting))
         let noteExporter = DataAssembly.makeNoteExporter(images: imageRepository)
@@ -104,6 +112,8 @@ struct AppContainer {
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settingsRepository),
             setDefaultNoteColor: SetDefaultNoteColorUseCase(settings: settingsRepository),
             getAutosave: GetAutosaveUseCase(settings: settingsRepository),
+            setAutosave: SetAutosaveUseCase(settings: settingsRepository),
+            observeAutosave: ObserveAutosaveUseCase(settings: settingsRepository),
             importNoteImage: ImportNoteImageUseCase(repository: imageRepository),
             imagePurge: NoteImagePurge(
                 purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: noteRepository, images: imageRepository)),
