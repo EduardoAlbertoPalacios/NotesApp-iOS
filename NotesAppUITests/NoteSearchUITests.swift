@@ -38,6 +38,8 @@ final class NoteSearchUITests: XCTestCase {
         static let deleteMenuItem = "noteEditor.menu.delete"
         static let titleField = "noteEditor.titleField"
         static let saveStatus = "noteEditor.saveStatus"
+        /// Barra de sugerencias de iOS: va encima del teclado y `app.keyboards` no la incluye.
+        static let keyboardSuggestions = "SystemInputAssistantView"
     }
 
     private enum LaunchArgument {
@@ -324,24 +326,32 @@ final class NoteSearchUITests: XCTestCase {
     /// Toca la tarjeta cerca de su borde superior, después de desplazar la lista si hace falta: con la
     /// fila de filtros de la spec 009 las últimas tarjetas quedan bajo el borde inferior, y "Nueva nota",
     /// el aviso "Deshacer" y el teclado flotan sobre la lista (un toque ahí abriría una nota nueva o
-    /// desharía el borrado en lugar de abrir la tarjeta).
+    /// desharía el borrado en lugar de abrir la tarjeta). El arrastre empieza sobre la tarjeta o la lista,
+    /// por encima de lo que flota: `swipeUp()` podría caer en las teclas. También oculta el teclado (RF-24).
     private func tapOnScreen(_ card: XCUIElement, in app: XCUIApplication) {
         let tapOffset: CGFloat = 24
         let margin: CGFloat = 8
         let window = app.windows.firstMatch.frame
         let floating = [
             element(ID.newNoteButton, in: app), element(ID.undoBanner, in: app), app.keyboards.firstMatch,
+            element(ID.keyboardSuggestions, in: app),
         ]
-        func isClear() -> Bool {
+        func visibleLimit() -> CGFloat {
             let cardFrame = card.frame
-            let limit = floating.filter(\.exists).map(\.frame)
+            return floating.filter(\.exists).map(\.frame)
                 .filter { $0.minX < cardFrame.maxX && $0.maxX > cardFrame.minX }
-                .reduce(window.maxY) { min($0, $1.minY) }
-            return cardFrame.minY + tapOffset < limit - margin
+                .reduce(window.maxY) { min($0, $1.minY) } - margin
+        }
+        func isClear() -> Bool {
+            card.frame.minY + tapOffset < visibleLimit()
         }
         var swipes = 0
         while !isClear(), swipes < 4 {
-            app.swipeUp()
+            let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+            let dragX = card.frame.midX
+            let start = origin.withOffset(CGVector(dx: dragX, dy: min(visibleLimit(), window.midY)))
+            let end = origin.withOffset(CGVector(dx: dragX, dy: window.height * 0.2))
+            start.press(forDuration: 0.1, thenDragTo: end)
             swipes += 1
         }
         XCTAssertTrue(isClear(), "La tarjeta no llegó a verse: \(card.frame)\n\(app.debugDescription)")
