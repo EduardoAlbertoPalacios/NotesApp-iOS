@@ -1,5 +1,7 @@
 # Spec 007 — Lista de tareas en las notas
 
+> **Cambiada por la [spec 015](../015-exportar-notas/spec.md) (exportar notas):** las notas con tareas ya se pueden exportar como PDF ("Fuera de alcance").
+
 > Estado: aprobada · Fecha: 2026-12-04 · Base: spec "Lista de tareas en las notas" de la versión Android (2026-10-26), adaptada a iOS · Diseño: Figma `JyeMmyDAEO1Y52QnwKwgGH`, nodo `4:1656` (editor, sección "Mis pendientes").
 
 ## Contexto y objetivo

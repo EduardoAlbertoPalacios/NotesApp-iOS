@@ -134,9 +134,10 @@ Va en un solo commit, porque cambia el `init` de `SettingsRoute`.
   - Volver con el gesto desde el borde durante una exportación larga.
   - Pasar la app a segundo plano a mitad de una exportación y volver.
   - VoiceOver, texto grande, y plegar y desplegar el `iPhone Duo`.
-- [ ] **T-28 · Specs anteriores** — *yo* · depende de T-27
+  **Estado (2026-12-29):** el PR se abre a petición del usuario antes de confirmar la demo.
+- [x] **T-28 · Specs anteriores** — *yo* · depende de T-27
   Anotar las specs 005, 006, 007, 011, 012, 013 y 014 donde esta las sustituye. Commit `docs: note export changes in earlier specs`.
-- [ ] **T-29 · Memoria y PR** — *yo* · depende de T-28
+- [x] **T-29 · Memoria y PR** — *yo* · depende de T-28
   Actualizar `MEMORY.md` (también que la spec 014 ya está fusionada) y abrir el PR hacia `main` con `/create-pr`.
 
 ## Cobertura de RF
