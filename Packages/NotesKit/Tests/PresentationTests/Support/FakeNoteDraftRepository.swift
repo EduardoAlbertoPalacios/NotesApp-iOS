@@ -8,6 +8,7 @@ final class FakeNoteDraftRepository: NoteDraftRepository {
     /// Llamada recibida, se registra al empezar, haya fallado o no.
     enum Call: Equatable {
         case read
+        case readImageIDs
         case save(NoteDraft)
         case delete(UUID)
     }
@@ -18,6 +19,8 @@ final class FakeNoteDraftRepository: NoteDraftRepository {
         var saveFailure: AppError?
         var deleteFailure: AppError?
         var calls: [Call] = []
+        var isHoldingReads = false
+        var heldReads: [CheckedContinuation<Void, Never>] = []
         var isHoldingSaves = false
         var heldSaves: [CheckedContinuation<Void, Never>] = []
     }
@@ -26,7 +29,7 @@ final class FakeNoteDraftRepository: NoteDraftRepository {
 
     /// - `drafts`: los ya conservados, del más reciente al más antiguo.
     /// - `readFailure`, `saveFailure`, `deleteFailure`: el método correspondiente lanza ese error
-    ///   sin cambiar nada.
+    ///   sin cambiar nada. `readFailure` vale para `drafts()` y para `imageIDs()`.
     init(
         _ drafts: [NoteDraft] = [],
         readFailure: AppError? = nil,
@@ -46,6 +49,26 @@ final class FakeNoteDraftRepository: NoteDraftRepository {
     /// Todas las llamadas, en orden.
     var calls: [Call] {
         state.withLock { $0.calls }
+    }
+
+    /// Llamadas a `drafts()` suspendidas por `holdReads()`.
+    var heldReadCount: Int {
+        state.withLock { $0.heldReads.count }
+    }
+
+    /// A partir de ahora cada `drafts()` queda suspendido hasta `releaseReads()`.
+    func holdReads() {
+        state.withLock { $0.isHoldingReads = true }
+    }
+
+    /// Deja de suspender y reanuda los `drafts()` retenidos.
+    func releaseReads() {
+        let held = state.withLock { state in
+            state.isHoldingReads = false
+            defer { state.heldReads = [] }
+            return state.heldReads
+        }
+        for continuation in held { continuation.resume() }
     }
 
     /// Llamadas a `save(_:)` suspendidas por `holdSaves()`.
@@ -73,10 +96,25 @@ final class FakeNoteDraftRepository: NoteDraftRepository {
     }
 
     func drafts() async throws(AppError) -> [NoteDraft] {
-        try state.withLock { (state) throws(AppError) -> [NoteDraft] in
-            state.calls.append(.read)
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let holds = state.withLock { state in
+                state.calls.append(.read)
+                if state.isHoldingReads { state.heldReads.append(continuation) }
+                return state.isHoldingReads
+            }
+            if !holds { continuation.resume() }
+        }
+        return try state.withLock { (state) throws(AppError) -> [NoteDraft] in
             if let failure = state.readFailure { throw failure }
             return state.drafts
+        }
+    }
+
+    func imageIDs() async throws(AppError) -> Set<NoteImageID> {
+        try state.withLock { (state) throws(AppError) -> Set<NoteImageID> in
+            state.calls.append(.readImageIDs)
+            if let failure = state.readFailure { throw failure }
+            return state.drafts.reduce(into: []) { $0.formUnion($1.imageIDs) }
         }
     }
 

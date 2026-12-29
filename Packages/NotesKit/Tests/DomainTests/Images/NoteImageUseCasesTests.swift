@@ -233,6 +233,21 @@ struct NoteImageUseCasesTests {
         #expect(images.currentIDs.count == 1)
     }
 
+    @Test("given the images of only some unsaved changes can be known when purging then throws and deletes nothing")
+    func purgeWithUnreadableDraftDeletesNothing() async {
+        let images = FakeNoteImageRepository(images: [NoteImageID(): bytes])
+        // `drafts()` no fallaría: se saltaría el que no se puede leer.
+        let drafts = FakeNoteDraftRepository(
+            [NoteDraft(isNew: true, title: "Legible", color: .yellow)], imageIDsFailure: .storageUnavailable)
+
+        await #expect(throws: AppError.storageUnavailable) {
+            try await PurgeUnusedNoteImagesUseCase(notes: FakeNoteRepository(), images: images, drafts: drafts)()
+        }
+        #expect(drafts.calls == [.readImageIDs])
+        #expect(images.deletedBatches.isEmpty)
+        #expect(images.currentIDs.count == 1)
+    }
+
     @Test("given unsaved changes saved to a note while they are read when purging then keeps their images")
     func purgeReadsDraftsBeforeNotes() async throws {
         let image = NoteImage.fixture()

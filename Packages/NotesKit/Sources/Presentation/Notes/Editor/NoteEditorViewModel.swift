@@ -30,6 +30,12 @@ final class NoteEditorViewModel {
     @ObservationIgnored private var hasStoredDraft = false
     /// Escrituras y borrados del borrador, en orden: un borrado no puede adelantarse a una escritura.
     @ObservationIgnored private var draftTask: Task<Void, Never>?
+    /// En modo automático, ya se borró el borrador que pudiera quedar de otra vez (spec 016, RF-45).
+    @ObservationIgnored private var hasClearedOldDraft = false
+    /// La app no está activa: lo que cambie ahora también se conserva (spec 016, RF-42).
+    @ObservationIgnored private var isAppInactive = false
+    /// Imágenes que se están añadiendo al contenido; `nil` si nunca hubo ninguna.
+    @ObservationIgnored private var imageImport: Task<Void, Never>?
     /// El editor se está cerrando: lo que se ve ya no se conserva (spec 016, RF-45).
     @ObservationIgnored private var isClosed = false
     @ObservationIgnored private var isLeaving = false
@@ -228,7 +234,10 @@ final class NoteEditorViewModel {
         case .leaveCancelled:
             state.isLeaveDialogPresented = false
         case .appDeactivated:
+            isAppInactive = true
             syncDraft()
+        case .appActivated:
+            isAppInactive = false
         case .discardConfirmed:
             state.isDiscardDialogPresented = false
             pendingSave?.cancel()
@@ -274,11 +283,11 @@ final class NoteEditorViewModel {
         case .imagePicked(let data):
             state.imagePicker = nil
             guard !isLeaving, !isDeleting else { return }
-            Task { await insertImage(data, at: imageInsertionCursor) }
+            startImageImport(data, at: imageInsertionCursor)
         case .imagePasted(let data):
             guard !isLeaving, !isDeleting else { return }
             let cursor = state.focusedField == .content ? state.selection?.lowerBound : nil
-            Task { await insertImage(data, at: cursor) }
+            startImageImport(data, at: cursor)
         case .deleteImageTapped(let id):
             removeImage(id)
         case .imageAlertDismissed:
@@ -354,6 +363,14 @@ final class NoteEditorViewModel {
         }
     }
 
+    private func startImageImport(_ data: Data, at cursor: Int?) {
+        let previous = imageImport
+        imageImport = Task {
+            await insertImage(data, at: cursor)
+            await previous?.value
+        }
+    }
+
     /// Guarda la imagen y la inserta como un paso propio de deshacer (RF-36, RF-41). Si no se
     /// puede guardar, la nota no cambia y se explica por qué (RF-52 a RF-55, RF-58).
     private func insertImage(_ data: Data, at cursor: Int?) async {
@@ -370,7 +387,8 @@ final class NoteEditorViewModel {
             }
             return
         }
-        guard !isLeaving, !isDeleting else { return }
+        // En modo manual, volver espera a que termine para poder preguntar por ella (spec 016, RF-23).
+        guard !isLeaving || state.isManualSave, !isClosed, !isDeleting else { return }
         // Lo escrito antes es un paso aparte: la imagen no se agrupa con el texto (RF-41).
         closeStep()
         let before = snapshot()
@@ -385,6 +403,7 @@ final class NoteEditorViewModel {
         recordStandalone(before: before, afterCursor: .content(cursorRange))
         cursorRequestCount += 1
         state.cursorRequest = NoteEditorCursorRequest(id: cursorRequestCount, cursor: .content(cursorRange))
+        if isAppInactive { syncDraft() }
     }
 
     /// Quita la imagen como un paso propio de deshacer (RF-33, RF-37).
@@ -639,6 +658,11 @@ final class NoteEditorViewModel {
         case .skipped:
             break
         }
+        if !hasClearedOldDraft, result != .skipped {
+            // Un borrador que no se llegó a recuperar ya es más antiguo que lo guardado.
+            hasClearedOldDraft = true
+            removeDraft()
+        }
         // Si el usuario escribió mientras se guardaba, quedan cambios para el siguiente guardado.
         hasUnsavedChanges = draft != currentDraft()
         state.saveStatus = (hasUnsavedChanges || lastSaved == nil || draft.isEmptyWhenCleaned) ? .idle : .saved
@@ -751,7 +775,8 @@ final class NoteEditorViewModel {
         if isSaved {
             // Con algo escrito mientras se guardaba, el borrador se actualiza en vez de borrarse.
             if hasUnsavedChanges { if hasStoredDraft { syncDraft() } } else { removeDraft() }
-            emit(.announce(.saved))
+            // Si se escribió mientras se guardaba, en pantalla se ve "Cambios sin guardar".
+            if !hasUnsavedChanges { emit(.announce(.saved)) }
         } else if state.saveStatus == .failed {
             emit(.announce(.saveFailed))
         }
@@ -761,6 +786,10 @@ final class NoteEditorViewModel {
     /// Volver en modo manual: con cambios, pregunta (RF-23, RF-25); sin ellos, cierra (RF-32, RF-33).
     private func leaveManually() async {
         await manualSave?.value
+        // Una imagen que aún se está añadiendo también es un cambio. Si falla, se queda en el editor
+        // para que se vea el aviso.
+        await imageImport?.value
+        guard state.imageAlert == nil else { return }
         refreshUnsavedChanges()
         guard hasUnsavedChanges else {
             syncDraft()

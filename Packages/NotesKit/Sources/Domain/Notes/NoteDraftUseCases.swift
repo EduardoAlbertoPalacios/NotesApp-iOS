@@ -68,7 +68,14 @@ public struct RecoverNoteDraftUseCase: Sendable {
             // Con otro `id`: si la nota está en la papelera, guardar con el suyo la dejaría allí, sin
             // que se viera en "Mis notas" (plan D-12). Se escribe el nuevo antes de borrar el anterior.
             let renewed = draft.copy(id: UUID(), isNew: true)
-            try await drafts.save(renewed)
+            do {
+                try await drafts.save(renewed)
+            } catch {
+                // Sin poder escribir (por ejemplo, sin espacio) se abre el original. Una nota que ya
+                // existía no: guardada con su `id` podría quedar dentro de la papelera.
+                guard draft.isNew else { throw error }
+                return RecoveredNoteDraft(draft: draft, saved: nil)
+            }
             // `try?` justificado: lo escrito ya está a salvo en el nuevo. No borrar el anterior no debe
             // impedir abrirlo.
             try? await drafts.delete(id: draft.id)

@@ -66,7 +66,7 @@ public struct NoteEditorRoute: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { viewModel.send(.appDeactivated) }
+            viewModel.send(phase == .active ? .appActivated : .appDeactivated)
         }
         .task {
             for await effect in viewModel.effects() {

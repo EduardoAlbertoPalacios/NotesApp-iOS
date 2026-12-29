@@ -20,6 +20,11 @@ final class NoteDraftFileStoreTests {
         case empty, notJSON, missingField, unknownColor, unknownCategory, unreadableBlocks, invalidImageBlock
     }
 
+    /// Archivos que ahora no se pueden leer, aunque no estén dañados.
+    enum Unreadable: CaseIterable, Sendable {
+        case withoutPermission, folder
+    }
+
     private let directory = URL.temporaryDirectory.appending(
         path: "NoteDraftFileStoreTests-\(UUID().uuidString)", directoryHint: .isDirectory)
 
@@ -68,6 +73,33 @@ final class NoteDraftFileStoreTests {
             #expect(json.updateValue(blocks.base64EncodedString(), forKey: "blocks") != nil)
         }
         try JSONSerialization.data(withJSONObject: json).write(to: url)
+    }
+
+    private func setPermissions(_ permissions: Int, of url: URL) throws {
+        try FileManager.default.setAttributes(
+            [.posixPermissions: permissions], ofItemAtPath: url.path(percentEncoded: false))
+    }
+
+    /// Hace que el archivo ya escrito de `draft` no se pueda leer.
+    private func makeUnreadable(_ draft: NoteDraft, _ kind: Unreadable) throws {
+        let url = file(of: draft)
+        switch kind {
+        case .withoutPermission:
+            try setPermissions(0o000, of: url)
+        case .folder:
+            try FileManager.default.removeItem(at: url)
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+        }
+        #expect(throws: (any Error).self) { try Data(contentsOf: url) }
+    }
+
+    private func makeDraft(images: [NoteImage]) -> NoteDraft {
+        NoteDraft(
+            isNew: true, blocks: images.map { .image($0) } + [.text("")], color: .yellow, category: .work)
+    }
+
+    private func makeImage() -> NoteImage {
+        NoteImage(id: NoteImageID(), pixelWidth: 1_200, pixelHeight: 800)
     }
 
     // MARK: - Ida y vuelta
@@ -144,6 +176,102 @@ final class NoteDraftFileStoreTests {
         #expect(try storedFileNames() == ["\(good.id.uuidString).json"])
     }
 
+    @Test("given a damaged file that cannot be deleted when reading then still returns the others")
+    func damagedFileNotDeleted() async throws {
+        let image = makeImage()
+        let damaged = makeDraft(title: "Dañado")
+        let good = makeDraft(images: [image])
+        let store = makeStore()
+        try await store.save(damaged)
+        try await store.save(good)
+        try damage(damaged, .notJSON)
+        // Sin permiso de escritura en la carpeta no se puede borrar nada de ella.
+        try setPermissions(0o555, of: directory)
+        // `try?` justificado: solo permite borrar la carpeta al terminar.
+        defer { try? setPermissions(0o755, of: directory) }
+
+        #expect(try await store.drafts() == [good])
+        #expect(try await store.imageIDs() == [image.id])
+        #expect(try storedFileNames().count == 2)
+    }
+
+    // MARK: - Archivos que ahora no se pueden leer
+
+    @Test(
+        "given an unreadable file when reading the drafts then skips it, keeps it and returns the others",
+        arguments: Unreadable.allCases)
+    func unreadableFileIsSkipped(kind: Unreadable) async throws {
+        let unreadable = makeDraft(title: "Ilegible")
+        let good = makeDraft(title: "Bueno")
+        let store = makeStore()
+        try await store.save(unreadable)
+        try await store.save(good)
+        try makeUnreadable(unreadable, kind)
+
+        #expect(try await store.drafts() == [good])
+        #expect(try storedFileNames() == ["\(unreadable.id.uuidString).json", "\(good.id.uuidString).json"])
+    }
+
+    @Test("given a file without permission when it can be read again then its draft is returned")
+    func unreadableFileComesBack() async throws {
+        let draft = makeDraft()
+        let store = makeStore()
+        try await store.save(draft)
+        try makeUnreadable(draft, .withoutPermission)
+        #expect(try await store.drafts().isEmpty)
+
+        try setPermissions(0o644, of: file(of: draft))
+
+        #expect(try await store.drafts() == [draft])
+    }
+
+    @Test(
+        "given an unreadable file when reading the images then throws and keeps it (CL-20)",
+        arguments: Unreadable.allCases)
+    func imageIDsWithUnreadableFile(kind: Unreadable) async throws {
+        let unreadable = makeDraft(images: [makeImage()])
+        let good = makeDraft(images: [makeImage()])
+        let store = makeStore()
+        try await store.save(unreadable)
+        try await store.save(good)
+        try makeUnreadable(unreadable, kind)
+
+        await #expect(throws: AppError.storageUnavailable) { try await store.imageIDs() }
+
+        #expect(try storedFileNames() == ["\(unreadable.id.uuidString).json", "\(good.id.uuidString).json"])
+    }
+
+    // MARK: - Imágenes (CL-20)
+
+    @Test("given several drafts when reading the images then returns those of all of them")
+    func imageIDsOfAllDrafts() async throws {
+        let first = makeImage()
+        let shared = makeImage()
+        let last = makeImage()
+        let store = makeStore()
+        try await store.save(makeDraft(images: [first, shared]))
+        try await store.save(makeDraft(images: [shared, last]))
+        try await store.save(makeDraft(title: "Sin imágenes"))
+
+        #expect(try await store.imageIDs() == [first.id, shared.id, last.id])
+    }
+
+    @Test(
+        "given a damaged file when reading the images then deletes it and returns those of the others",
+        arguments: Damage.allCases)
+    func imageIDsWithDamagedFile(kind: Damage) async throws {
+        let image = makeImage()
+        let damaged = makeDraft(images: [makeImage()])
+        let good = makeDraft(images: [image])
+        let store = makeStore()
+        try await store.save(damaged)
+        try await store.save(good)
+        try damage(damaged, kind)
+
+        #expect(try await store.imageIDs() == [image.id])
+        #expect(try storedFileNames() == ["\(good.id.uuidString).json"])
+    }
+
     @Test("given other files in the folder when reading then ignores and keeps them")
     func otherFilesAreIgnored() async throws {
         let draft = makeDraft()
@@ -186,6 +314,7 @@ final class NoteDraftFileStoreTests {
     @Test("given the folder does not exist when reading then returns no drafts")
     func missingFolder() async throws {
         #expect(try await makeStore().drafts().isEmpty)
+        #expect(try await makeStore().imageIDs().isEmpty)
     }
 
     @Test("given a saved draft then its folder is excluded from backups")
@@ -205,6 +334,7 @@ final class NoteDraftFileStoreTests {
         await #expect(throws: AppError.storageUnavailable) { try await store.save(makeDraft()) }
         // Sin poder leerlos no puede parecer que no hay borradores: se borrarían sus imágenes (D-15).
         await #expect(throws: AppError.storageUnavailable) { try await store.drafts() }
+        await #expect(throws: AppError.storageUnavailable) { try await store.imageIDs() }
     }
 
     // MARK: - Borradores iniciales (pruebas de UI)

@@ -178,6 +178,25 @@ struct NoteEditorViewModelManualSaveButtonTests {
         #expect(editor.repository.notes.map(\.title) == ["Segundo"])
     }
 
+    @Test("given typing during a save when it ends then it is not announced, and the next complete save is")
+    func typingWhileSavingIsNotAnnounced() async {
+        let editor = ManualSaveHarness(note)
+        let effects = editor.viewModel.effects()
+        editor.setTitle("Primero")
+        await editor.beginHeldSave()
+
+        editor.setTitle("Segundo")
+        editor.repository.releaseSaves()
+        await waitUntil { editor.state.canSave }
+        await yieldMany()
+        #expect(await editor.received(from: effects).isEmpty)
+
+        let nextEffects = editor.viewModel.effects()
+        await editor.saveAndWait()
+        await yieldMany()
+        #expect(await editor.received(from: nextEffects) == [.announce(.saved)])
+    }
+
     // MARK: - Fallo (RF-38, RF-39)
 
     /// Editor con un guardado que acaba de fallar.

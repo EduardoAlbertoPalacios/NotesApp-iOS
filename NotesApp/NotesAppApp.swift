@@ -32,7 +32,7 @@ struct NotesAppApp: App {
                         setNotesViewMode: container.setNotesViewMode,
                         observeNotesViewMode: container.observeNotesViewMode,
                         deletion: lastDeletion,
-                        onOpen: { path.append($0) }
+                        onOpen: { open($0) }
                     )
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: NotesDestination.self) { destination in
@@ -99,8 +99,20 @@ struct NotesAppApp: App {
         }
     }
 
-    /// Abre el editor con los cambios sin guardar con los que se cerró la app (spec 016, RF-42). Si el
-    /// usuario ya abrió otra pantalla no se le interrumpe: siguen guardados para la próxima vez.
+    /// Abre lo que se toca en "Mis notas". Al arrancar, espera a saber si hay cambios sin guardar: si no,
+    /// se podría abrir la versión guardada de una nota que los tiene, y guardarla los borraría (spec 016).
+    private func open(_ destination: NotesDestination) {
+        guard !container.draftRecovery.isFinished else {
+            path.append(destination)
+            return
+        }
+        Task {
+            await openRecoveredNote()
+            if path.isEmpty { path.append(destination) }
+        }
+    }
+
+    /// Abre el editor con los cambios sin guardar con los que se cerró la app (spec 016, RF-42).
     private func openRecoveredNote() async {
         guard let recovered = await container.draftRecovery.recoverOnce(), path.isEmpty else { return }
         var transaction = Transaction()

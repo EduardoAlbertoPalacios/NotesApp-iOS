@@ -50,9 +50,7 @@ public struct PurgeUnusedNoteImagesUseCase: Sendable {
         var used = Set<NoteImageID>()
         // Antes que las notas: si un borrador se guarda entre lecturas, aparece al menos en una. Si no
         // se pueden leer, el error detiene la limpieza.
-        for draft in try await drafts.drafts() {
-            used.formUnion(draft.imageIDs)
-        }
+        used.formUnion(try await drafts.imageIDs())
         // Sin alguna de las lecturas no se sabe qué imágenes se usan: no se borra nada.
         guard let trashBefore = try await firstTrash() else { return }
         guard let savedNotes = try await firstNotes() else { return }
@@ -87,7 +85,7 @@ extension Note {
 
 extension NoteDraft {
     /// Las imágenes del contenido, guardadas o no.
-    var imageIDs: Set<NoteImageID> { blocks.imageIDs }
+    public var imageIDs: Set<NoteImageID> { blocks.imageIDs }
 }
 
 extension [NoteBlock] {

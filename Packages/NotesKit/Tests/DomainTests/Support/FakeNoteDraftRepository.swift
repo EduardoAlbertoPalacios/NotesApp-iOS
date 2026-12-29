@@ -8,6 +8,7 @@ final class FakeNoteDraftRepository: NoteDraftRepository {
     /// Llamada recibida, se registra al empezar, haya fallado o no.
     enum Call: Equatable {
         case read
+        case readImageIDs
         case save(NoteDraft)
         case delete(UUID)
     }
@@ -15,6 +16,7 @@ final class FakeNoteDraftRepository: NoteDraftRepository {
     private struct State {
         var drafts: [NoteDraft]
         var readFailure: AppError?
+        var imageIDsFailure: AppError?
         var saveFailure: AppError?
         var deleteFailure: AppError?
         var calls: [Call] = []
@@ -27,18 +29,21 @@ final class FakeNoteDraftRepository: NoteDraftRepository {
 
     /// - `drafts`: los ya conservados, del más reciente al más antiguo.
     /// - `readFailure`, `saveFailure`, `deleteFailure`: el método correspondiente lanza ese error
-    ///   sin cambiar nada.
+    ///   sin cambiar nada. `readFailure` vale para `drafts()` y para `imageIDs()`.
+    /// - `imageIDsFailure`: solo lanza `imageIDs()`, como el real cuando un archivo no se puede leer.
     /// - `onRead`: se ejecuta al empezar cada lectura, para simular cambios entre dos lecturas.
     init(
         _ drafts: [NoteDraft] = [],
         readFailure: AppError? = nil,
+        imageIDsFailure: AppError? = nil,
         saveFailure: AppError? = nil,
         deleteFailure: AppError? = nil,
         onRead: @escaping @Sendable () async -> Void = {}
     ) {
         state = Mutex(
             State(
-                drafts: drafts, readFailure: readFailure, saveFailure: saveFailure, deleteFailure: deleteFailure))
+                drafts: drafts, readFailure: readFailure, imageIDsFailure: imageIDsFailure, saveFailure: saveFailure,
+                deleteFailure: deleteFailure))
         self.onRead = onRead
     }
 
@@ -82,6 +87,15 @@ final class FakeNoteDraftRepository: NoteDraftRepository {
             state.calls.append(.read)
             if let failure = state.readFailure { throw failure }
             return state.drafts
+        }
+    }
+
+    func imageIDs() async throws(AppError) -> Set<NoteImageID> {
+        await onRead()
+        return try state.withLock { (state) throws(AppError) -> Set<NoteImageID> in
+            state.calls.append(.readImageIDs)
+            if let failure = state.imageIDsFailure ?? state.readFailure { throw failure }
+            return state.drafts.reduce(into: []) { $0.formUnion($1.imageIDs) }
         }
     }
 

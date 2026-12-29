@@ -6,18 +6,28 @@ import Domain
 @MainActor
 public final class NoteDraftRecovery {
     private let recoverNoteDraft: RecoverNoteDraftUseCase
-    private var hasRun = false
+    private var recovery: Task<RecoveredNoteDraft?, Never>?
+    /// Ya se buscó: a partir de aquí se puede abrir cualquier nota sin adelantarse a su borrador.
+    public private(set) var isFinished = false
 
     public init(recoverNoteDraft: RecoverNoteDraftUseCase) {
         self.recoverNoteDraft = recoverNoteDraft
     }
 
-    /// `nil` si no hay nada que recuperar o si ya se llamó antes.
+    /// `nil` si no hay nada que recuperar o si ya se terminó antes. Quien llame mientras se busca
+    /// espera el mismo resultado.
     public func recoverOnce() async -> RecoveredNoteDraft? {
-        guard !hasRun else { return nil }
-        hasRun = true
-        // `try?` justificado: si no se pueden leer, la app se abre en "Mis notas" (CL-21) y los
-        // borradores siguen guardados para el siguiente arranque.
-        return try? await recoverNoteDraft()
+        guard !isFinished else { return nil }
+        let current =
+            recovery
+            ?? Task { [recoverNoteDraft] in
+                // `try?` justificado: si no se pueden leer, la app se abre en "Mis notas" (CL-21) y los
+                // borradores siguen guardados para el siguiente arranque.
+                try? await recoverNoteDraft()
+            }
+        recovery = current
+        let recovered = await current.value
+        isFinished = true
+        return recovered
     }
 }

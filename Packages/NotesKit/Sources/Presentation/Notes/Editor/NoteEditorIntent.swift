@@ -43,6 +43,8 @@ enum NoteEditorIntent: Equatable, Sendable {
     case leaveCancelled
     /// La app deja de estar activa: puede cerrarse sin avisar (spec 016, RF-42).
     case appDeactivated
+    /// La app vuelve a estar activa.
+    case appActivated
     case discardConfirmed
     case keepEditingTapped
     /// Opción "Eliminar nota" del menú ⋯ (spec 003, RF-4).

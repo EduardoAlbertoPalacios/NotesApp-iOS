@@ -23,11 +23,15 @@ struct ManualSaveHarness {
     let addedImage: NoteImage
     let viewModel: NoteEditorViewModel
 
-    /// Abre `note`, ya guardada, o una nota nueva si es `nil`.
-    init(_ note: Note? = nil, autosave: Bool = false, storedImages: [NoteImageID: Data] = [:]) {
+    /// Abre `note`, ya guardada, o una nota nueva si es `nil`. `storedDrafts`: borradores que quedaron de
+    /// otra vez y no se recuperaron.
+    init(
+        _ note: Note? = nil, autosave: Bool = false, storedImages: [NoteImageID: Data] = [:],
+        storedDrafts: [NoteDraft] = []
+    ) {
         self.init(
             destination: note.map { .note($0) } ?? .newNote(category: nil), saved: note,
-            drafts: FakeNoteDraftRepository(), autosave: autosave, storedImages: storedImages)
+            drafts: FakeNoteDraftRepository(storedDrafts), autosave: autosave, storedImages: storedImages)
     }
 
     /// Abre los cambios recuperados, que siguen conservados como al abrir la app.
@@ -121,6 +125,22 @@ struct ManualSaveHarness {
     }
 
     // MARK: - Esperas
+
+    /// Elige una foto y deja su importación a medias.
+    func beginHeldImport() async {
+        let held = images.heldImportCount
+        images.holdImports()
+        send(.imagePicked(.imageFixture))
+        await waitUntil { images.heldImportCount == held + 1 }
+    }
+
+    /// Cambia el título y deja pasar la espera del guardado automático.
+    func setTitleAndAutosave(_ title: String) async {
+        setTitle(title)
+        // La espera del guardado y la que cierra el paso de deshacer.
+        await waitUntil { clock.sleeperCount == 2 }
+        clock.advance(by: NoteEditorViewModel.autosaveDelay)
+    }
 
     /// Toca "Guardar" y espera a que el guardado termine bien.
     func saveAndWait() async {

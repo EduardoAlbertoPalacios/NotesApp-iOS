@@ -36,6 +36,14 @@ actor NoteDraftFileStore: NoteDraftRepository {
     // MARK: - NoteDraftRepository
 
     func drafts() throws(AppError) -> [NoteDraft] {
+        try storedDrafts(skippingUnreadable: true)
+    }
+
+    func imageIDs() throws(AppError) -> Set<NoteImageID> {
+        try storedDrafts(skippingUnreadable: false).reduce(into: []) { $0.formUnion($1.imageIDs) }
+    }
+
+    private func storedDrafts(skippingUnreadable: Bool) throws(AppError) -> [NoteDraft] {
         let pending = initialDrafts
         initialDrafts = []
         for draft in pending { try save(draft) }
@@ -54,14 +62,15 @@ actor NoteDraftFileStore: NoteDraftRepository {
                 data = try Data(contentsOf: url)
             } catch {
                 // Límite con Foundation. No poder leerlo ahora no significa que esté dañado: no se borra.
-                if Self.isNoSuchFile(error) { continue }
+                if skippingUnreadable || Self.isNoSuchFile(error) { continue }
                 throw .storageUnavailable
             }
             do {
                 found.append(try Self.decode(data))
             } catch {
                 // `error` es `AppError.corruptedData`: no hay nada que recuperar y se borra (CL-21).
-                try remove(url)
+                // `try?` justificado: si no se puede borrar, no impide leer los demás.
+                try? remove(url)
             }
         }
         return found.sorted { $0.savedAt > $1.savedAt }.map(\.draft)

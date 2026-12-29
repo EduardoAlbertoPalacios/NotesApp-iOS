@@ -103,7 +103,7 @@ struct RecoverNoteDraftUseCaseTests {
         #expect(drafts.stored == [renewed])
     }
 
-    @Test("given the renewed draft cannot be stored when recovering then throws and keeps the previous one")
+    @Test("given an existing note whose renewed draft cannot be stored when recovering then throws and keeps it")
     func renewedDraftNotStored() async {
         let draft = changed(saved)
         let drafts = FakeNoteDraftRepository([draft], saveFailure: .storageUnavailable)
@@ -112,6 +112,19 @@ struct RecoverNoteDraftUseCaseTests {
             try await RecoverNoteDraftUseCase(drafts: drafts, notes: FakeNoteRepository())()
         }
 
+        #expect(drafts.calls.contains(.delete(draft.id)) == false)
+        #expect(drafts.stored == [draft])
+    }
+
+    @Test("given a new note whose renewed draft cannot be stored when recovering then returns the original")
+    func renewedNewDraftNotStored() async throws {
+        let draft = changed(saved, isNew: true)
+        let drafts = FakeNoteDraftRepository([draft], saveFailure: .storageUnavailable)
+
+        let recovered = try await RecoverNoteDraftUseCase(drafts: drafts, notes: FakeNoteRepository())()
+
+        #expect(recovered == RecoveredNoteDraft(draft: draft, saved: nil))
+        #expect(drafts.calls.count == 2)
         #expect(drafts.calls.contains(.delete(draft.id)) == false)
         #expect(drafts.stored == [draft])
     }

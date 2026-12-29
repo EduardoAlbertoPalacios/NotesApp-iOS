@@ -20,6 +20,8 @@ final class FakeNoteImageRepository: NoteImageRepository {
         var imageDataCallCount = 0
         var isHoldingImageData = false
         var heldImageData: [CheckedContinuation<Void, Never>] = []
+        var isHoldingImports = false
+        var heldImports: [CheckedContinuation<Void, Never>] = []
     }
 
     private let state: Mutex<State>
@@ -112,13 +114,54 @@ final class FakeNoteImageRepository: NoteImageRepository {
         for continuation in held { continuation.resume() }
     }
 
+    /// Llamadas a `importImage(_:)` suspendidas por `holdImports()`.
+    var heldImportCount: Int {
+        state.withLock { $0.heldImports.count }
+    }
+
+    /// A partir de ahora cada `importImage(_:)` queda suspendido hasta que se reanude.
+    func holdImports() {
+        state.withLock { $0.isHoldingImports = true }
+    }
+
+    /// Reanuda solo el último `importImage(_:)` retenido; los demás siguen esperando.
+    func releaseLastImport() {
+        state.withLock { $0.heldImports.popLast() }?.resume()
+    }
+
+    /// Deja de suspender y reanuda los `importImage(_:)` retenidos.
+    func releaseImports() {
+        let held = state.withLock { state in
+            state.isHoldingImports = false
+            defer { state.heldImports = [] }
+            return state.heldImports
+        }
+        for continuation in held { continuation.resume() }
+    }
+
+    func failImports(with error: NoteImageError?) {
+        state.withLock { $0.importFailure = error }
+    }
+
+    /// Lo que devolverá cada `importImage(_:)` que termine a partir de ahora.
+    func setImportResult(_ image: NoteImage) {
+        state.withLock { $0.importResult = image }
+    }
+
     /// Las imágenes que siguen guardadas.
     var currentIDs: Set<NoteImageID> {
         state.withLock { Set($0.images.keys) }
     }
 
     func importImage(_ data: Data) async throws(NoteImageError) -> NoteImage {
-        try state.withLock { (state) throws(NoteImageError) -> NoteImage in
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let holds = state.withLock { state in
+                if state.isHoldingImports { state.heldImports.append(continuation) }
+                return state.isHoldingImports
+            }
+            if !holds { continuation.resume() }
+        }
+        return try state.withLock { (state) throws(NoteImageError) -> NoteImage in
             if let failure = state.importFailure { throw failure }
             state.importedData.append(data)
             state.images[state.importResult.id] = data
