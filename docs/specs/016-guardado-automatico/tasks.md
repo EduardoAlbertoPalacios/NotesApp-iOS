@@ -53,15 +53,15 @@ Desglose del [plan 016](plan.md) (aprobado el 2026-12-29). Cada tarea es una uni
 
 ## Paso 3 — Presentation: editor en modo manual (`feat(presentation)`)
 
-- [ ] **T-06 · ViewModel: estado y guardar** — *yo* · depende de T-05 · RF-9 a RF-22, RF-38, RF-39, RF-48, CL-6 a CL-8, CL-11 a CL-13, CL-23 · D-5, D-7
+- [x] **T-06 · ViewModel: estado y guardar** — *yo* · depende de T-05 · RF-9 a RF-22, RF-38, RF-39, RF-48, CL-6 a CL-8, CL-11 a CL-13, CL-23 · D-5, D-7
   Modo leído al abrir, `isManualSave`, `canSave`, estado `unsaved`, intent de guardar y anuncio del resultado. En modo manual no se programa ningún guardado.
-- [ ] **T-07 · ViewModel: salir** — *yo* · depende de T-06 · RF-23 a RF-33, RF-40 · D-8
+- [x] **T-07 · ViewModel: salir** — *yo* · depende de T-06 · RF-23 a RF-33, RF-40 · D-8
   Diálogo con y sin "Guardar", y sus tres respuestas.
-- [ ] **T-08 · ViewModel: eliminar** — *yo* · depende de T-07 · RF-34 a RF-37, CL-14 a CL-16
+- [x] **T-08 · ViewModel: eliminar** — *yo* · depende de T-07 · RF-34 a RF-37, CL-14 a CL-16
   Pasa a `DeleteNoteUseCase` la última versión guardada o, si no hay, lo que se ve.
-- [ ] **T-09 · Pantalla** — *yo* · depende de T-08 · RF-14 a RF-17, RF-23 a RF-25, RF-47, RF-49
+- [x] **T-09 · Pantalla** — *yo* · depende de T-08 · RF-14 a RF-17, RF-23 a RF-25, RF-47, RF-49
   Botón "Guardar", "Cambios sin guardar", diálogo, textos en `Localizable.xcstrings` (solo claves nuevas) e identificadores. Previews en ambos temas: sin cambios, con cambios, guardando, fallo, los dos diálogos, los ocho colores y texto grande.
-- [ ] **T-10 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-09
+- [x] **T-10 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-09
   - Con `ManualClock`: en modo manual pasa el tiempo y no se guarda nada; en modo automático todo sigue igual.
   - `canSave` y el estado en cada caso: deshacer hasta lo guardado, fijar y desfijar, nota vaciada, nota creada en la sesión y vaciada.
   - Guardar: doble toque, escribir mientras se guarda, fallo y reintento, fecha de edición, historial de deshacer.

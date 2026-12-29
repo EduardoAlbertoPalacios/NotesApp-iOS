@@ -24,6 +24,7 @@ struct NoteEditorViewModelColorTests {
             saveNote: SaveNoteUseCase(repository: repository, dateProvider: FixedDateProvider(savedAt)),
             deleteNote: DeleteNoteUseCase(repository: repository, dateProvider: FixedDateProvider(.fixture)),
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settings),
+            getAutosave: GetAutosaveUseCase(settings: FakeSettingsRepository(isAutosaveEnabled: true)),
             importImage: ImportNoteImageUseCase(repository: FakeNoteImageRepository()),
             loadImageData: LoadNoteImageDataUseCase(repository: FakeNoteImageRepository()),
             cameraAccess: FakeCameraAccess(),

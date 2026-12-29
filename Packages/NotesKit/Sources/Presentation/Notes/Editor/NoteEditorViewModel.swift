@@ -4,7 +4,8 @@ import Foundation
 import Observation
 
 /// Editor de una nota nueva o existente (spec 002). Guarda solo tras `autosaveDelay` sin cambios
-/// y al volver; las reglas de qué se guarda viven en `SaveNoteUseCase`.
+/// y al volver; con el guardado automático desactivado, solo cuando lo pide el usuario (spec 016).
+/// Las reglas de qué se guarda viven en `SaveNoteUseCase`.
 @MainActor
 @Observable
 final class NoteEditorViewModel {
@@ -22,6 +23,9 @@ final class NoteEditorViewModel {
     @ObservationIgnored private var lastSaved: Note?
     @ObservationIgnored private var hasUnsavedChanges = false
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    /// Guardado pedido con "Guardar"; `nil` si no hay ninguno en curso (spec 016).
+    @ObservationIgnored private var manualSave: Task<Void, Never>?
+    @ObservationIgnored private var isSavingManually = false
     @ObservationIgnored private var isLeaving = false
     @ObservationIgnored private var isDeleting = false
     /// Historial de deshacer de esta apertura del editor (spec 008, plan D-7, D-13).
@@ -52,6 +56,7 @@ final class NoteEditorViewModel {
         saveNote: SaveNoteUseCase,
         deleteNote: DeleteNoteUseCase,
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
+        getAutosave: GetAutosaveUseCase,
         importImage: ImportNoteImageUseCase,
         loadImageData: LoadNoteImageDataUseCase,
         cameraAccess: any CameraAccess = SystemCameraAccess(),
@@ -78,6 +83,8 @@ final class NoteEditorViewModel {
             lastSaved = note
             openedNote = note
         }
+        // Se lee una vez: cambiar el ajuste solo afecta a las notas que se abran después (spec 016, RF-9).
+        state.isManualSave = !getAutosave()
     }
 
     /// Crea un stream nuevo por suscripción (ver `CLAUDE.md`).
@@ -176,6 +183,25 @@ final class NoteEditorViewModel {
             Task { await delete() }
         case .deleteErrorDismissed:
             state.isDeleteErrorPresented = false
+        case .saveTapped:
+            guard state.canSave, !isLeaving, !isDeleting else { return }
+            // Ya aquí y no dentro de la tarea: un segundo toque no debe guardar otra vez (spec 016, CL-13).
+            isSavingManually = true
+            state.canSave = false
+            manualSave = Task {
+                await saveAndAnnounce()
+                manualSave = nil
+            }
+        case .leaveSaveTapped:
+            state.isLeaveDialogPresented = false
+            guard !isLeaving, !isDeleting else { return }
+            isLeaving = true
+            Task { await saveAndLeave() }
+        case .leaveDiscardTapped:
+            state.isLeaveDialogPresented = false
+            emit(.close)
+        case .leaveCancelled:
+            state.isLeaveDialogPresented = false
         case .discardConfirmed:
             state.isDiscardDialogPresented = false
             pendingSave?.cancel()
@@ -534,8 +560,12 @@ final class NoteEditorViewModel {
     // MARK: - Guardado
 
     private func contentChanged(fromHistory: Bool = false) {
-        hasUnsavedChanges = true
         lastChangeCameFromHistory = fromHistory
+        guard !state.isManualSave else {
+            refreshUnsavedChanges()
+            return
+        }
+        hasUnsavedChanges = true
         // Tras un fallo, el mensaje sigue visible hasta que un guardado funcione (RF-38 a RF-40).
         if state.saveStatus != .failed {
             state.saveStatus = .idle
@@ -592,15 +622,19 @@ final class NoteEditorViewModel {
     private func delete() async {
         // Sin guardado automático pendiente ni en curso: si no, podría volver a crear la nota tras borrarla.
         await settlePendingSave()
+        await manualSave?.value
+        // En modo manual va a la papelera la última versión guardada, no los cambios que no se pidió
+        // guardar; si nunca se guardó, lo que se ve (spec 016, RF-35, RF-36).
+        let savedDraft = state.isManualSave ? lastSaved.map { NoteDraft(editing: $0) } : nil
         let result: NoteDeletionResult
         do {
-            result = try await deleteNote(currentDraft(), lastSaved: lastSaved)
+            result = try await deleteNote(savedDraft ?? currentDraft(), lastSaved: lastSaved)
         } catch {
             // `error` es `AppError` (typed throws). La nota y lo escrito quedan intactos (RF-29).
             isDeleting = false
             state.isDeleteErrorPresented = true
             // Lo escrito sigue sin guardar: se vuelve a programar el guardado automático.
-            if hasUnsavedChanges { scheduleSave() }
+            if hasUnsavedChanges, !state.isManualSave { scheduleSave() }
             return
         }
         // Tras eliminar, `isDeleting` sigue activo: la pantalla se cierra y ningún cambio
@@ -626,11 +660,90 @@ final class NoteEditorViewModel {
         defer { isLeaving = false }
         // Si la espera ya terminó y está guardando, se aguarda a que acabe para no guardar dos veces a la vez.
         await settlePendingSave()
+        guard !state.isManualSave else {
+            await leaveManually()
+            return
+        }
         if await saveNow() {
             emit(.close)
         } else {
             state.isDiscardDialogPresented = true
         }
+    }
+
+    // MARK: - Guardado manual (spec 016)
+
+    /// Compara con la última versión guardada: deshacer hasta ella, o fijar y desfijar, deja la nota
+    /// sin cambios (RF-15 a RF-17, CL-2, CL-3).
+    private func refreshUnsavedChanges() {
+        let draft = currentDraft()
+        hasUnsavedChanges = draft.hasChanges(from: lastSaved)
+        state.canSave = hasUnsavedChanges && !draft.isEmptyWhenCleaned && !isSavingManually
+        if !hasUnsavedChanges {
+            state.saveStatus = lastSaved == nil ? .idle : .saved
+        } else if state.saveStatus != .failed {
+            // Tras un fallo, el mensaje sigue visible hasta que un guardado funcione (RF-38).
+            state.saveStatus = .unsaved
+        }
+    }
+
+    /// Guarda los cambios. Devuelve `false` si no se pudo; lo escrito sigue pendiente (RF-39).
+    private func saveManually() async -> Bool {
+        isSavingManually = true
+        state.canSave = false
+        // Si el usuario escribió mientras se guardaba, quedan cambios sin guardar (CL-12).
+        defer {
+            isSavingManually = false
+            refreshUnsavedChanges()
+        }
+        let draft = currentDraft()
+        guard draft.hasChanges(from: lastSaved) else { return true }
+        // Vacía no se guarda (RF-16): `SaveNoteUseCase` eliminaría una nota creada en esta sesión (CL-7).
+        guard !draft.isEmptyWhenCleaned else { return false }
+        do {
+            let result = try await saveNote(
+                draft, lastSaved: lastSaved, restoringDateOf: lastChangeCameFromHistory ? openedNote : nil)
+            if case .saved(let note) = result {
+                lastSaved = note
+                state.headerDate = note.updatedAt
+            }
+        } catch {
+            // `error` es `AppError` (typed throws): se muestra un mensaje sin detalles técnicos (RF-38).
+            state.saveStatus = .failed
+            return false
+        }
+        state.saveStatus = .saved
+        return true
+    }
+
+    @discardableResult
+    private func saveAndAnnounce() async -> Bool {
+        let isSaved = await saveManually()
+        if isSaved {
+            emit(.announce(.saved))
+        } else if state.saveStatus == .failed {
+            emit(.announce(.saveFailed))
+        }
+        return isSaved
+    }
+
+    /// Volver en modo manual: con cambios, pregunta (RF-23, RF-25); sin ellos, cierra (RF-32, RF-33).
+    private func leaveManually() async {
+        await manualSave?.value
+        refreshUnsavedChanges()
+        guard hasUnsavedChanges else {
+            emit(.close)
+            return
+        }
+        state.leaveDialogOffersSave = state.canSave
+        state.isLeaveDialogPresented = true
+    }
+
+    /// "Guardar" en el diálogo: cierra solo si se guardó todo (RF-26, RF-27, RF-40).
+    private func saveAndLeave() async {
+        defer { isLeaving = false }
+        guard await saveAndAnnounce(), !hasUnsavedChanges else { return }
+        emit(.close)
     }
 
     private func currentDraft() -> NoteDraft {

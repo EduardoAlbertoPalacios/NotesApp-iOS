@@ -13,6 +13,12 @@ enum NoteEditorAccessibilityID {
     static let titleField = "noteEditor.titleField"
     static let saveStatus = "noteEditor.saveStatus"
     static let saveError = "noteEditor.saveError"
+    /// Guardado manual (spec 016).
+    static let saveButton = "noteEditor.saveButton"
+    static let unsavedStatus = "noteEditor.unsavedStatus"
+    static let leaveSave = "noteEditor.leave.save"
+    static let leaveDiscard = "noteEditor.leave.discard"
+    static let leaveCancel = "noteEditor.leave.cancel"
     static let formatButton = "noteEditor.toolbar.format"
     /// Texto de ayuda "Escribir nota…" superpuesto al contenido vacío (spec 006).
     static let contentPlaceholder = "noteEditor.contentPlaceholder"

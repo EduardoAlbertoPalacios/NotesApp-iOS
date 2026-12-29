@@ -43,6 +43,21 @@ struct NoteColorPaletteTests {
         #expect(ratio >= 4.5)
     }
 
+    /// "Guardar" habilitado y "Cambios sin guardar". Con color, el editor usa el esquema claro en ambos temas.
+    @Test(
+        "given each note color and theme when drawing the manual save texts then their contrast is at least 4.5 to 1 (spec 016)",
+        arguments: NoteColor.allCases, [UIUserInterfaceStyle.light, .dark])
+    func manualSaveTextContrast(color: NoteColor, theme: UIUserInterfaceStyle) throws {
+        let colors = NoteEditorColors(for: color)
+        let style = colors.usesLightScheme ? .light : theme
+        let text = try luminance(of: Palette.textPrimary, style: style)
+        let background = try luminance(of: colors.background, style: style)
+
+        let ratio = (max(text, background) + 0.05) / (min(text, background) + 0.05)
+
+        #expect(ratio >= 4.5, "\(color): \(ratio)")
+    }
+
     @Test("given no color when resolving its fill in each theme then light and dark differ")
     func plainFillDependsOnTheme() throws {
         let light = try luminance(of: NoteColor.plain.fill, style: .light)

@@ -12,6 +12,7 @@ public struct NoteEditorRoute: View {
     private let onDeleted: @MainActor (Note) -> Void
 
     /// - Parameter getDefaultNoteColor: color con el que empieza una nota nueva (spec 005).
+    /// - Parameter getAutosave: si la nota se guarda sola o cuando lo pide el usuario (spec 016).
     /// - Parameter importImage: guarda las imágenes que se añaden al contenido (spec 010).
     /// - Parameter loadImageData: lee las imágenes que se comparten (spec 013).
     /// - Parameter onDeleted: recibe la copia de la nota eliminada, para ofrecer "Deshacer" en "Mis notas" (spec 003).
@@ -20,6 +21,7 @@ public struct NoteEditorRoute: View {
         saveNote: SaveNoteUseCase,
         deleteNote: DeleteNoteUseCase,
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
+        getAutosave: GetAutosaveUseCase,
         importImage: ImportNoteImageUseCase,
         loadImageData: LoadNoteImageDataUseCase,
         onDeleted: @escaping @MainActor (Note) -> Void,
@@ -32,6 +34,7 @@ public struct NoteEditorRoute: View {
                 saveNote: saveNote,
                 deleteNote: deleteNote,
                 getDefaultNoteColor: getDefaultNoteColor,
+                getAutosave: getAutosave,
                 importImage: importImage,
                 loadImageData: loadImageData,
                 clock: clock,
@@ -63,8 +66,22 @@ public struct NoteEditorRoute: View {
                 case .deleted(let note):
                     onDeleted(note)
                     dismiss()
+                case .announce(let announcement):
+                    AccessibilityNotification.Announcement(announcement.text).post()
                 }
             }
+        }
+    }
+}
+
+extension NoteEditorAnnouncement {
+    /// Los mismos textos que se ven al final del contenido (spec 016, RF-48).
+    var text: String {
+        switch self {
+        case .saved:
+            String(localized: "Todos los cambios guardados", bundle: .module)
+        case .saveFailed:
+            String(localized: "No se pudieron guardar los cambios. Lo que escribiste sigue aquí.", bundle: .module)
         }
     }
 }

@@ -49,6 +49,19 @@ struct NoteEditorScreen: View {
                 Text("Si sales ahora, perderás lo que no se pudo guardar.", bundle: .module)
             }
             .alert(
+                Text("¿Guardar los cambios?", bundle: .module),
+                isPresented: Binding(
+                    get: { state.isLeaveDialogPresented },
+                    set: { isPresented in
+                        if !isPresented, state.isLeaveDialogPresented { onIntent(.leaveCancelled) }
+                    }
+                )
+            ) {
+                leaveDialogButtons
+            } message: {
+                Text("Si sales sin guardar, perderás los cambios.", bundle: .module)
+            }
+            .alert(
                 Text("No se pudo eliminar la nota", bundle: .module),
                 isPresented: Binding(
                     get: { state.isDeleteErrorPresented },
@@ -90,6 +103,52 @@ struct NoteEditorScreen: View {
                 colorSheet
             }
             .modifier(imagePresentation)
+    }
+
+    // MARK: - Guardado manual (spec 016)
+
+    /// "Guardar" solo si hay algo que se pueda guardar (RF-24, RF-25).
+    @ViewBuilder
+    private var leaveDialogButtons: some View {
+        if state.leaveDialogOffersSave {
+            Button {
+                onIntent(.leaveSaveTapped)
+            } label: {
+                Text("Guardar", bundle: .module)
+            }
+            .accessibilityIdentifier(NoteEditorAccessibilityID.leaveSave)
+        }
+        Button(role: .destructive) {
+            onIntent(.leaveDiscardTapped)
+        } label: {
+            Text("Descartar", bundle: .module)
+        }
+        .accessibilityIdentifier(NoteEditorAccessibilityID.leaveDiscard)
+        Button(role: .cancel) {
+            onIntent(.leaveCancelled)
+        } label: {
+            Text("Cancelar", bundle: .module)
+        }
+        .accessibilityIdentifier(NoteEditorAccessibilityID.leaveCancel)
+    }
+
+    /// "Guardar", con texto (RF-14). En una sola línea y reducido lo justo si no cabe con texto muy
+    /// grande, para no tapar los demás botones (RF-49).
+    private var saveButton: some View {
+        Button {
+            onIntent(.saveTapped)
+        } label: {
+            Text("Guardar", bundle: .module)
+                .font(.body.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .foregroundStyle(Palette.textPrimary)
+                .padding(.horizontal, 8)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .disabled(!state.canSave)
+        .accessibilityIdentifier(NoteEditorAccessibilityID.saveButton)
     }
 
     // MARK: - Imágenes (spec 010)
@@ -183,6 +242,8 @@ struct NoteEditorScreen: View {
             .accessibilityIdentifier(NoteEditorAccessibilityID.backButton)
 
             Spacer()
+
+            if state.isManualSave { saveButton }
 
             Button {
                 onIntent(.pinTapped)
@@ -393,6 +454,12 @@ struct NoteEditorScreen: View {
         switch state.saveStatus {
         case .idle:
             EmptyView()
+        case .unsaved:
+            // Texto principal: el gris secundario no llega a 4,5:1 sobre algunos colores de nota.
+            Text("Cambios sin guardar", bundle: .module)
+                .font(.caption)
+                .foregroundStyle(Palette.textPrimary)
+                .accessibilityIdentifier(NoteEditorAccessibilityID.unsavedStatus)
         case .saved:
             Label {
                 Text("Todos los cambios guardados", bundle: .module)
@@ -580,6 +647,25 @@ private enum EditorPreviewData {
     static var failed: NoteEditorState {
         var state = withText
         state.saveStatus = .failed
+        return state
+    }
+
+    /// Guardado automático desactivado (spec 016).
+    static func manual(
+        color: NoteColor = .aqua, status: NoteEditorSaveStatus = .unsaved, canSave: Bool = true
+    ) -> NoteEditorState {
+        var state = withText
+        state.color = color
+        state.isManualSave = true
+        state.saveStatus = status
+        state.canSave = canSave
+        return state
+    }
+
+    static func leaveDialog(offersSave: Bool) -> NoteEditorState {
+        var state = manual(canSave: offersSave)
+        state.isLeaveDialogPresented = true
+        state.leaveDialogOffersSave = offersSave
         return state
     }
 
@@ -843,4 +929,40 @@ extension EditorPreviewData {
 
 #Preview("Menú de formato sin selección") {
     NoteEditorScreen(previewing: EditorPreviewData.formatMenuTyping)
+}
+
+// MARK: Guardado manual (spec 016)
+
+#Preview("Guardado manual · Sin cambios") {
+    NoteEditorScreen(previewing: EditorPreviewData.manual(status: .saved, canSave: false))
+}
+
+#Preview("Guardado manual · Con cambios", arguments: NoteColor.allCases) { color in
+    NoteEditorScreen(previewing: EditorPreviewData.manual(color: color))
+}
+
+#Preview("Guardado manual · Oscuro", arguments: NoteColor.allCases) { color in
+    NoteEditorScreen(previewing: EditorPreviewData.manual(color: color))
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Guardado manual · Guardando") {
+    NoteEditorScreen(previewing: EditorPreviewData.manual(canSave: false))
+}
+
+#Preview("Guardado manual · Fallo") {
+    NoteEditorScreen(previewing: EditorPreviewData.manual(status: .failed))
+}
+
+#Preview("Guardado manual · Texto grande") {
+    NoteEditorScreen(previewing: EditorPreviewData.manual())
+        .dynamicTypeSize(.accessibility5)
+}
+
+#Preview("¿Guardar los cambios?") {
+    NoteEditorScreen(previewing: EditorPreviewData.leaveDialog(offersSave: true))
+}
+
+#Preview("¿Guardar los cambios? · Nota vacía") {
+    NoteEditorScreen(previewing: EditorPreviewData.leaveDialog(offersSave: false))
 }

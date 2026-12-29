@@ -14,6 +14,8 @@ struct AppContainer {
     let restoreNote: RestoreNoteUseCase
     let getDefaultNoteColor: GetDefaultNoteColorUseCase
     let setDefaultNoteColor: SetDefaultNoteColorUseCase
+    /// Decide si cada nota que se abre se guarda sola (spec 016).
+    let getAutosave: GetAutosaveUseCase
     /// Guarda las imágenes que se añaden a las notas (spec 010).
     let importNoteImage: ImportNoteImageUseCase
     /// Borra los archivos que no son de ninguna nota (spec 010, D-24). Una sola para toda la app: la limpieza se hace una vez por proceso, no por ventana.
@@ -101,6 +103,7 @@ struct AppContainer {
             // Mismo repositorio de ajustes: el color fijado en Ajustes es el que usa el editor (spec 005, RF-50).
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settingsRepository),
             setDefaultNoteColor: SetDefaultNoteColorUseCase(settings: settingsRepository),
+            getAutosave: GetAutosaveUseCase(settings: settingsRepository),
             importNoteImage: ImportNoteImageUseCase(repository: imageRepository),
             imagePurge: NoteImagePurge(
                 purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: noteRepository, images: imageRepository)),

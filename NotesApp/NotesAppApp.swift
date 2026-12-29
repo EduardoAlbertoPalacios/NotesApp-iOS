@@ -99,6 +99,7 @@ struct NotesAppApp: App {
             saveNote: container.saveNote,
             deleteNote: container.deleteNote,
             getDefaultNoteColor: container.getDefaultNoteColor,
+            getAutosave: container.getAutosave,
             importImage: container.importNoteImage,
             loadImageData: container.loadNoteImageData,
             onDeleted: { lastDeletion = NoteDeletion(note: $0) }
