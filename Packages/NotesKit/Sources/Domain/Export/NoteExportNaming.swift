@@ -34,19 +34,23 @@ public enum NoteExportNaming {
         }
     }
 
-    /// "Notas 2026-12-28.zip" (RF-29), siempre con el calendario gregoriano.
+    /// "Notas 2026-12-28 16.05.zip" (RF-29), siempre con el calendario gregoriano y en 24 horas. La hora
+    /// lleva punto porque ":" no puede ir en un nombre (RF-41).
     public static func archiveName(prefix: String, date: Date, timeZone: TimeZone = .current) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        let numbers = [(parts.year ?? 0, 4), (parts.month ?? 0, 2), (parts.day ?? 0, 2)].map { value, length in
-            let digits = String(value)
-            return String(repeating: "0", count: max(0, length - digits.count)) + digits
-        }
-        return "\(prefix) \(numbers.joined(separator: "-")).zip"
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let day = [padded(parts.year, to: 4), padded(parts.month, to: 2), padded(parts.day, to: 2)]
+        let time = [padded(parts.hour, to: 2), padded(parts.minute, to: 2)]
+        return "\(prefix) \(day.joined(separator: "-")) \(time.joined(separator: ".")).zip"
     }
 
     // MARK: - Privado
+
+    private static func padded(_ value: Int?, to length: Int) -> String {
+        let digits = String(value ?? 0)
+        return String(repeating: "0", count: max(0, length - digits.count)) + digits
+    }
 
     /// Sustituye por "_" lo que no puede ir en un nombre (RF-41) y un punto inicial, que ocultaría
     /// el archivo en la app Archivos (CL-9).

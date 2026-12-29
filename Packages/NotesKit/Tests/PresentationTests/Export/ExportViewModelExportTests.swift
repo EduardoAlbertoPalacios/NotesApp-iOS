@@ -41,7 +41,7 @@ struct ExportViewModelExportTests {
                 NoteExportDocument(
                     fileName: "Sin título.pdf", title: nil, details: "8 nov 2026, 10:00", blocks: []),
             ])
-        #expect(request.archiveName == "Notas 2026-11-09.zip")
+        #expect(request.archiveName == "Notas 2026-11-09 10.00.zip")
         task.cancel()
     }
 
@@ -73,7 +73,8 @@ struct ExportViewModelExportTests {
 
         let request = try #require(sut.exporter.requests.first)
         #expect(request.documents.map(\.details) == ["1 ene 2027, 12:30\u{202F}a.\u{202F}m."])
-        #expect(request.archiveName == "Notas 2027-01-01.zip")
+        // El nombre va siempre en 24 horas, aunque el reloj sea de 12.
+        #expect(request.archiveName == "Notas 2027-01-01 00.30.zip")
         task.cancel()
     }
 

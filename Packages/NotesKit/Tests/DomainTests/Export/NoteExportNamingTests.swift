@@ -195,22 +195,55 @@ struct NoteExportNamingTests {
 
     // MARK: - Nombre del .zip
 
-    @Test("given a one digit month and day when naming the archive then they have two digits (RF-29)")
+    @Test("given one digit date and time parts when naming the archive then they have two digits (RF-29)")
     func archiveNamePadsNumbers() throws {
         let utc = try #require(TimeZone(identifier: "UTC"))
-        let date = try Date("2026-03-05T12:00:00Z", strategy: .iso8601)
+        let date = try Date("2026-03-05T09:05:00Z", strategy: .iso8601)
 
-        #expect(NoteExportNaming.archiveName(prefix: "Notas", date: date, timeZone: utc) == "Notas 2026-03-05.zip")
+        let name = NoteExportNaming.archiveName(prefix: "Notas", date: date, timeZone: utc)
+
+        #expect(name == "Notas 2026-03-05 09.05.zip")
     }
 
-    @Test("given a time near midnight when naming the archive then uses the day of the time zone")
+    @Test(
+        "given any time of the day when naming the archive then the hour has 24-hour format (RF-29)",
+        arguments: [
+            ("2026-12-28T00:00:00Z", "Notas 2026-12-28 00.00.zip"),
+            ("2026-12-28T12:00:00Z", "Notas 2026-12-28 12.00.zip"),
+            ("2026-12-28T16:05:00Z", "Notas 2026-12-28 16.05.zip"),
+            ("2026-12-28T23:59:59Z", "Notas 2026-12-28 23.59.zip"),
+        ]
+    )
+    func archiveNameUses24Hours(time: String, expected: String) throws {
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        let date = try Date(time, strategy: .iso8601)
+
+        #expect(NoteExportNaming.archiveName(prefix: "Notas", date: date, timeZone: utc) == expected)
+    }
+
+    @Test("given two minutes of the same day when naming the archives then the names are different (RF-29)")
+    func archiveNameChangesWithMinute() throws {
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        let first = try Date("2026-12-28T16:05:00Z", strategy: .iso8601)
+        let second = try Date("2026-12-28T16:06:00Z", strategy: .iso8601)
+
+        let firstName = NoteExportNaming.archiveName(prefix: "Notas", date: first, timeZone: utc)
+        let secondName = NoteExportNaming.archiveName(prefix: "Notas", date: second, timeZone: utc)
+
+        #expect(firstName != secondName)
+    }
+
+    @Test("given a time near midnight when naming the archive then uses the day and hour of the time zone")
     func archiveNameUsesTimeZone() throws {
         let date = try Date("2026-12-31T23:30:00Z", strategy: .iso8601)
         let utc = try #require(TimeZone(identifier: "UTC"))
         let madrid = try #require(TimeZone(identifier: "Europe/Madrid"))
 
-        #expect(NoteExportNaming.archiveName(prefix: "Notas", date: date, timeZone: utc) == "Notas 2026-12-31.zip")
-        #expect(NoteExportNaming.archiveName(prefix: "Notas", date: date, timeZone: madrid) == "Notas 2027-01-01.zip")
+        let utcName = NoteExportNaming.archiveName(prefix: "Notas", date: date, timeZone: utc)
+        let madridName = NoteExportNaming.archiveName(prefix: "Notas", date: date, timeZone: madrid)
+
+        #expect(utcName == "Notas 2026-12-31 23.30.zip")
+        #expect(madridName == "Notas 2027-01-01 00.30.zip")
     }
 
     @Test("given a date when naming the archive then the year is Gregorian, not the one of other calendars")
@@ -221,6 +254,8 @@ struct NoteExportNamingTests {
         buddhist.timeZone = utc
         #expect(buddhist.component(.year, from: date) == 2569)
 
-        #expect(NoteExportNaming.archiveName(prefix: "Notas", date: date, timeZone: utc) == "Notas 2026-12-28.zip")
+        let name = NoteExportNaming.archiveName(prefix: "Notas", date: date, timeZone: utc)
+
+        #expect(name == "Notas 2026-12-28 12.00.zip")
     }
 }

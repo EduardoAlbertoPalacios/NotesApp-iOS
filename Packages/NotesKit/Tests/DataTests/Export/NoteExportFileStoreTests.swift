@@ -11,7 +11,7 @@ final class NoteExportFileStoreTests {
     /// Carpeta de la prueba; las exportaciones van dentro.
     private let root = URL.temporaryDirectory.appending(
         path: "NoteExportFileStoreTests-\(UUID().uuidString)", directoryHint: .isDirectory)
-    private let archiveName = "Notas 2026-12-28.zip"
+    private let archiveName = "Notas 2026-12-28 16.05.zip"
 
     private var directory: URL {
         root.appending(path: "NoteExports", directoryHint: .isDirectory)
@@ -91,7 +91,7 @@ final class NoteExportFileStoreTests {
             #expect(data.range(of: Data(name.decomposedStringWithCanonicalMapping.utf8)) != nil)
         }
         let entries = try #require(ZipListing.entryNames(of: data))
-        #expect(Set(entries.filter { $0.hasSuffix(".pdf") }) == Set(names.map { "Notas 2026-12-28/\($0)" }))
+        #expect(Set(entries.filter { $0.hasSuffix(".pdf") }) == Set(names.map { "Notas 2026-12-28 16.05/\($0)" }))
         #expect(entries.filter { $0.hasSuffix(".pdf") }.count == 3)
         // Los PDF sueltos ya no hacen falta.
         #expect(
