@@ -49,4 +49,17 @@ public protocol SettingsRepository: Sendable {
     /// Guarda el plazo. Si no se puede guardar, lanza el error y sigue vigente el anterior
     /// (spec 014, RF-62), al contrario que el tema y la vista.
     func setTrashRetention(_ retention: TrashRetention) throws(AppError)
+
+    /// Si el guardado automático está activado, o `nil` si no hay nada guardado o no se puede leer
+    /// (spec 016, RF-5, RF-6).
+    var isAutosaveEnabled: Bool? { get }
+
+    /// Activa o desactiva el guardado automático. Queda vigente durante la sesión y se avisa a los
+    /// suscriptores de `autosaveUpdates()` aunque no se pueda guardar en el dispositivo; en ese caso
+    /// lanza el error después de fijarlo (spec 016, RF-7).
+    func setAutosaveEnabled(_ isEnabled: Bool) throws(AppError)
+
+    /// Un stream nuevo en cada llamada que emite cada valor fijado con `setAutosaveEnabled(_:)`
+    /// después de suscribirse (no el vigente). Termina cuando se cancela la tarea que lo consume.
+    func autosaveUpdates() -> AsyncStream<Bool>
 }

@@ -433,4 +433,146 @@ final class SettingsRepositoryImplTests {
         #expect(try settings.trashRetention == previous)
         #expect(try makeSut().trashRetention == previous)
     }
+
+    // MARK: - Guardado automático (spec 016, D-1)
+
+    @Test("given fresh defaults when reading autosave then is nil (RF-5)")
+    func autosaveDefaultsToNil() throws {
+        let settings = try makeSut()
+
+        #expect(settings.isAutosaveEnabled == nil)
+    }
+
+    @Test("given text stored when reading autosave then is nil (RF-6)", arguments: ["desactivado", "false", "NO", "0"])
+    func textAutosaveReadsNil(stored: String) throws {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set(stored, forKey: "isAutosaveEnabled")
+
+        let settings = try makeSut()
+
+        #expect(settings.isAutosaveEnabled == nil)
+    }
+
+    @Test("given a number other than 0 or 1 stored when reading autosave then is nil (RF-6)", arguments: [2, -1, 30])
+    func numberAutosaveReadsNil(stored: Int) throws {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set(stored, forKey: "isAutosaveEnabled")
+
+        let settings = try makeSut()
+
+        #expect(settings.isAutosaveEnabled == nil)
+    }
+
+    @Test("given an unreadable value stored when setting autosave then a new instance reads the new one (RF-6)")
+    func setReplacesUnreadableAutosave() throws {
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defaults.set("desactivado", forKey: "isAutosaveEnabled")
+
+        try makeSut().setAutosaveEnabled(false)
+
+        #expect(try makeSut().isAutosaveEnabled == false)
+    }
+
+    @Test("given autosave set when setting the opposite value then reads the last one", arguments: [true, false])
+    func setOverwritesAutosave(isEnabled: Bool) throws {
+        let settings = try makeSut()
+        try settings.setAutosaveEnabled(!isEnabled)
+
+        try settings.setAutosaveEnabled(isEnabled)
+
+        #expect(settings.isAutosaveEnabled == isEnabled)
+        #expect(try makeSut().isAutosaveEnabled == isEnabled)
+    }
+
+    @Test(
+        "given autosave set by one instance when a new instance uses the same suite then reads it (RF-4)",
+        arguments: [true, false]
+    )
+    func autosavePersistsAcrossInstances(isEnabled: Bool) throws {
+        try makeSut().setAutosaveEnabled(isEnabled)
+
+        let settings = try makeSut()
+
+        #expect(settings.isAutosaveEnabled == isEnabled)
+    }
+
+    @Test(
+        "given writes fail when setting autosave then throws and stays in effect only for the session (RF-7)",
+        arguments: [true, false]
+    )
+    func failedAutosaveWriteStaysInSession(isEnabled: Bool) throws {
+        try makeSut().setAutosaveEnabled(!isEnabled)
+        let settings = try makeSutFailingAutosaveWrites()
+
+        #expect(throws: AppError.storageUnavailable) { try settings.setAutosaveEnabled(isEnabled) }
+
+        #expect(settings.isAutosaveEnabled == isEnabled)
+        #expect(try makeSut().isAutosaveEnabled == !isEnabled)
+    }
+
+    @Test("given a subscriber when setting autosave then emits each value in order")
+    func autosaveUpdatesEmitEachValue() async throws {
+        let settings = try makeSut()
+        let updates = settings.autosaveUpdates()
+
+        try settings.setAutosaveEnabled(false)
+        try settings.setAutosaveEnabled(true)
+        try settings.setAutosaveEnabled(false)
+
+        #expect(await updates.collect(first: 3) == [false, true, false])
+    }
+
+    @Test("given a saved value when subscribing and then setting autosave then emits only the new one")
+    func autosaveUpdatesDoNotEmitCurrent() async throws {
+        let settings = try makeSut()
+        try settings.setAutosaveEnabled(true)
+        let updates = settings.autosaveUpdates()
+
+        try settings.setAutosaveEnabled(false)
+
+        #expect(await updates.collect(first: 1) == [false])
+    }
+
+    @Test("given writes fail when setting autosave then subscribers still receive it (RF-7)")
+    func failedAutosaveWriteIsStillEmitted() async throws {
+        let settings = try makeSutFailingAutosaveWrites()
+        let updates = settings.autosaveUpdates()
+
+        #expect(throws: AppError.storageUnavailable) { try settings.setAutosaveEnabled(false) }
+
+        #expect(await updates.collect(first: 1) == [false])
+    }
+
+    @Test("given two subscribers when setting autosave then both receive it")
+    func twoSubscribersReceiveAutosaveUpdate() async throws {
+        let settings = try makeSut()
+        let first = settings.autosaveUpdates()
+        let second = settings.autosaveUpdates()
+
+        try settings.setAutosaveEnabled(false)
+
+        #expect(await first.collect(first: 1) == [false])
+        #expect(await second.collect(first: 1) == [false])
+    }
+
+    @Test("given two subscribers when one is cancelled and autosave is set then the other still receives it")
+    func cancellingOneAutosaveSubscriberKeepsTheOther() async throws {
+        let settings = try makeSut()
+        let cancelled = settings.autosaveUpdates()
+        let remaining = settings.autosaveUpdates()
+        let consumer = Task {
+            for await _ in cancelled {}
+        }
+        consumer.cancel()
+        await consumer.value
+
+        try settings.setAutosaveEnabled(false)
+
+        #expect(await remaining.collect(first: 1) == [false])
+    }
+
+    private func makeSutFailingAutosaveWrites() throws -> any SettingsRepository {
+        DataAssembly.makeSettingsRepository(
+            defaults: try #require(AutosaveWriteFailingUserDefaults(suiteName: suiteName)))
+    }
 }

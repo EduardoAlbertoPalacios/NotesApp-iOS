@@ -31,9 +31,9 @@ Desglose del [plan 016](plan.md) (aprobado el 2026-12-29). Cada tarea es una uni
 
 ## Paso 1 — Domain y Data: ajuste (`feat(data)`)
 
-- [ ] **T-02 · Ajuste** — *yo* · depende de T-01 · RF-2, RF-4 a RF-7 · D-1, D-2
+- [x] **T-02 · Ajuste** — *yo* · depende de T-01 · RF-2, RF-4 a RF-7 · D-1, D-2
   `isAutosaveEnabled`, `setAutosaveEnabled(_:)` y `autosaveUpdates()` en `SettingsRepository` y su implementación; `GetAutosaveUseCase`, `SetAutosaveUseCase` y `ObserveAutosaveUseCase`.
-- [ ] **T-03 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-02
+- [x] **T-03 · Pruebas y cierre** — *test-writer* + *test-runner* · depende de T-02
   - Fakes de `SettingsRepository` de los targets de prueba adaptados al protocolo nuevo.
   - Repositorio: sin valor, valor de otro tipo, leído por otra instancia, fallo al escribir (sigue vigente en la sesión) y suscriptores.
   - Casos de uso: sin valor e ilegible ⇒ activado.
