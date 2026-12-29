@@ -135,6 +135,41 @@ struct RecoverNoteDraftUseCaseTests {
         #expect(drafts.stored == [recent, old, oldUnchanged])
     }
 
+    // MARK: - Fallos al borrar
+
+    @Test("given the most recent has no changes and cannot be deleted when recovering then returns the next one")
+    func unchangedDraftNotDeleted() async throws {
+        let second = Note.fixture(title: "Segunda")
+        let unchanged = NoteDraft(editing: saved)
+        let next = changed(second)
+        let drafts = FakeNoteDraftRepository([unchanged, next], deleteFailure: .storageUnavailable)
+
+        let recovered = try await RecoverNoteDraftUseCase(
+            drafts: drafts, notes: FakeNoteRepository(notes: [saved, second]))()
+
+        #expect(recovered == RecoveredNoteDraft(draft: next, saved: second))
+        #expect(drafts.calls == [.read, .delete(saved.id)])
+        #expect(drafts.stored == [unchanged, next])
+    }
+
+    @Test("given a missing note whose previous draft cannot be deleted when recovering then returns the renewed one")
+    func previousDraftNotDeleted() async throws {
+        let draft = changed(saved)
+        let drafts = FakeNoteDraftRepository([draft], deleteFailure: .storageUnavailable)
+
+        let recovered = try #require(
+            try await RecoverNoteDraftUseCase(drafts: drafts, notes: FakeNoteRepository())())
+
+        let renewed = recovered.draft
+        #expect(renewed.id != draft.id)
+        #expect(renewed.isNew)
+        #expect(renewed.title == draft.title)
+        #expect(renewed.blocks == draft.blocks)
+        #expect(recovered.saved == nil)
+        #expect(drafts.calls == [.read, .save(renewed), .delete(draft.id)])
+        #expect(drafts.stored == [renewed, draft])
+    }
+
     // MARK: - Fallos de lectura
 
     @Test("given the notes cannot be read when recovering then throws and deletes nothing")

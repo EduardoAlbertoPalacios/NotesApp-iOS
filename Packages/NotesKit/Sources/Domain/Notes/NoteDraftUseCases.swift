@@ -57,8 +57,9 @@ public struct RecoverNoteDraftUseCase: Sendable {
         for draft in stored {
             let saved = savedNotes.first { $0.id == draft.id }
             guard draft.hasChanges(from: saved) else {
-                // Quedó de un guardado que no llegó a borrarlo (plan D-11).
-                try await drafts.delete(id: draft.id)
+                // Quedó de un guardado que no llegó a borrarlo (plan D-11). `try?` justificado: si tampoco
+                // se puede borrar ahora, no impide recuperar otro; se reintenta en el siguiente arranque.
+                try? await drafts.delete(id: draft.id)
                 continue
             }
             if let saved {
@@ -68,7 +69,9 @@ public struct RecoverNoteDraftUseCase: Sendable {
             // que se viera en "Mis notas" (plan D-12). Se escribe el nuevo antes de borrar el anterior.
             let renewed = draft.copy(id: UUID(), isNew: true)
             try await drafts.save(renewed)
-            try await drafts.delete(id: draft.id)
+            // `try?` justificado: lo escrito ya está a salvo en el nuevo. No borrar el anterior no debe
+            // impedir abrirlo.
+            try? await drafts.delete(id: draft.id)
             return RecoveredNoteDraft(draft: renewed, saved: nil)
         }
         return nil
