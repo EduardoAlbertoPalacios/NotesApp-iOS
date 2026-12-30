@@ -21,6 +21,10 @@ final class FakeSettingsRepository: SettingsRepository {
         var trashRetentionReadFailure: AppError?
         var failsTrashRetentionWrites: Bool
         var setTrashRetentionCalls: [TrashRetention] = []
+        var isAutosaveEnabled: Bool?
+        var failsAutosaveWrites: Bool
+        var setAutosaveEnabledCalls: [Bool] = []
+        var autosaveSubscribers: [UUID: AsyncStream<Bool>.Continuation] = [:]
     }
 
     private let state: Mutex<State>
@@ -33,6 +37,7 @@ final class FakeSettingsRepository: SettingsRepository {
     /// `trashRetentionReadFailure`: leer el plazo lanza ese error hasta que se guarde otro (spec 014, RF-61).
     /// `failsTrashRetentionWrites: true` hace que `setTrashRetention` lance `AppError.storageUnavailable`
     /// y, al contrario que los demás ajustes, conserve el plazo anterior (spec 014, RF-62).
+    /// `failsAutosaveWrites: true` hace con `setAutosaveEnabled` lo mismo que `failsThemeWrites` (spec 016, RF-7).
     init(
         hasSeededSampleNotes: Bool = false,
         defaultNoteColor: NoteColor? = nil,
@@ -43,7 +48,9 @@ final class FakeSettingsRepository: SettingsRepository {
         failsNotesViewWrites: Bool = false,
         trashRetention: TrashRetention? = nil,
         trashRetentionReadFailure: AppError? = nil,
-        failsTrashRetentionWrites: Bool = false
+        failsTrashRetentionWrites: Bool = false,
+        isAutosaveEnabled: Bool? = nil,
+        failsAutosaveWrites: Bool = false
     ) {
         state = Mutex(
             State(
@@ -56,7 +63,9 @@ final class FakeSettingsRepository: SettingsRepository {
                 failsNotesViewWrites: failsNotesViewWrites,
                 trashRetention: trashRetention,
                 trashRetentionReadFailure: trashRetentionReadFailure,
-                failsTrashRetentionWrites: failsTrashRetentionWrites
+                failsTrashRetentionWrites: failsTrashRetentionWrites,
+                isAutosaveEnabled: isAutosaveEnabled,
+                failsAutosaveWrites: failsAutosaveWrites
             ))
     }
 
@@ -188,5 +197,42 @@ final class FakeSettingsRepository: SettingsRepository {
             state.trashRetention = retention
             state.trashRetentionReadFailure = nil
         }
+    }
+
+    var isAutosaveEnabled: Bool? {
+        state.withLock { $0.isAutosaveEnabled }
+    }
+
+    /// Valores recibidos por `setAutosaveEnabled`, en orden.
+    var setAutosaveEnabledCalls: [Bool] {
+        state.withLock { $0.setAutosaveEnabledCalls }
+    }
+
+    /// Número de streams de `autosaveUpdates()` que siguen abiertos.
+    var autosaveSubscriberCount: Int {
+        state.withLock { $0.autosaveSubscribers.count }
+    }
+
+    func failAutosaveWrites(_ fails: Bool) {
+        state.withLock { $0.failsAutosaveWrites = fails }
+    }
+
+    func setAutosaveEnabled(_ isEnabled: Bool) throws(AppError) {
+        try state.withLock { (state) throws(AppError) in
+            state.setAutosaveEnabledCalls.append(isEnabled)
+            state.isAutosaveEnabled = isEnabled
+            state.autosaveSubscribers.values.forEach { $0.yield(isEnabled) }
+            if state.failsAutosaveWrites { throw AppError.storageUnavailable }
+        }
+    }
+
+    func autosaveUpdates() -> AsyncStream<Bool> {
+        let (stream, continuation) = AsyncStream.makeStream(of: Bool.self)
+        let id = UUID()
+        state.withLock { $0.autosaveSubscribers[id] = continuation }
+        continuation.onTermination = { [weak self] _ in
+            self?.state.withLock { _ = $0.autosaveSubscribers.removeValue(forKey: id) }
+        }
+        return stream
     }
 }

@@ -12,6 +12,16 @@ struct NoteEditorState: Equatable, Sendable {
     var headerDate: Date
     var saveStatus: NoteEditorSaveStatus
     var isDiscardDialogPresented = false
+    /// Guardado automático desactivado al abrir la nota: solo se guarda cuando lo pide el usuario
+    /// (spec 016, RF-9, RF-12). No cambia mientras el editor está abierto.
+    var isManualSave = false
+    /// Habilita "Guardar": hay cambios, la nota no está vacía y no se está guardando (spec 016, RF-15, RF-16).
+    var canSave = false
+    /// Diálogo "¿Guardar los cambios?" al salir (spec 016, RF-23).
+    var isLeaveDialogPresented = false
+    /// El diálogo ofrece "Guardar"; no, si la nota está vacía (spec 016, RF-24, RF-25). Se fija al
+    /// abrirlo, para que sus botones no cambien mientras se cierra.
+    var leaveDialogOffersSave = false
     /// La eliminación falló: alerta en el editor (spec 003, RF-27 a RF-29).
     var isDeleteErrorPresented = false
     /// Hoja "Color de la nota": `nil` si está cerrada; si no, la opción marcada aún sin aplicar (spec 005, D-9).
@@ -86,6 +96,8 @@ enum NoteEditorField: Hashable, Sendable {
 enum NoteEditorSaveStatus: Equatable, Sendable {
     /// Nada que indicar: hay cambios pendientes o la nota aún no se ha guardado.
     case idle
+    /// Hay cambios que se guardarán cuando lo pida el usuario (spec 016, RF-17).
+    case unsaved
     /// Todos los cambios están guardados (RF-24).
     case saved
     /// El último intento de guardar falló (RF-38 a RF-41).
@@ -116,6 +128,17 @@ extension NoteEditorState {
                 isPinned: note.isPinned,
                 headerDate: note.updatedAt,
                 saveStatus: .saved
+            )
+        case .recovered(let recovered):
+            let draft = recovered.draft
+            return NoteEditorState(
+                title: draft.title,
+                content: NoteContent(blocks: withTrailingTextBlock(draft.blocks)),
+                category: draft.category,
+                color: draft.color,
+                isPinned: draft.isPinned,
+                headerDate: recovered.saved?.updatedAt ?? now,
+                saveStatus: .unsaved
             )
         }
     }

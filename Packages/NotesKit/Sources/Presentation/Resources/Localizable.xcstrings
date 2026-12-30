@@ -7,6 +7,9 @@
     "¿Eliminar definitivamente?" : {
 
     },
+    "¿Guardar los cambios?" : {
+
+    },
     "¿Vaciar la papelera?" : {
 
     },
@@ -214,6 +217,9 @@
     "Cámara" : {
 
     },
+    "Cambios sin guardar" : {
+
+    },
     "Cancelar" : {
 
     },
@@ -257,6 +263,9 @@
 
     },
     "Dale a cada idea su propio color." : {
+
+    },
+    "Descartar" : {
 
     },
     "Descartar cambios" : {
@@ -354,6 +363,9 @@
     "Guardado automático" : {
 
     },
+    "Guardar" : {
+
+    },
     "Hoy, %@" : {
 
     },
@@ -427,6 +439,9 @@
 
     },
     "No se pudo eliminar la nota" : {
+
+    },
+    "No se pudo guardar el ajuste de guardado automático" : {
 
     },
     "No se pudo guardar el color predeterminado" : {
@@ -571,6 +586,9 @@
 
     },
     "Si sales ahora, perderás lo que no se pudo guardar." : {
+
+    },
+    "Si sales sin guardar, perderás los cambios." : {
 
     },
     "Sin color" : {

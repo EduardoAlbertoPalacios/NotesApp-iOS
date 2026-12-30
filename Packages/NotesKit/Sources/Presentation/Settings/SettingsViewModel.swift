@@ -21,6 +21,9 @@ final class SettingsViewModel {
     private let observeThemeMode: ObserveThemeModeUseCase
     private let setNotesViewMode: SetNotesViewModeUseCase
     private let observeNotesViewMode: ObserveNotesViewModeUseCase
+    private let getAutosave: GetAutosaveUseCase
+    private let setAutosave: SetAutosaveUseCase
+    private let observeAutosave: ObserveAutosaveUseCase
     private let observeTrash: ObserveTrashUseCase
     private let getTrashRetention: GetTrashRetentionUseCase
     private let dateProvider: any DateProvider
@@ -35,6 +38,9 @@ final class SettingsViewModel {
         getNotesViewMode: GetNotesViewModeUseCase,
         setNotesViewMode: SetNotesViewModeUseCase,
         observeNotesViewMode: ObserveNotesViewModeUseCase,
+        getAutosave: GetAutosaveUseCase,
+        setAutosave: SetAutosaveUseCase,
+        observeAutosave: ObserveAutosaveUseCase,
         observeTrash: ObserveTrashUseCase,
         getTrashRetention: GetTrashRetentionUseCase,
         dateProvider: any DateProvider,
@@ -46,6 +52,9 @@ final class SettingsViewModel {
         self.observeThemeMode = observeThemeMode
         self.setNotesViewMode = setNotesViewMode
         self.observeNotesViewMode = observeNotesViewMode
+        self.getAutosave = getAutosave
+        self.setAutosave = setAutosave
+        self.observeAutosave = observeAutosave
         self.observeTrash = observeTrash
         self.getTrashRetention = getTrashRetention
         self.dateProvider = dateProvider
@@ -54,6 +63,7 @@ final class SettingsViewModel {
             defaultColor: getDefaultNoteColor(),
             theme: getThemeMode(),
             notesViewMode: getNotesViewMode(),
+            isAutosaveEnabled: getAutosave(),
             appVersion: appVersion
         )
     }
@@ -71,6 +81,15 @@ final class SettingsViewModel {
     func observeNotesView() async {
         for await mode in observeNotesViewMode() where mode != state.notesViewMode {
             state.notesViewMode = mode
+        }
+    }
+
+    /// Como `observeTheme()`, para la fila "Guardado automático" (spec 016, RF-2). Lee el valor vigente
+    /// en vez del que llega: con dos toques seguidos, el del primero llegaría tarde y desharía el segundo.
+    func observeAutosaveSetting() async {
+        for await _ in observeAutosave() {
+            let isEnabled = getAutosave()
+            if state.isAutosaveEnabled != isEnabled { state.isAutosaveEnabled = isEnabled }
         }
     }
 
@@ -132,6 +151,8 @@ final class SettingsViewModel {
             apply(mode)
         case .notesViewSheetDismissed:
             state.isNotesViewSheetPresented = false
+        case .autosaveRowTapped:
+            setAutosaveEnabled(!state.isAutosaveEnabled)
         case .trashRowTapped:
             emit(.openTrash)
         case .exportRowTapped:
@@ -192,6 +213,18 @@ final class SettingsViewModel {
         } catch {
             // `error` es `AppError` (typed throws): cualquier caso se muestra igual, sin detalles técnicos.
             state.saveError = .notesView
+        }
+    }
+
+    /// Queda vigente aunque no se pueda guardar (spec 016, RF-7, RF-8): el repositorio lo conserva en
+    /// memoria y la pantalla avisa.
+    private func setAutosaveEnabled(_ isEnabled: Bool) {
+        state.isAutosaveEnabled = isEnabled
+        do {
+            try setAutosave(isEnabled)
+        } catch {
+            // `error` es `AppError` (typed throws): cualquier caso se muestra igual, sin detalles técnicos.
+            state.saveError = .autosave
         }
     }
 

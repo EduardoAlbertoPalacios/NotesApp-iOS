@@ -14,6 +14,8 @@ struct SettingsState: Equatable, Sendable {
     var notesViewMode: NotesViewMode
     /// Hoja "Vista de notas" abierta (spec 012, RF-8, RF-12, RF-13).
     var isNotesViewSheetPresented = false
+    /// Interruptor de la fila "Guardado automático" (spec 016, RF-2).
+    var isAutosaveEnabled = true
     /// Notas de la papelera, sin las vencidas, para la fila "Papelera" (spec 014, RF-17, RF-18);
     /// `nil` mientras no se sabe cuántas hay (RF-19).
     var trashCount: Int?
@@ -34,4 +36,6 @@ enum SettingsSaveError: Equatable, Sendable {
     case theme
     /// "No se pudo guardar la vista" (spec 012, RF-44).
     case notesView
+    /// "No se pudo guardar el ajuste de guardado automático" (spec 016, RF-8).
+    case autosave
 }

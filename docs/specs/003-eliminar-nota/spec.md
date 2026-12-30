@@ -1,5 +1,7 @@
 # Spec 003 — Eliminar notas
 
+> **Cambiada por la [spec 016](../016-guardado-automatico/spec.md) (guardado automático activable):** con el guardado automático desactivado, "Deshacer" recupera la última versión guardada y no los cambios sin guardar (RF-17), salvo en una nota que nunca se guardó.
+
 > **Cambiada por la [spec 014](../014-papelera/spec.md) (papelera):** eliminar mueve la nota a la papelera. El aviso dice "Nota movida a la papelera" (RF-10, RF-32); ocultarlo o que falle "Deshacer" ya no hace definitiva la eliminación (RF-14, RF-20 a RF-23, RF-31), y la papelera deja de estar fuera de alcance.
 
 ## Contexto y objetivo

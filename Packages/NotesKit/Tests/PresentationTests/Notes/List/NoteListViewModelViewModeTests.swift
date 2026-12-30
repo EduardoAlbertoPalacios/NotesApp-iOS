@@ -36,7 +36,7 @@ struct NoteListViewModelViewModeTests {
             ),
             restoreNote: RestoreNoteUseCase(repository: repository),
             imagePurge: NoteImagePurge(
-                purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: images)),
+                purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: repository, images: images, drafts: FakeNoteDraftRepository())),
             getNotesViewMode: GetNotesViewModeUseCase(settings: settings),
             setNotesViewMode: SetNotesViewModeUseCase(settings: settings),
             observeNotesViewMode: ObserveNotesViewModeUseCase(settings: settings),

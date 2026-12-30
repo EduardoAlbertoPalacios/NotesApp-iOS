@@ -8,4 +8,6 @@ public enum NoteEditorTarget: Hashable, Sendable {
     case newNote(category: NoteCategory?)
     /// Nota existente, desde su tarjeta.
     case note(Note)
+    /// Cambios sin guardar recuperados al abrir la app (spec 016, RF-42, RF-43).
+    case recovered(RecoveredNoteDraft)
 }

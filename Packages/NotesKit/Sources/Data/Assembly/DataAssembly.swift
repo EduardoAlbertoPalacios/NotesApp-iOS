@@ -48,7 +48,19 @@ public enum DataAssembly {
     /// Las imágenes de las notas, un archivo por imagen (spec 010, plan D-8, D-11). Con `nil` se
     /// guardan en `Application Support/NoteImages`; pruebas y `-UITesting` pasan un directorio temporal.
     public static func makeNoteImageRepository(directory: URL? = nil) -> any NoteImageRepository {
-        NoteImageFileStore(directory: directory ?? defaultNoteImagesDirectory())
+        NoteImageFileStore(directory: directory ?? applicationSupportDirectory("NoteImages"))
+    }
+
+    /// Los cambios sin guardar que se recuperan si la app se cierra (spec 016, plan D-9). Con `nil` se
+    /// guardan en `Application Support/NoteDrafts`; pruebas y `-UITesting` pasan un directorio temporal.
+    /// - Parameter initialDrafts: borradores con los que empieza, solo para pruebas de UI.
+    public static func makeNoteDraftRepository(
+        directory: URL? = nil, initialDrafts: [NoteDraft] = [],
+        dateProvider: any DateProvider = SystemDateProvider()
+    ) -> any NoteDraftRepository {
+        NoteDraftFileStore(
+            directory: directory ?? applicationSupportDirectory("NoteDrafts"), initialDrafts: initialDrafts,
+            dateProvider: dateProvider)
     }
 
     /// Genera los PDF y el .zip de "Exportar notas" (spec 015). Una sola para toda la app. Con `nil` usa
@@ -63,14 +75,14 @@ public enum DataAssembly {
         )
     }
 
-    private static func defaultNoteImagesDirectory() -> URL {
+    private static func applicationSupportDirectory(_ name: String) -> URL {
         let fileManager = FileManager.default
         // En iOS, Application Support siempre existe en el contenedor de la app. Si aun así no se
-        // pudiera resolver, se usa el directorio temporal: las imágenes se podrían perder, pero la
+        // pudiera resolver, se usa el directorio temporal: los archivos se podrían perder, pero la
         // app sigue funcionando en vez de fallar al arrancar.
         let base =
             fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? fileManager.temporaryDirectory
-        return base.appending(path: "NoteImages", directoryHint: .isDirectory)
+        return base.appending(path: name, directoryHint: .isDirectory)
     }
 }

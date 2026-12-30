@@ -4,8 +4,8 @@ import SwiftUI
 /// Vista sin estado de "Ajustes" (spec 005; Figma 40:1211 claro y 4:1794 oscuro).
 ///
 /// Funcionan las filas "Tema" (spec 011), "Color predeterminado", "Vista de notas" (spec 012),
-/// "Exportar notas" (spec 015) y "Papelera" (spec 014).
-/// Las demás se ven atenuadas y no hacen nada (RF-10, RF-11, D-13): sus valores son fijos.
+/// "Guardado automático" (spec 016), "Exportar notas" (spec 015) y "Papelera" (spec 014).
+/// "Ayuda y comentarios" se ve atenuada y no hace nada (RF-10, RF-11, D-13).
 struct SettingsScreen: View {
     let state: SettingsState
     let onIntent: (SettingsIntent) -> Void
@@ -102,6 +102,7 @@ struct SettingsScreen: View {
         switch state.saveError {
         case .theme: Text("No se pudo guardar el tema", bundle: .module)
         case .notesView: Text("No se pudo guardar la vista", bundle: .module)
+        case .autosave: Text("No se pudo guardar el ajuste de guardado automático", bundle: .module)
         case .defaultColor, nil: Text("No se pudo guardar el color predeterminado", bundle: .module)
         }
     }
@@ -255,23 +256,36 @@ struct SettingsScreen: View {
         .accessibilityIdentifier(SettingsAccessibilityID.notesViewRow)
     }
 
-    /// Interruptor siempre activado y sin función (RF-14). Va dentro de `disabledRow` como las demás
-    /// filas atenuadas: combinar el elemento de accesibilidad tras `.disabled` lo exponía habilitado (RF-64).
-    /// El interruptor es solo visual, así que se oculta a VoiceOver.
+    /// Activa o desactiva el guardado automático (spec 016, RF-1 a RF-3). Responde toda la fila, no
+    /// solo el interruptor, que es un dibujo sin toques propios. VoiceOver la lee como un único
+    /// interruptor, con título, descripción y estado (RF-46).
     private var autosaveRow: some View {
-        disabledRow(id: SettingsAccessibilityID.autosaveRow) {
+        Button {
+            onIntent(.autosaveRowTapped)
+        } label: {
             rowContent(
                 icon: "square.and.arrow.down",
                 title: "Guardado automático",
                 subtitle: "Guarda mientras escribes"
             ) {
-                Toggle(isOn: .constant(true)) {
+                Toggle(isOn: .constant(state.isAutosaveEnabled)) {
                     Text("Guardado automático", bundle: .module)
                 }
                 .labelsHidden()
                 .tint(Palette.accent)
-                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+                .animation(.default, value: state.isAutosaveEnabled)
             }
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation {
+            Toggle(
+                isOn: Binding(get: { state.isAutosaveEnabled }, set: { _ in onIntent(.autosaveRowTapped) })
+            ) {
+                // Clave "%@, %@" ya existente en `Localizable.xcstrings`.
+                Text("\(SettingsStrings.autosaveTitle), \(SettingsStrings.autosaveDescription)", bundle: .module)
+            }
+            .accessibilityIdentifier(SettingsAccessibilityID.autosaveRow)
         }
     }
 
@@ -418,6 +432,12 @@ struct SettingsScreen: View {
 // MARK: - Previews
 
 private enum PreviewData {
+    static func autosave(_ isEnabled: Bool, saveError: SettingsSaveError? = nil) -> SettingsState {
+        var state = trash(3)
+        state.isAutosaveEnabled = isEnabled
+        state.saveError = saveError
+        return state
+    }
     static func exported(missing: Bool) -> SettingsState {
         SettingsState(
             defaultColor: .aqua, theme: .light, notesViewMode: .grid,
@@ -583,4 +603,17 @@ private enum PreviewData {
 }
 #Preview("Exportadas sin algunas imágenes · oscuro") {
     SettingsScreen(state: PreviewData.exported(missing: true), onIntent: { _ in }).preferredColorScheme(.dark)
+}
+
+#Preview("Guardado automático desactivado") {
+    SettingsScreen(state: PreviewData.autosave(false), onIntent: { _ in })
+}
+
+#Preview("Guardado automático desactivado · oscuro") {
+    SettingsScreen(state: PreviewData.autosave(false), onIntent: { _ in })
+        .preferredColorScheme(.dark)
+}
+
+#Preview("Fallo al guardar el guardado automático") {
+    SettingsScreen(state: PreviewData.autosave(false, saveError: .autosave), onIntent: { _ in })
 }

@@ -8,6 +8,8 @@ public enum NotesDestination: Hashable, Sendable {
     case newNote(category: NoteCategory?)
     /// Editor de una nota existente, desde su tarjeta.
     case note(Note)
+    /// Editor con los cambios sin guardar con los que se cerró la app (spec 016, RF-42).
+    case recoveredNote(RecoveredNoteDraft)
     /// Pantalla "Ajustes", desde el botón de ajustes (spec 005, RF-1).
     case settings
     /// Pantalla "Papelera", desde "Ajustes" (spec 014, RF-20).

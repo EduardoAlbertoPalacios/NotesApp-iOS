@@ -1,5 +1,7 @@
 # Spec 014 — Papelera de notas eliminadas
 
+> **Cambiada por la [spec 016](../016-guardado-automatico/spec.md) (guardado automático activable):** con el guardado automático desactivado, a la papelera va la última versión guardada (RF-2), salvo en una nota que nunca se guardó. La fila "Guardado automático" ya funciona ("Fuera de alcance").
+
 > **Cambiada por la [spec 015](../015-exportar-notas/spec.md) (exportar notas):** la fila "Exportar notas" ya funciona ("Fuera de alcance").
 
 > Estado: aprobada · Fecha: 2026-12-24 · Base: spec 012 "Papelera de notas eliminadas" de la versión Android (2026-11-17), adaptada a iOS · Diseño: sin marco en Figma; referencia, tres capturas de la versión Android (confirmación de "Vaciar papelera", hoja "Vaciar automáticamente" y hoja de acciones de una nota).

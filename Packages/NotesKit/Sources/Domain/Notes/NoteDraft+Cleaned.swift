@@ -24,6 +24,31 @@ extension NoteDraft {
     public var isEmptyWhenCleaned: Bool {
         cleanedTitle.isEmpty && cleanedBlocks.isEmpty
     }
+
+    /// Si hay algo que el usuario podría querer guardar (spec 016, "Cambios sin guardar"): en una nota
+    /// ya guardada, cualquier diferencia con esa versión, también haberla vaciado; en una que nunca se
+    /// guardó, que no esté vacía.
+    public func hasChanges(from saved: Note?) -> Bool {
+        guard let saved else { return !isEmptyWhenCleaned }
+        return !matches(saved)
+    }
+
+    /// Igual que `note` en todo lo que el usuario puede cambiar en el editor.
+    func matches(_ note: Note) -> Bool {
+        let other = NoteDraft(editing: note)
+        return color == other.color
+            && category == other.category
+            && isPinned == other.isPinned
+            && cleanedTitle == other.cleanedTitle
+            && comparableBlocks == other.comparableBlocks
+    }
+
+    /// Los bloques limpios, agrupados como los deja el editor: una nota guardada con dos bloques de
+    /// texto seguidos tiene el mismo contenido que con uno solo, y no debe parecer modificada al abrirla.
+    private var comparableBlocks: [NoteBlock] {
+        // Primero limpiar: agrupados, un bloque vacío final quedaría como un salto de línea del anterior.
+        NoteContent(blocks: cleanedBlocks).blocks
+    }
 }
 
 extension NoteBlock {

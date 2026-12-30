@@ -10,6 +10,7 @@ enum SettingsKey: String {
     case themeMode
     case notesViewMode
     case trashRetention
+    case isAutosaveEnabled
 }
 
 final class SettingsRepositoryImpl: SettingsRepository {
@@ -34,6 +35,13 @@ final class SettingsRepositoryImpl: SettingsRepository {
 
     /// Suscriptores de `notesViewModeUpdates()`, uno por stream; cada uno se quita al terminar.
     private let notesViewModeSubscribers = Mutex<[UUID: AsyncStream<NotesViewMode>.Continuation]>([:])
+
+    /// Guardado automático fijado en esta sesión. Tiene prioridad sobre lo guardado para que siga
+    /// vigente aunque no se haya podido persistir (spec 016, RF-7).
+    private let sessionAutosave = Mutex<Bool?>(nil)
+
+    /// Suscriptores de `autosaveUpdates()`, uno por stream; cada uno se quita al terminar.
+    private let autosaveSubscribers = Mutex<[UUID: AsyncStream<Bool>.Continuation]>([:])
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
@@ -167,5 +175,40 @@ final class SettingsRepositoryImpl: SettingsRepository {
             defaults.set(previous, forKey: key)
             throw .storageUnavailable
         }
+    }
+
+    var isAutosaveEnabled: Bool? {
+        if let isEnabled = sessionAutosave.withLock({ $0 }) {
+            return isEnabled
+        }
+        // `object` y no `bool(forKey:)`: un valor ausente o de otro tipo se lee como `nil`, no como
+        // desactivado (spec 016, RF-5, RF-6).
+        return defaults.object(forKey: SettingsKey.isAutosaveEnabled.rawValue) as? Bool
+    }
+
+    func setAutosaveEnabled(_ isEnabled: Bool) throws(AppError) {
+        // Primero en memoria y a los suscriptores: así queda vigente aunque falle la escritura (RF-7).
+        sessionAutosave.withLock { $0 = isEnabled }
+        let subscribers = autosaveSubscribers.withLock { Array($0.values) }
+        for subscriber in subscribers {
+            subscriber.yield(isEnabled)
+        }
+
+        let key = SettingsKey.isAutosaveEnabled.rawValue
+        defaults.set(isEnabled, forKey: key)
+        // `UserDefaults` no informa de fallos al escribir; se comprueba releyendo la clave.
+        guard defaults.object(forKey: key) as? Bool == isEnabled else {
+            throw .storageUnavailable
+        }
+    }
+
+    func autosaveUpdates() -> AsyncStream<Bool> {
+        let (stream, continuation) = AsyncStream.makeStream(of: Bool.self)
+        let id = UUID()
+        autosaveSubscribers.withLock { $0[id] = continuation }
+        continuation.onTermination = { [weak self] _ in
+            self?.autosaveSubscribers.withLock { _ = $0.removeValue(forKey: id) }
+        }
+        return stream
     }
 }

@@ -34,7 +34,7 @@ public struct SaveNoteUseCase: Sendable {
             return .deleted
         }
 
-        if let lastSaved, Self.matches(lastSaved, title: title, blocks: blocks, draft: draft) {
+        if let lastSaved, draft.matches(lastSaved) {
             // Sin cambios (tampoco de color): no se toca la fecha de última edición (RF-28; spec 005, RF-49).
             return .skipped
         }
@@ -54,7 +54,7 @@ public struct SaveNoteUseCase: Sendable {
             color: draft.color,
             category: draft.category,
             isPinned: draft.isPinned,
-            updatedAt: restoredDate(original, title: title, blocks: blocks, draft: draft) ?? dateProvider.now(),
+            updatedAt: restoredDate(original, draft: draft) ?? dateProvider.now(),
             sequence: sequence
         )
         try await repository.save([note])
@@ -62,17 +62,8 @@ public struct SaveNoteUseCase: Sendable {
     }
 
     /// La fecha de `original` si el borrador limpio vuelve a ser igual que ella (RF-52).
-    private func restoredDate(_ original: Note?, title: String, blocks: [NoteBlock], draft: NoteDraft) -> Date? {
-        guard let original, Self.matches(original, title: title, blocks: blocks, draft: draft) else { return nil }
+    private func restoredDate(_ original: Note?, draft: NoteDraft) -> Date? {
+        guard let original, draft.matches(original) else { return nil }
         return original.updatedAt
-    }
-
-    /// Igual en todo lo que el usuario puede cambiar en el editor.
-    private static func matches(_ note: Note, title: String, blocks: [NoteBlock], draft: NoteDraft) -> Bool {
-        note.title == title
-            && note.blocks == blocks
-            && note.color == draft.color
-            && note.category == draft.category
-            && note.isPinned == draft.isPinned
     }
 }

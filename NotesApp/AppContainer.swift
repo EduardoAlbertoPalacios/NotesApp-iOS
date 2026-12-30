@@ -14,6 +14,14 @@ struct AppContainer {
     let restoreNote: RestoreNoteUseCase
     let getDefaultNoteColor: GetDefaultNoteColorUseCase
     let setDefaultNoteColor: SetDefaultNoteColorUseCase
+    /// Decide si cada nota que se abre se guarda sola (spec 016).
+    let getAutosave: GetAutosaveUseCase
+    let setAutosave: SetAutosaveUseCase
+    let observeAutosave: ObserveAutosaveUseCase
+    let keepNoteDraft: KeepNoteDraftUseCase
+    let discardNoteDraft: DiscardNoteDraftUseCase
+    /// Recupera los cambios sin guardar al abrir la app. Una sola, como `imagePurge` (spec 016, plan D-13).
+    let draftRecovery: NoteDraftRecovery
     /// Guarda las imágenes que se añaden a las notas (spec 010).
     let importNoteImage: ImportNoteImageUseCase
     /// Borra los archivos que no son de ninguna nota (spec 010, D-24). Una sola para toda la app: la limpieza se hace una vez por proceso, no por ventana.
@@ -57,6 +65,10 @@ struct AppContainer {
         /// Con `-UITesting`: la papelera empieza con una nota vencida, una que vence mañana y una
         /// reciente (spec 014, plan D-27).
         static let uiTestingTrash = "-UITestingTrash"
+        /// Con `-UITesting`: arranca con el guardado automático desactivado (spec 016).
+        static let uiTestingManualSave = "-UITestingManualSave"
+        /// Con `-UITesting`: arranca con los cambios sin guardar de una nota nueva (spec 016).
+        static let uiTestingRecoveredDraft = "-UITestingRecoveredDraft"
     }
 
     private static let uiTestingDefaultsSuite = "eduardoAlberto.NotesApp.UITesting"
@@ -81,8 +93,14 @@ struct AppContainer {
         }
 
         let settingsRepository = DataAssembly.makeSettingsRepository(defaults: defaults(isUITesting: isUITesting))
+        if isUITesting, arguments.contains(LaunchArgument.uiTestingManualSave) {
+            // `try?` justificado: solo en pruebas de UI, y aunque no se guarde queda vigente en la sesión.
+            try? settingsRepository.setAutosaveEnabled(false)
+        }
         let dateProvider = SystemDateProvider()
         let imageRepository = DataAssembly.makeNoteImageRepository(directory: imageDirectory(isUITesting: isUITesting))
+        let draftRepository = draftRepository(
+            isUITesting: isUITesting, hasDraft: arguments.contains(LaunchArgument.uiTestingRecoveredDraft))
         let noteExporter = DataAssembly.makeNoteExporter(images: imageRepository)
         let initialThemeMode = ResolveThemeModeUseCase(settings: settingsRepository)(
             systemMode: systemThemeMode(arguments: arguments, isUITesting: isUITesting))
@@ -101,9 +119,17 @@ struct AppContainer {
             // Mismo repositorio de ajustes: el color fijado en Ajustes es el que usa el editor (spec 005, RF-50).
             getDefaultNoteColor: GetDefaultNoteColorUseCase(settings: settingsRepository),
             setDefaultNoteColor: SetDefaultNoteColorUseCase(settings: settingsRepository),
+            getAutosave: GetAutosaveUseCase(settings: settingsRepository),
+            setAutosave: SetAutosaveUseCase(settings: settingsRepository),
+            observeAutosave: ObserveAutosaveUseCase(settings: settingsRepository),
+            keepNoteDraft: KeepNoteDraftUseCase(drafts: draftRepository),
+            discardNoteDraft: DiscardNoteDraftUseCase(drafts: draftRepository),
+            draftRecovery: NoteDraftRecovery(
+                recoverNoteDraft: RecoverNoteDraftUseCase(drafts: draftRepository, notes: noteRepository)),
             importNoteImage: ImportNoteImageUseCase(repository: imageRepository),
             imagePurge: NoteImagePurge(
-                purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(notes: noteRepository, images: imageRepository)),
+                purgeUnusedNoteImages: PurgeUnusedNoteImagesUseCase(
+                    notes: noteRepository, images: imageRepository, drafts: draftRepository)),
             noteImageLoader: NoteImageLoader(loadData: LoadNoteImageDataUseCase(repository: imageRepository)),
             loadNoteImageData: LoadNoteImageDataUseCase(repository: imageRepository),
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
@@ -167,6 +193,15 @@ struct AppContainer {
         guard isUITesting else { return nil }
         return FileManager.default.temporaryDirectory
             .appending(path: "NoteImages-UITesting-\(UUID().uuidString)", directoryHint: .isDirectory)
+    }
+
+    private static func draftRepository(isUITesting: Bool, hasDraft: Bool) -> any NoteDraftRepository {
+        guard isUITesting else { return DataAssembly.makeNoteDraftRepository() }
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "NoteDrafts-UITesting-\(UUID().uuidString)", directoryHint: .isDirectory)
+        let draft = NoteDraft(
+            isNew: true, title: "Borrador recuperado", blocks: [.text("Texto sin guardar")], color: .aqua)
+        return DataAssembly.makeNoteDraftRepository(directory: directory, initialDrafts: hasDraft ? [draft] : [])
     }
 
     private static func defaults(isUITesting: Bool) -> UserDefaults {

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Lo que el usuario tiene escrito en el editor, guardado o no (spec 002).
-public struct NoteDraft: Equatable, Sendable {
+public struct NoteDraft: Hashable, Sendable {
     public let id: UUID
     /// `true` si la nota se creó con "Nueva nota" en esta apertura del editor.
     /// Una nota nueva que queda vacía se elimina; una existente vacía no se guarda (RF-33 a RF-37).

@@ -32,7 +32,7 @@ struct NotesAppApp: App {
                         setNotesViewMode: container.setNotesViewMode,
                         observeNotesViewMode: container.observeNotesViewMode,
                         deletion: lastDeletion,
-                        onOpen: { path.append($0) }
+                        onOpen: { open($0) }
                     )
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: NotesDestination.self) { destination in
@@ -41,6 +41,8 @@ struct NotesAppApp: App {
                             editor(.newNote(category: category))
                         case .note(let note):
                             editor(.note(note))
+                        case .recoveredNote(let recovered):
+                            editor(.recovered(recovered))
                         case .settings:
                             SettingsRoute(
                                 getDefaultNoteColor: container.getDefaultNoteColor,
@@ -51,6 +53,9 @@ struct NotesAppApp: App {
                                 getNotesViewMode: container.getNotesViewMode,
                                 setNotesViewMode: container.setNotesViewMode,
                                 observeNotesViewMode: container.observeNotesViewMode,
+                                getAutosave: container.getAutosave,
+                                setAutosave: container.setAutosave,
+                                observeAutosave: container.observeAutosave,
                                 observeTrash: container.observeTrash,
                                 getTrashRetention: container.getTrashRetention,
                                 appVersion: container.appVersion,
@@ -83,6 +88,7 @@ struct NotesAppApp: App {
                     }
                 }
                 .environment(\.noteImageLoader, container.noteImageLoader)
+                .task { await openRecoveredNote() }
             }
         }
         // Al abrir la app y al volver a primer plano, nunca antes de estar activa (spec 014, RF-64).
@@ -93,12 +99,36 @@ struct NotesAppApp: App {
         }
     }
 
+    /// Abre lo que se toca en "Mis notas". Al arrancar, espera a saber si hay cambios sin guardar: si no,
+    /// se podría abrir la versión guardada de una nota que los tiene, y guardarla los borraría (spec 016).
+    private func open(_ destination: NotesDestination) {
+        guard !container.draftRecovery.isFinished else {
+            path.append(destination)
+            return
+        }
+        Task {
+            await openRecoveredNote()
+            if path.isEmpty { path.append(destination) }
+        }
+    }
+
+    /// Abre el editor con los cambios sin guardar con los que se cerró la app (spec 016, RF-42).
+    private func openRecoveredNote() async {
+        guard let recovered = await container.draftRecovery.recoverOnce(), path.isEmpty else { return }
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { path = [.recoveredNote(recovered)] }
+    }
+
     private func editor(_ target: NoteEditorTarget) -> NoteEditorRoute {
         NoteEditorRoute(
             destination: target,
             saveNote: container.saveNote,
             deleteNote: container.deleteNote,
             getDefaultNoteColor: container.getDefaultNoteColor,
+            getAutosave: container.getAutosave,
+            keepDraft: container.keepNoteDraft,
+            discardDraft: container.discardNoteDraft,
             importImage: container.importNoteImage,
             loadImageData: container.loadNoteImageData,
             onDeleted: { lastDeletion = NoteDeletion(note: $0) }
