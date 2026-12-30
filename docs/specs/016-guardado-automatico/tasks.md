@@ -129,7 +129,7 @@ Un solo commit al final del paso: los borradores no se escriben nunca sin que la
   Según los criterios de finalización de la spec. Lo más importante: cerrar la app desde la multitarea con cambios e imágenes nuevas, volver a abrirla y comprobar que siguen ahí.
 - [x] **T-26 · Specs anteriores** — *yo* · depende de T-25
   Anotar las specs 002, 003, 005, 011, 012, 013, 014 y 015 donde esta las sustituye. Commit `docs: note autosave changes in earlier specs`.
-- [ ] **T-27 · Memoria y PR** — *yo* · depende de T-26
+- [x] **T-27 · Memoria y PR** — *yo* · depende de T-26
   Actualizar `MEMORY.md` y abrir el PR hacia `main` con `/create-pr`, cuando lo pidas.
 
 ## Cobertura de RF
