@@ -208,6 +208,21 @@ struct NoteEditorScreen: View {
                 NoteEditorUndoResponder(
                     isActive: state.focusedField == nil, undoManager: undoManager, actions: undoActions)
             )
+            // Superpuesto, para que el texto no se mueva al aparecer ni al desaparecer.
+            .overlay(alignment: .bottom) {
+                if state.isAddingImage {
+                    NoteAddingImageBanner(
+                        offersLeaving: state.isWaitingForImageToLeave,
+                        onLeave: { onIntent(.leaveWithoutImageTapped) }
+                    )
+                    .padding(12)
+                    // Una foto que ya está en el dispositivo se añade antes: así no parpadea.
+                    .transition(
+                        .asymmetric(insertion: .opacity.animation(.easeIn(duration: 0.2).delay(0.4)), removal: .opacity)
+                    )
+                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: state.isAddingImage)
             bottomBar
         }
         .environment(\.colorScheme, colors.usesLightScheme ? .light : colorScheme)
@@ -798,6 +813,29 @@ extension EditorPreviewData {
     var state = EditorPreviewData.withText
     state.imageAlert = .unreadable
     return NoteEditorScreen(previewing: state)
+}
+
+#Preview("Añadiendo imagen") {
+    var state = EditorPreviewData.withText
+    state.isAddingImage = true
+    return NoteEditorScreen(previewing: state)
+}
+
+#Preview("Añadiendo imagen · Saliendo") {
+    var state = EditorPreviewData.withText
+    state.isAddingImage = true
+    state.isWaitingForImageToLeave = true
+    return NoteEditorScreen(previewing: state)
+}
+
+#Preview("Añadiendo imagen · Saliendo · Oscuro y texto grande") {
+    var state = EditorPreviewData.withText
+    state.color = .plain
+    state.isAddingImage = true
+    state.isWaitingForImageToLeave = true
+    return NoteEditorScreen(previewing: state)
+        .preferredColorScheme(.dark)
+        .dynamicTypeSize(.accessibility2)
 }
 
 #Preview("Sin acceso a la cámara") {

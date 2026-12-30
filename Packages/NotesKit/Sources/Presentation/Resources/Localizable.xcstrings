@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "es",
   "strings" : {
+    "Añadiendo imagen…" : {
+
+    },
     "¿Cambiar el plazo?" : {
 
     },
@@ -546,6 +549,9 @@
 
     },
     "Rosa" : {
+
+    },
+    "Salir sin la imagen" : {
 
     },
     "Se eliminará en %lld días" : {

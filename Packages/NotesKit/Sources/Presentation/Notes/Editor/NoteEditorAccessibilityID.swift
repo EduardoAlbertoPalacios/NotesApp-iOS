@@ -43,5 +43,7 @@ enum NoteEditorAccessibilityID {
     static let deleteImageMenuItem = "noteEditor.image.menu.delete"
     static let imageSourceLibrary = "noteEditor.imageSource.library"
     static let imageSourceCamera = "noteEditor.imageSource.camera"
+    static let addingImage = "noteEditor.addingImage"
+    static let leaveWithoutImage = "noteEditor.addingImage.leave"
     static let imageAlert = "noteEditor.imageAlert"
 }

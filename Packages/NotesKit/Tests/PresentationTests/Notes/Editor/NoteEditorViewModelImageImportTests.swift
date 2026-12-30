@@ -31,7 +31,7 @@ struct NoteEditorViewModelImageImportTests {
 
         #expect(images(in: editor) == [editor.addedImage])
         #expect(editor.state.leaveDialogOffersSave)
-        #expect(await editor.received(from: effects).isEmpty)
+        #expect(await editor.received(from: effects) == [.announce(.addingImage)])
         editor.send(.leaveSaveTapped)
         await waitUntil { editor.repository.saveCallCount == 1 }
         #expect(editor.repository.notes.map(\.imageIDs) == [[editor.addedImage.id]])
@@ -73,7 +73,7 @@ struct NoteEditorViewModelImageImportTests {
         await yieldMany()
         #expect(editor.state.imageAlert == .notEnoughSpace)
         #expect(editor.state.isLeaveDialogPresented == false)
-        #expect(await editor.received(from: effects).isEmpty)
+        #expect(await editor.received(from: effects) == [.announce(.addingImage)])
         editor.send(.imageAlertDismissed)
 
         if hasOtherChanges {
@@ -102,42 +102,131 @@ struct NoteEditorViewModelImageImportTests {
         #expect(editor.drafts.calls == [.delete(note.id)])
     }
 
-    // MARK: - Volver en modo automático
+    // MARK: - Volver en modo automático (spec 010, RF-44, RF-53, RF-55)
 
-    @Test("given autosave on and an image being added when back tapped then closes without waiting or asking")
-    func automaticBackDoesNotWait() async {
+    @Test("given autosave on and an image being added when back tapped then waits, saves it and closes without asking")
+    func automaticBackWaitsForImage() async {
         let editor = ManualSaveHarness(note, autosave: true)
-        var effects = editor.viewModel.effects().makeAsyncIterator()
+        let waiting = editor.viewModel.effects()
         await editor.beginHeldImport()
 
         editor.send(.backTapped)
+        await yieldMany()
+        #expect(await editor.received(from: waiting) == [.announce(.addingImage)])
+        #expect(editor.repository.saveCallCount == 0)
+        var effects = editor.viewModel.effects().makeAsyncIterator()
+        editor.images.releaseImports()
 
         #expect(await effects.next() == .close)
-        #expect(editor.images.heldImportCount == 1)
+        #expect(editor.repository.notes.map(\.id) == [note.id])
+        #expect(editor.repository.notes.map(\.imageIDs) == [[editor.addedImage.id]])
+        #expect(editor.repository.saveCallCount == 1)
         #expect(editor.state.isLeaveDialogPresented == false)
-        #expect(editor.repository.saveCallCount == 0)
-        editor.images.releaseImports()
+        #expect(editor.state.isDiscardDialogPresented == false)
     }
 
-    @Test("given autosave on when an image ends while going back is saving then it is not inserted")
-    func automaticImageWhileLeavingIsIgnored() async {
+    @Test("given autosave on and a new note with only an image being added when back tapped then creates it and closes")
+    func automaticBackCreatesNoteWithOnlyImage() async {
+        let editor = ManualSaveHarness(autosave: true)
+        var effects = editor.viewModel.effects().makeAsyncIterator()
+        await editor.beginHeldImport()
+
+        editor.send(.backTapped)
+        await yieldMany()
+        editor.images.releaseImports()
+
+        #expect(await effects.next() == .announce(.addingImage))
+        #expect(await effects.next() == .close)
+        #expect(editor.repository.notes.map(\.imageIDs) == [[editor.addedImage.id]])
+    }
+
+    @Test("given autosave on, text changed and an image being added when back tapped then saves both and closes")
+    func automaticBackSavesTextAndImage() async throws {
         let editor = ManualSaveHarness(note, autosave: true)
         var effects = editor.viewModel.effects().makeAsyncIterator()
-        editor.setTitle("Otro")
+        editor.setText("Pan")
         await editor.beginHeldImport()
-        editor.repository.holdSaves()
-        editor.send(.backTapped)
-        await waitUntil { editor.repository.heldSaveCount == 1 }
 
-        editor.images.releaseImports()
-        await waitUntil { editor.images.importedData.count == 1 }
+        editor.send(.backTapped)
         await yieldMany()
-        editor.repository.releaseSaves()
+        editor.images.releaseImports()
+
+        #expect(await effects.next() == .announce(.addingImage))
+        #expect(await effects.next() == .close)
+        let saved = try #require(editor.repository.notes.first)
+        #expect(saved.blocks.contains(.text("Pan")))
+        #expect(saved.imageIDs == [editor.addedImage.id])
+        #expect(editor.repository.saveCallCount == 1)
+    }
+
+    @Test("given autosave on and two images being added when back tapped and the last ends first then waits for both")
+    func automaticBackWaitsForEveryImage() async throws {
+        let editor = ManualSaveHarness(note, autosave: true)
+        let waiting = editor.viewModel.effects()
+        let second = NoteImage.fixture()
+        await editor.beginHeldImport()
+        await editor.beginHeldImport()
+        editor.send(.backTapped)
+
+        editor.images.setImportResult(second)
+        editor.images.releaseLastImport()
+        await waitUntil { images(in: editor) == [second] }
+        await yieldMany()
+        #expect(await editor.received(from: waiting) == [.announce(.addingImage)])
+        var effects = editor.viewModel.effects().makeAsyncIterator()
+        editor.images.setImportResult(editor.addedImage)
+        editor.images.releaseImports()
 
         #expect(await effects.next() == .close)
-        #expect(images(in: editor).isEmpty)
-        #expect(editor.repository.notes.map(\.title) == ["Otro"])
-        #expect(editor.repository.notes.map(\.blocks) == [note.blocks])
+        let saved = try #require(editor.repository.notes.first)
+        #expect(Set(saved.imageIDs) == [editor.addedImage.id, second.id])
+    }
+
+    @Test(
+        "given autosave on and an image that fails when back tapped then saves the rest and stays with the alert",
+        arguments: [true, false])
+    func automaticFailedImageStaysInEditor(hasOtherChanges: Bool) async {
+        let editor = ManualSaveHarness(note, autosave: true)
+        let staying = editor.viewModel.effects()
+        if hasOtherChanges { editor.setTitle("Otro") }
+        await editor.beginHeldImport()
+
+        editor.send(.backTapped)
+        await yieldMany()
+        editor.images.failImports(with: .notEnoughSpace)
+        editor.images.releaseImports()
+        await waitUntil { editor.state.imageAlert != nil }
+        await yieldMany()
+
+        #expect(editor.state.imageAlert == .notEnoughSpace)
+        #expect(await editor.received(from: staying) == [.announce(.addingImage)])
+        #expect(editor.state.isLeaveDialogPresented == false)
+        #expect(editor.state.isDiscardDialogPresented == false)
+        #expect(editor.repository.notes.map(\.title) == [hasOtherChanges ? "Otro" : note.title])
+        #expect(editor.repository.saveCallCount == (hasOtherChanges ? 1 : 0))
+
+        editor.send(.imageAlertDismissed)
+        var effects = editor.viewModel.effects().makeAsyncIterator()
+        editor.send(.backTapped)
+        #expect(await effects.next() == .close)
+    }
+
+    @Test("given autosave on and an image being added when back tapped and saving fails then asks and keeps the image")
+    func automaticBackWithFailedSaveKeepsImage() async {
+        let editor = ManualSaveHarness(note, autosave: true)
+        let effects = editor.viewModel.effects()
+        editor.repository.failSaves(with: .storageUnavailable)
+        await editor.beginHeldImport()
+
+        editor.send(.backTapped)
+        await yieldMany()
+        editor.images.releaseImports()
+        await waitUntil { editor.state.isDiscardDialogPresented }
+
+        #expect(images(in: editor) == [editor.addedImage])
+        #expect(editor.state.saveStatus == .failed)
+        #expect(editor.repository.notes == [note])
+        #expect(await editor.received(from: effects) == [.announce(.addingImage)])
     }
 
     // MARK: - App inactiva (RF-42)
