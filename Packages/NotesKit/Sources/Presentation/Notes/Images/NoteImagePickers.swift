@@ -7,7 +7,8 @@ import UniformTypeIdentifiers
 struct NotePhotoPicker: UIViewControllerRepresentable {
     /// Tema de la app (spec 011, RF-19): la fototeca se dibuja en otro proceso y no se fía de heredarlo.
     let interfaceStyle: UIUserInterfaceStyle
-    let onPick: (Data) -> Void
+    /// Recibe la carga en curso: los bytes de una foto de iCloud pueden tardar.
+    let onPick: (Task<Data, Never>) -> Void
     /// Se cierra al elegir, sin esperar a los bytes (una foto de iCloud puede tardar), o al cancelar.
     let onClose: () -> Void
 
@@ -42,13 +43,17 @@ struct NotePhotoPicker: UIViewControllerRepresentable {
             // Una Live Photo llega como su foto principal y un GIF con todos sus fotogramas:
             // `ImportNoteImageUseCase` se queda con el primero (RF-29, RF-30).
             // El error no se descarta: sin datos, la importación avisa al usuario (abajo).
-            _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
-                Task { @MainActor [weak self] in
-                    // Sin datos, se envían vacíos: la importación los rechaza como ilegibles y el
-                    // usuario ve "No se pudo añadir la imagen" (RF-52, RF-53).
-                    self?.parent.onPick(data ?? Data())
+            let load = Task { @MainActor in
+                await withCheckedContinuation { (continuation: CheckedContinuation<Data, Never>) in
+                    _ = provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
+                        // Sin datos, se envían vacíos: la importación los rechaza como ilegibles y el
+                        // usuario ve "No se pudo añadir la imagen" (RF-52, RF-53).
+                        continuation.resume(returning: data ?? Data())
+                    }
                 }
             }
+            // Se avisa ya, no al llegar los bytes: así el editor puede esperarlos (RF-62, RF-63).
+            parent.onPick(load)
         }
     }
 }

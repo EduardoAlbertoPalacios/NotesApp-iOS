@@ -46,6 +46,10 @@ struct NoteEditorState: Equatable, Sendable {
     var isImageSourceDialogPresented = false
     /// Fototeca o cámara abierta; `nil` si ninguna (spec 010, RF-4, RF-8).
     var imagePicker: NoteImageSource?
+    /// Se está cargando o guardando alguna imagen elegida o pegada (spec 010, RF-62).
+    var isAddingImage = false
+    /// El usuario tocó volver y el editor espera a esa imagen para cerrarse (spec 010, RF-63, RF-64).
+    var isWaitingForImageToLeave = false
     /// Error de imagen que se muestra en una alerta; `nil` si no hay (spec 010, RF-11, RF-53, RF-55).
     var imageAlert: NoteImageMessage?
     /// Menú de compartir abierto con lo que se comparte; `nil` si está cerrado (spec 013, plan D-6).

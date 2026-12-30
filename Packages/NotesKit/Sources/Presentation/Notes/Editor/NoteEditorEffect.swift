@@ -12,4 +12,6 @@ enum NoteEditorEffect: Equatable, Sendable {
 enum NoteEditorAnnouncement: Equatable, Sendable {
     case saved
     case saveFailed
+    /// Tras tocar volver, el editor espera a una imagen (spec 010, RF-63).
+    case addingImage
 }

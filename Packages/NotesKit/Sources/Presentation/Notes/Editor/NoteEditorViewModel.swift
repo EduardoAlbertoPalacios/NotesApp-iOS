@@ -34,8 +34,13 @@ final class NoteEditorViewModel {
     @ObservationIgnored private var hasClearedOldDraft = false
     /// La app no está activa: lo que cambie ahora también se conserva (spec 016, RF-42).
     @ObservationIgnored private var isAppInactive = false
-    /// Imágenes que se están añadiendo al contenido; `nil` si nunca hubo ninguna.
-    @ObservationIgnored private var imageImport: Task<Void, Never>?
+    /// Imágenes que se están cargando o guardando, con el lugar del contenido donde van (`nil`, al
+    /// final). Ese lugar se mueve con el texto si el usuario sigue escribiendo.
+    /// Las claves crecen en el orden en que se eligieron.
+    @ObservationIgnored private var pendingImages: [Int: Int?] = [:]
+    @ObservationIgnored private var imageImportCount = 0
+    /// `leave()` suspendido hasta que no quede ninguna imagen pendiente (spec 010, RF-63).
+    @ObservationIgnored private var imagesWaiter: CheckedContinuation<Void, Never>?
     /// El editor se está cerrando: lo que se ve ya no se conserva (spec 016, RF-45).
     @ObservationIgnored private var isClosed = false
     @ObservationIgnored private var isLeaving = false
@@ -283,11 +288,19 @@ final class NoteEditorViewModel {
         case .imagePicked(let data):
             state.imagePicker = nil
             guard !isLeaving, !isDeleting else { return }
-            startImageImport(data, at: imageInsertionCursor)
+            startImageImport(at: imageInsertionCursor) { data }
+        case .imageLoadStarted(let load):
+            guard !isLeaving, !isDeleting else { return }
+            startImageImport(at: imageInsertionCursor) { await load.value }
         case .imagePasted(let data):
             guard !isLeaving, !isDeleting else { return }
             let cursor = state.focusedField == .content ? state.selection?.lowerBound : nil
-            startImageImport(data, at: cursor)
+            startImageImport(at: cursor) { data }
+        case .leaveWithoutImageTapped:
+            guard state.isWaitingForImageToLeave else { return }
+            // Lo que llegue después ya no está pendiente y `insertImage` lo ignora (RF-64).
+            pendingImages = [:]
+            imagesChanged()
         case .deleteImageTapped(let id):
             removeImage(id)
         case .imageAlertDismissed:
@@ -363,21 +376,61 @@ final class NoteEditorViewModel {
         }
     }
 
-    private func startImageImport(_ data: Data, at cursor: Int?) {
-        let previous = imageImport
-        imageImport = Task {
-            await insertImage(data, at: cursor)
-            await previous?.value
+    private func startImageImport(at cursor: Int?, loading: @escaping @Sendable () async -> Data) {
+        imageImportCount += 1
+        let id = imageImportCount
+        pendingImages.updateValue(cursor, forKey: id)
+        imagesChanged()
+        Task {
+            await insertImage(id, loading: loading)
+            pendingImages.removeValue(forKey: id)
+            imagesChanged()
         }
+    }
+
+    private func imagesChanged() {
+        state.isAddingImage = !pendingImages.isEmpty
+        guard pendingImages.isEmpty else { return }
+        imagesWaiter?.resume()
+        imagesWaiter = nil
+    }
+
+    /// Mueve el lugar de las imágenes pendientes con el texto que cambia antes de él (RF-16).
+    /// Lo escrito justo en ese lugar queda detrás de la imagen. `cursor` es el que queda en `new`,
+    /// o `nil` si no está en el contenido.
+    private func movePendingImages(from old: NoteContent, to new: NoteContent, cursor: Int?) {
+        guard !pendingImages.isEmpty || imageInsertionCursor != nil else { return }
+        guard let change = NoteChecklist.change(from: old.text.plainText, to: new.text.plainText, cursor: cursor ?? 0)
+        else { return }
+        func moved(_ position: Int) -> Int {
+            if position <= change.replaced.lowerBound { return position }
+            if position < change.replaced.upperBound { return change.inserted.upperBound }
+            return position - change.replaced.count + change.inserted.count
+        }
+        pendingImages = pendingImages.mapValues { $0.map(moved) }
+        imageInsertionCursor = imageInsertionCursor.map(moved)
+    }
+
+    /// Espera a las imágenes pendientes, o a que el usuario decida salir sin ellas (RF-63, RF-64).
+    /// Solo la llama `leave()`, que no se ejecuta dos veces a la vez (`isLeaving`).
+    private func waitForImages() async {
+        guard !pendingImages.isEmpty else { return }
+        state.isWaitingForImageToLeave = true
+        emit(.announce(.addingImage))
+        await withCheckedContinuation { imagesWaiter = $0 }
+        state.isWaitingForImageToLeave = false
     }
 
     /// Guarda la imagen y la inserta como un paso propio de deshacer (RF-36, RF-41). Si no se
     /// puede guardar, la nota no cambia y se explica por qué (RF-52 a RF-55, RF-58).
-    private func insertImage(_ data: Data, at cursor: Int?) async {
+    private func insertImage(_ id: Int, loading: @Sendable () async -> Data) async {
+        let data = await loading()
+        guard pendingImages[id] != nil else { return }
         let image: NoteImage
         do {
             image = try await importImage(data)
         } catch {
+            guard pendingImages[id] != nil else { return }
             // `error` es `NoteImageError` (typed throws).
             switch error {
             case .notEnoughSpace:
@@ -387,8 +440,8 @@ final class NoteEditorViewModel {
             }
             return
         }
-        // En modo manual, volver espera a que termine para poder preguntar por ella (spec 016, RF-23).
-        guard !isLeaving || state.isManualSave, !isClosed, !isDeleting else { return }
+        // Volver espera a que termine, así que saliendo también se inserta (RF-63; spec 016, RF-23).
+        guard let cursor = pendingImages[id], !isClosed, !isDeleting else { return }
         // Lo escrito antes es un paso aparte: la imagen no se agrupa con el texto (RF-41).
         closeStep()
         let before = snapshot()
@@ -400,6 +453,10 @@ final class NoteEditorViewModel {
         state.selection = cursorRange
         state.typingStyles = []
         setContent(edit.content)
+        // Las elegidas después para el mismo lugar van detrás, en el orden en que se eligieron.
+        for (other, place) in pendingImages where other > id && place != nil && place == cursor {
+            pendingImages.updateValue(edit.cursor, forKey: other)
+        }
         recordStandalone(before: before, afterCursor: .content(cursorRange))
         cursorRequestCount += 1
         state.cursorRequest = NoteEditorCursorRequest(id: cursorRequestCount, cursor: .content(cursorRange))
@@ -485,6 +542,7 @@ final class NoteEditorViewModel {
     /// Cambia el contenido y programa el guardado si de verdad cambió.
     private func setContent(_ content: NoteContent) {
         guard content != state.content else { return }
+        movePendingImages(from: state.content, to: content, cursor: state.selection?.lowerBound)
         state.content = content
         contentChanged()
     }
@@ -580,6 +638,8 @@ final class NoteEditorViewModel {
         pendingStepClose?.cancel()
         setHistory(result.history)
         let snapshot = result.snapshot
+        let contentCursor: Int? = if case .content(let range) = snapshot.cursor { range.lowerBound } else { nil }
+        movePendingImages(from: state.content, to: snapshot.content, cursor: contentCursor)
         state.title = snapshot.title
         state.content = snapshot.content
         state.isFormatMenuPresented = false
@@ -711,13 +771,19 @@ final class NoteEditorViewModel {
     /// Volver: guarda lo pendiente y cierra; si no se puede guardar, pregunta si descartar (RF-25, RF-42).
     private func leave() async {
         defer { isLeaving = false }
+        // Una imagen que aún se está añadiendo también es un cambio: sin esperarla se perdería
+        // (spec 010, RF-63). Va antes de guardar porque al insertarse programa otro guardado.
+        await waitForImages()
         // Si la espera ya terminó y está guardando, se aguarda a que acabe para no guardar dos veces a la vez.
         await settlePendingSave()
         guard !state.isManualSave else {
             await leaveManually()
             return
         }
-        if await saveNow() {
+        let isSaved = await saveNow()
+        // Si la imagen falló, se queda en el editor para que se vea el aviso (spec 010, RF-53, RF-55).
+        guard state.imageAlert == nil else { return }
+        if isSaved {
             emit(.close)
         } else {
             state.isDiscardDialogPresented = true
@@ -786,9 +852,7 @@ final class NoteEditorViewModel {
     /// Volver en modo manual: con cambios, pregunta (RF-23, RF-25); sin ellos, cierra (RF-32, RF-33).
     private func leaveManually() async {
         await manualSave?.value
-        // Una imagen que aún se está añadiendo también es un cambio. Si falla, se queda en el editor
-        // para que se vea el aviso.
-        await imageImport?.value
+        // Si la imagen que se estaba añadiendo falló, se queda en el editor para que se vea el aviso.
         guard state.imageAlert == nil else { return }
         refreshUnsavedChanges()
         guard hasUnsavedChanges else {

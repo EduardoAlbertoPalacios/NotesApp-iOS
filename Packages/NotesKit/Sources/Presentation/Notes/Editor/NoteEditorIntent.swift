@@ -71,10 +71,15 @@ enum NoteEditorIntent: Equatable, Sendable {
     case imageSourceChosen(NoteImageSource)
     /// Cierre de la fototeca o de la cámara sin imagen (RF-7, RF-10).
     case imagePickerDismissed
-    /// Bytes de la foto elegida en la fototeca o hecha con la cámara (RF-6, RF-9).
+    /// Foto elegida en la fototeca: la tarea entrega sus bytes, que si está en iCloud pueden tardar,
+    /// o vacíos si no se pudieron leer (RF-6, RF-62).
+    case imageLoadStarted(Task<Data, Never>)
+    /// Bytes de la foto hecha con la cámara (RF-9).
     case imagePicked(Data)
     /// Bytes de la imagen pegada en el contenido (RF-13).
     case imagePasted(Data)
+    /// "Salir sin la imagen", mientras el editor espera a que se añada (RF-64).
+    case leaveWithoutImageTapped
     /// "Eliminar imagen" en el menú de la imagen o en VoiceOver (RF-33, RF-60).
     case deleteImageTapped(NoteImageID)
     /// Cierre de la alerta de error de imagen (RF-53, RF-55, RF-11).

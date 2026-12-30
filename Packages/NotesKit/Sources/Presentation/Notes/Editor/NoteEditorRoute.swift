@@ -92,6 +92,8 @@ extension NoteEditorAnnouncement {
             String(localized: "Todos los cambios guardados", bundle: .module)
         case .saveFailed:
             String(localized: "No se pudieron guardar los cambios. Lo que escribiste sigue aquí.", bundle: .module)
+        case .addingImage:
+            String(localized: "Añadiendo imagen…", bundle: .module)
         }
     }
 }
