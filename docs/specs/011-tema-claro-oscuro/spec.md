@@ -1,5 +1,7 @@
 # Spec 011 — Elegir el tema claro u oscuro
 
+> **Cambiada por la [spec 016](../016-guardado-automatico/spec.md) (guardado automático activable):** la fila "Guardado automático" ya funciona ("Fuera de alcance").
+
 > **Cambiada por la [spec 015](../015-exportar-notas/spec.md) (exportar notas):** la fila "Exportar notas" ya funciona ("Fuera de alcance").
 
 > **Cambiada por la [spec 014](../014-papelera/spec.md) (papelera):** la fila "Papelera" ya funciona ("Fuera de alcance").

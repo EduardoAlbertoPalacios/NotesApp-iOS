@@ -1,5 +1,7 @@
 # Spec 002 — Crear y editar notas
 
+> **Cambiada por la [spec 016](../016-guardado-automatico/spec.md) (guardado automático activable):** con el guardado automático desactivado, la nota solo se guarda al pedirlo y al volver con cambios se pregunta (sustituye RF-23 a RF-25, RF-33, RF-42 y RF-43). Con él activado, todo sigue igual.
+
 ## Contexto y objetivo
 Tras la spec 001 la app muestra las notas en "Mis notas", pero no permite crear ninguna ni cambiar las existentes: el botón "Nueva nota" y las tarjetas no hacen nada. Esta iteración añade el editor (marco "Editor" del Figma, ejemplo "Editor · Reunión de equipo · Claro") para crear una nota nueva desde "Nueva nota" y para abrir y editar una existente tocando su tarjeta. Se limita a escribir texto simple, elegir la categoría y fijar la nota; el resto de controles del editor aparecen como en el diseño, pero sin función. Los cambios se guardan solos mientras el usuario escribe, sin botón de guardar.
 
