@@ -101,6 +101,12 @@ Desde la spec 002 el editor muestra un botón "Imagen", pero no hace nada (RF-45
 - RF-57: SI una imagen guardada no se puede mostrar, ENTONCES EL SISTEMA seguirá mostrando el resto de la nota.
 - RF-58: CUANDO falle la inserción de una imagen, EL SISTEMA conservará el título y el contenido que había en el editor.
 
+**Imágenes que tardan en añadirse** (añadido el 2026-12-30: una foto de iCloud se perdía al volver antes de que terminara de descargarse)
+- RF-62: MIENTRAS se esté añadiendo una imagen elegida o pegada, EL SISTEMA mostrará "Añadiendo imagen…" en el editor si tarda más de 0,4 s.
+- RF-63: CUANDO el usuario toque el botón de volver mientras se está añadiendo una imagen, EL SISTEMA esperará a que se añada antes de salir del editor.
+- RF-64: MIENTRAS el editor espere a una imagen para salir, EL SISTEMA ofrecerá "Salir sin la imagen", que sale sin añadirla y conserva el resto de los cambios como al volver sin imágenes pendientes.
+- RF-65: SI la imagen falla mientras el editor la espera para salir, ENTONCES EL SISTEMA se quedará en el editor mostrando el aviso (RF-53, RF-55).
+
 **Accesibilidad**
 - RF-59: CUANDO VoiceOver enfoque una imagen del editor o de una tarjeta, EL SISTEMA leerá "Imagen".
 - RF-60: CUANDO VoiceOver enfoque una imagen del editor, EL SISTEMA ofrecerá la acción "Eliminar imagen".
