@@ -450,6 +450,79 @@ struct NoteChecklistTests {
         #expect(NoteChecklist.change(from: "Leche\nPan", to: "Leche\nPan", cursor: 3) == nil)
     }
 
+    // 😀 es D83D DE00; 😁, D83D DE01 (misma primera mitad); U+1FA00, D83E DE00 (misma segunda mitad).
+
+    @Test("given an emoji replaced by one with the same first half when computing the change then covers both whole")
+    func changeEmojiSharingLeadSurrogate() throws {
+        let change = try #require(NoteChecklist.change(from: "😀", to: "😁", cursor: 2))
+
+        #expect(change == NoteTextChange(replaced: 0..<2, inserted: 0..<2))
+    }
+
+    @Test(
+        "given an emoji replaced by one with the same second half and the cursor before when computing the change then covers both whole"
+    )
+    func changeEmojiSharingTrailSurrogate() throws {
+        let change = try #require(NoteChecklist.change(from: "😀", to: "\u{1FA00}", cursor: 0))
+
+        #expect(change == NoteTextChange(replaced: 0..<2, inserted: 0..<2))
+    }
+
+    @Test(
+        "given text around an emoji when it is replaced by a similar one then the change covers only the emoji",
+        arguments: [("a😁b", 3), ("a\u{1FA00}b", 1)])
+    func changeEmojiWithTextAround(new: String, cursor: Int) throws {
+        let change = try #require(NoteChecklist.change(from: "a😀b", to: new, cursor: cursor))
+
+        #expect(change == NoteTextChange(replaced: 1..<3, inserted: 1..<3))
+    }
+
+    @Test(
+        "given two similar emojis together when one is deleted then the change covers only that emoji",
+        arguments: [
+            ("😀😁", "😁", 0, 0..<2), ("😀😁", "😀", 2, 2..<4),
+            ("😀\u{1FA00}", "\u{1FA00}", 0, 0..<2), ("😀\u{1FA00}", "😀", 2, 2..<4),
+        ])
+    func changeDeletingOneOfTwoSimilarEmojis(old: String, new: String, cursor: Int, deleted: Range<Int>) throws {
+        let change = try #require(NoteChecklist.change(from: old, to: new, cursor: cursor))
+
+        #expect(change.replaced == deleted)
+        #expect(change.inserted.isEmpty)
+    }
+
+    @Test("given a family emoji when its last member changes then the change covers that member whole")
+    func changeComposedEmoji() throws {
+        let change = try #require(NoteChecklist.change(from: "👨‍👩‍👧", to: "👨‍👩‍👦", cursor: 8))
+
+        #expect(change == NoteTextChange(replaced: 6..<8, inserted: 6..<8))
+    }
+
+    @Test(
+        "given similar emojis and any cursor when applying the change to the old text then gives the new one without splitting a surrogate pair",
+        arguments: [
+            ("😀", "😁"), ("😀", "\u{1FA00}"), ("a😀b", "a😁b"), ("a😀b", "a\u{1FA00}b"),
+            ("😀😁", "😁"), ("😀😁", "😀"), ("😀\u{1FA00}", "\u{1FA00}"), ("😀\u{1FA00}", "😀"),
+            ("😀", "😀😁"), ("😀", "\u{1FA00}😀"), ("👨‍👩‍👧", "👨‍👩‍👦"), ("😀\nLeche", "😁\nPan"),
+        ])
+    func changeNeverSplitsSurrogatePairs(old: String, new: String) throws {
+        for cursor in 0...new.utf16.count {
+            let change = try #require(NoteChecklist.change(from: old, to: new, cursor: cursor))
+
+            #expect(apply(change, from: old, to: new) == new, "cursor \(cursor)")
+            #expect(!splitsSurrogatePair(change.replaced, in: old), "cursor \(cursor): \(change)")
+            #expect(!splitsSurrogatePair(change.inserted, in: new), "cursor \(cursor): \(change)")
+        }
+    }
+
+    /// Si algún extremo de `range` cae entre las dos mitades de un par sustituto de `text`.
+    private func splitsSurrogatePair(_ range: Range<Int>, in text: String) -> Bool {
+        let units = Array(text.utf16)
+        return [range.lowerBound, range.upperBound].contains { offset in
+            offset > 0 && offset < units.count
+                && UTF16.isLeadSurrogate(units[offset - 1]) && UTF16.isTrailSurrogate(units[offset])
+        }
+    }
+
     /// Sustituye en `old` el rango cambiado por lo insertado en `new`.
     private func apply(_ change: NoteTextChange, from old: String, to new: String) -> String {
         let old = Array(old.utf16)

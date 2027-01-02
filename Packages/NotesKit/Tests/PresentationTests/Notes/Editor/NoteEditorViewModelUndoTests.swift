@@ -566,6 +566,64 @@ struct NoteEditorViewModelUndoTests {
         #expect(Set([first.id, second.id, third.id]).count == 3)
     }
 
+    // MARK: - Emojis que comparten una mitad UTF-16 (😀 D83D DE00, 😁 D83D DE01, 😂 D83D DE02)
+
+    /// Una línea con formato y una tarea completada, las dos con 😀 (offsets 5..<7 y 14..<16).
+    private let emojiBlocks: [NoteBlock] = [
+        .text(.styled(("Hola ", []), ("😀", .bold), (" mundo", .underline))),
+        .task(NoteTask(text: "😀Leche", isDone: true)),
+        .text("Fin"),
+    ]
+
+    @Test("given a bold emoji when replaced by a similar one then the new one is bold and the rest does not change")
+    func replacingSimilarEmojiKeepsFormat() {
+        let (viewModel, _) = makeContentFocusedViewModel(emojiBlocks, selection: 5..<7)
+
+        typeInContent("😁", viewModel)
+
+        #expect(
+            viewModel.state.content
+                == .lines(
+                    (.styled(("Hola ", []), ("😁", .bold), (" mundo", .underline)), .text),
+                    ("😀Leche", .done), ("Fin", .text)))
+        #expect(viewModel.state.selection == 7..<7)
+    }
+
+    @Test("given an emoji in a completed task when replaced by a similar one then the task stays completed")
+    func replacingSimilarEmojiKeepsTask() {
+        let (viewModel, _) = makeContentFocusedViewModel(emojiBlocks, selection: 14..<16)
+
+        typeInContent("😁", viewModel)
+
+        #expect(
+            viewModel.state.content
+                == .lines(
+                    (.styled(("Hola ", []), ("😀", .bold), (" mundo", .underline)), .text),
+                    ("😁Leche", .done), ("Fin", .text)))
+        #expect(viewModel.state.selection == 16..<16)
+    }
+
+    @Test("given an emoji replaced twice by similar ones when undoing and redoing then each version comes back")
+    func undoAndRedoSimilarEmojis() {
+        let (viewModel, note) = makeContentFocusedViewModel(emojiBlocks, selection: 14..<16)
+        typeInContent("😁", viewModel)
+        viewModel.send(.selectionChanged(14..<16))
+        typeInContent("😂", viewModel)
+        var versions: [NoteContent] = [viewModel.state.content]
+
+        for intent in [NoteEditorIntent.undoRequested, .undoRequested, .redoRequested, .redoRequested] {
+            viewModel.send(intent)
+            versions.append(viewModel.state.content)
+        }
+
+        let original = NoteContent(blocks: note.blocks)
+        let expected = ["😂Leche", "😁Leche", "😀Leche", "😁Leche", "😂Leche"]
+        #expect(versions.map { $0.lines[1].plainText } == expected)
+        #expect(versions.map(\.lineKinds) == expected.map { _ in original.lineKinds })
+        #expect(versions.map { $0.lines[0] } == expected.map { _ in original.lines[0] })
+        #expect(viewModel.state.canRedo == false)
+    }
+
     // MARK: - Rehacer (RF-11 a RF-16, CL-19, CL-20)
 
     @Test("given two steps undone when redoing twice then note and cursor come back step by step (RF-14, RF-41, CL-20)")
