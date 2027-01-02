@@ -145,46 +145,15 @@ struct NoteListScreen: View {
 
     /// Buscador (spec 004). El texto vive en el estado: la vista solo envía cada cambio.
     private var searchField: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(Palette.textSecondary)
-                .accessibilityHidden(true)
-            TextField(
-                text: Binding(
-                    get: { state.searchText },
-                    set: { onIntent(.searchTextChanged($0)) }
-                ),
-                prompt: Text("Buscar en tus notas", bundle: .module).foregroundStyle(Palette.textSecondary)
-            ) {
-                // Etiqueta de VoiceOver; también lee el texto buscado (RF-40).
-                Text("Buscar en tus notas", bundle: .module)
-            }
-            .foregroundStyle(Palette.textPrimary)
-            .submitLabel(.search)
-            .autocorrectionDisabled()
-            .focused($isSearchFocused)
-            // Explícita: la etiqueta del `TextField` no llega a VoiceOver ni a XCUITest (RF-40).
-            .accessibilityLabel(Text("Buscar en tus notas", bundle: .module))
-            .accessibilityIdentifier(NoteListAccessibilityID.searchField)
-            if !state.searchText.isEmpty {
-                Button {
-                    onIntent(.clearSearchTapped)
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(Palette.textSecondary)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Borrar búsqueda", bundle: .module))
-                .accessibilityIdentifier(NoteListAccessibilityID.searchClearButton)
-            }
-        }
-        .font(.body)
-        .padding(.leading, 18)
-        .padding(.trailing, state.searchText.isEmpty ? 18 : 6)
-        .frame(minHeight: 50)
-        .background(Palette.surface, in: Capsule())
+        SearchField(
+            text: state.searchText,
+            prompt: "Buscar en tus notas",
+            isFocused: $isSearchFocused,
+            fieldID: NoteListAccessibilityID.searchField,
+            clearButtonID: NoteListAccessibilityID.searchClearButton,
+            onTextChanged: { onIntent(.searchTextChanged($0)) },
+            onClear: { onIntent(.clearSearchTapped) }
+        )
         // Sin notas, cargando o con error no se puede buscar (RF-32, RF-35, RF-36).
         .disabled(!state.isSearchEnabled)
         .opacity(state.isSearchEnabled ? 1 : 0.6)

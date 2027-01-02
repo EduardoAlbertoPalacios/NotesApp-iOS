@@ -30,6 +30,8 @@ struct AppContainer {
     let noteImageLoader: NoteImageLoader
     /// Lee los bytes originales de las imágenes que se comparten (spec 013, plan D-12).
     let loadNoteImageData: LoadNoteImageDataUseCase
+    /// Preguntas frecuentes de "Ayuda y comentarios" (spec 017).
+    let getHelpQuestions: GetHelpQuestionsUseCase
     /// Versión que muestra el pie de Ajustes (spec 005, RF-8).
     let appVersion: String
     /// Tema con el que arranca la app, resuelto antes de crear ninguna ventana (spec 011, RF-24, plan D-6).
@@ -132,6 +134,7 @@ struct AppContainer {
                     notes: noteRepository, images: imageRepository, drafts: draftRepository)),
             noteImageLoader: NoteImageLoader(loadData: LoadNoteImageDataUseCase(repository: imageRepository)),
             loadNoteImageData: LoadNoteImageDataUseCase(repository: imageRepository),
+            getHelpQuestions: GetHelpQuestionsUseCase(repository: DataAssembly.makeHelpRepository()),
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             // Mismo repositorio de ajustes: el tema elegido en Ajustes es el que aplica cada ventana (spec 011).
             initialThemeMode: initialThemeMode,

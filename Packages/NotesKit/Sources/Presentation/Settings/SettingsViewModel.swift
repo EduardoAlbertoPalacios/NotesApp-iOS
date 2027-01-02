@@ -157,6 +157,8 @@ final class SettingsViewModel {
             emit(.openTrash)
         case .exportRowTapped:
             emit(.openExport)
+        case .helpRowTapped:
+            emit(.openHelp)
         case .exportFinished(let summary):
             guard summary.id != lastExportID else { return }
             lastExportID = summary.id

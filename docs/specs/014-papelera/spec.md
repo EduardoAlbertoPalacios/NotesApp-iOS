@@ -1,5 +1,7 @@
 # Spec 014 — Papelera de notas eliminadas
 
+> **Cambiada por la [spec 017](../017-ayuda-y-comentarios/spec.md) (ayuda y comentarios):** la fila "Ayuda y comentarios" ya funciona ("Fuera de alcance").
+
 > **Cambiada por la [spec 016](../016-guardado-automatico/spec.md) (guardado automático activable):** con el guardado automático desactivado, a la papelera va la última versión guardada (RF-2), salvo en una nota que nunca se guardó. La fila "Guardado automático" ya funciona ("Fuera de alcance").
 
 > **Cambiada por la [spec 015](../015-exportar-notas/spec.md) (exportar notas):** la fila "Exportar notas" ya funciona ("Fuera de alcance").

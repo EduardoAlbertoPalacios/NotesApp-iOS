@@ -1,5 +1,7 @@
 # Spec 015 — Exportar notas
 
+> **Cambiada por la [spec 017](../017-ayuda-y-comentarios/spec.md) (ayuda y comentarios):** la fila "Ayuda y comentarios" ya funciona ("Fuera de alcance").
+
 > **Cambiada por la [spec 016](../016-guardado-automatico/spec.md) (guardado automático activable):** la fila "Guardado automático" ya funciona ("Fuera de alcance"). Se exporta la última versión guardada de cada nota.
 
 > Estado: aprobada · Fecha: 2026-12-28 · Base: spec 011 "Exportar notas" de la versión Android (2026-11-12), adaptada a iOS · Diseño: fila "Exportar notas" de "Ajustes" en el Figma `JyeMmyDAEO1Y52QnwKwgGH`; la pantalla de selección no tiene marco, su referencia es una captura de la versión Android.

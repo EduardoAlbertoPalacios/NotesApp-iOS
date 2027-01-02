@@ -31,6 +31,8 @@ enum SettingsIntent: Equatable, Sendable {
     case trashRowTapped
     /// Fila "Exportar notas" (spec 015, RF-2).
     case exportRowTapped
+    /// Fila "Ayuda y comentarios" (spec 017, RF-2).
+    case helpRowTapped
     /// Se volvió de "Exportar notas" con el archivo guardado (spec 015, RF-32).
     case exportFinished(NoteExportSummary)
 }

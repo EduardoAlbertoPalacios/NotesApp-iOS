@@ -1,5 +1,7 @@
 # Spec 016 — Guardado automático activable
 
+> **Cambiada por la [spec 017](../017-ayuda-y-comentarios/spec.md) (ayuda y comentarios):** la fila "Ayuda y comentarios" ya funciona ("Fuera de alcance").
+
 > Estado: aprobada · Fecha: 2026-12-29 · Base: spec 009 "Guardado automático activable" de la versión Android (2026-11-06), adaptada a iOS · Diseño: fila "Guardado automático" de "Ajustes" en el Figma `JyeMmyDAEO1Y52QnwKwgGH`, `4:1794` (oscuro) y `40:1211` (claro). El botón "Guardar", el estado "Cambios sin guardar" y el diálogo de salida no tienen marco: su referencia son dos capturas de la versión Android.
 
 ## Contexto y objetivo

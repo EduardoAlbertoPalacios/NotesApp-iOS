@@ -10,6 +10,9 @@
     "¿Eliminar definitivamente?" : {
 
     },
+    "¿En qué podemos ayudarte?" : {
+
+    },
     "¿Guardar los cambios?" : {
 
     },
@@ -172,6 +175,9 @@
     "90 días" : {
 
     },
+    "Abierta" : {
+
+    },
     "Abrir Ajustes" : {
 
     },
@@ -217,6 +223,9 @@
     "Buscar en tus notas" : {
 
     },
+    "Buscar una pregunta" : {
+
+    },
     "Cámara" : {
 
     },
@@ -230,6 +239,9 @@
 
     },
     "Categoría" : {
+
+    },
+    "Cerrada" : {
 
     },
     "Cerrar" : {
@@ -414,6 +426,9 @@
     "No hay notas que coincidan con «%@»" : {
 
     },
+    "No hay preguntas que coincidan con «%@»" : {
+
+    },
     "No podrás recuperarla." : {
 
     },
@@ -530,6 +545,9 @@
     "Personal" : {
 
     },
+    "Preguntas frecuentes" : {
+
+    },
     "Proyectos, reuniones y tareas" : {
 
     },
@@ -640,6 +658,9 @@
 
     },
     "Un espacio cómodo para escribir" : {
+
+    },
+    "Un poco de ayuda para que tus ideas sigan fluyendo." : {
 
     },
     "Vacía" : {
