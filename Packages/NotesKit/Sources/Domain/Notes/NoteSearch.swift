@@ -26,8 +26,14 @@ public enum NoteSearch {
     }
 
     private static func matches(_ note: Note, words: [String]) -> Bool {
+        matches(searchableText(of: note), words: words)
+    }
+
+    /// Un texto coincide si contiene todas las palabras, ya normalizadas con `words(in:)`. La comparten
+    /// "Mis notas" y la ayuda (`HelpSearch`).
+    static func matches(_ text: String, words: [String]) -> Bool {
         guard !words.isEmpty else { return true }
-        let text = normalized(searchableText(of: note))
+        let text = normalized(text)
         return words.allSatisfy { text.contains($0) }
     }
 
