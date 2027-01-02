@@ -14,7 +14,11 @@ let package = Package(
     targets: [
         .target(name: "Common"),
         .target(name: "Domain", dependencies: ["Common"]),
-        .target(name: "Data", dependencies: ["Domain", "Common"]),
+        .target(
+            name: "Data",
+            dependencies: ["Domain", "Common"],
+            resources: [.process("Resources")]
+        ),
         .target(
             name: "Presentation",
             dependencies: ["Domain", "Common"],

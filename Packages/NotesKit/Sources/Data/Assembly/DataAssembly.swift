@@ -45,6 +45,11 @@ public enum DataAssembly {
         SettingsRepositoryImpl(defaults: defaults)
     }
 
+    /// Las preguntas frecuentes de "Ayuda y comentarios" (spec 017, plan D-2).
+    public static func makeHelpRepository() -> any HelpRepository {
+        HelpRepositoryImpl()
+    }
+
     /// Las imágenes de las notas, un archivo por imagen (spec 010, plan D-8, D-11). Con `nil` se
     /// guardan en `Application Support/NoteImages`; pruebas y `-UITesting` pasan un directorio temporal.
     public static func makeNoteImageRepository(directory: URL? = nil) -> any NoteImageRepository {
