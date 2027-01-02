@@ -4,14 +4,11 @@ import SwiftUI
 /// Vista sin estado de "Ajustes" (spec 005; Figma 40:1211 claro y 4:1794 oscuro).
 ///
 /// Funcionan las filas "Tema" (spec 011), "Color predeterminado", "Vista de notas" (spec 012),
-/// "Guardado automático" (spec 016), "Exportar notas" (spec 015) y "Papelera" (spec 014).
-/// "Ayuda y comentarios" se ve atenuada y no hace nada (RF-10, RF-11, D-13).
+/// "Guardado automático" (spec 016), "Exportar notas" (spec 015), "Papelera" (spec 014) y
+/// "Ayuda y comentarios" (spec 017).
 struct SettingsScreen: View {
     let state: SettingsState
     let onIntent: (SettingsIntent) -> Void
-
-    /// Opacidad de las filas sin función (RF-10).
-    private static let disabledOpacity = 0.5
 
     var body: some View {
         ScrollView {
@@ -345,12 +342,17 @@ struct SettingsScreen: View {
         .accessibilityIdentifier(SettingsAccessibilityID.trashRow)
     }
 
+    /// Abre "Ayuda y comentarios" (spec 017, RF-1, RF-2).
     private var helpRow: some View {
-        disabledRow(id: SettingsAccessibilityID.helpRow) {
+        Button {
+            onIntent(.helpRowTapped)
+        } label: {
             rowContent(icon: "questionmark.circle", title: "Ayuda y comentarios", subtitle: "Nos encanta escucharte") {
                 chevron
             }
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(SettingsAccessibilityID.helpRow)
     }
 
     private var chevron: some View {
@@ -361,18 +363,6 @@ struct SettingsScreen: View {
     }
 
     // MARK: - Piezas de fila
-
-    /// Fila sin función: `.disabled` hace que no responda y que VoiceOver diga "atenuado" (RF-11, RF-64).
-    private func disabledRow(id: String, @ViewBuilder content: () -> some View) -> some View {
-        Button {
-        } label: {
-            content()
-        }
-        .buttonStyle(.plain)
-        .disabled(true)
-        .opacity(Self.disabledOpacity)
-        .accessibilityIdentifier(id)
-    }
 
     private func rowContent(
         icon: String,

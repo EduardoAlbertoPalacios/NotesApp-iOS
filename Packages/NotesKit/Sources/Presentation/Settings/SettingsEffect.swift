@@ -6,4 +6,6 @@ enum SettingsEffect: Equatable, Sendable {
     case openTrash
     /// Abrir "Exportar notas" (spec 015, RF-2).
     case openExport
+    /// Abrir "Ayuda y comentarios" (spec 017, RF-2).
+    case openHelp
 }

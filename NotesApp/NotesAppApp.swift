@@ -62,6 +62,7 @@ struct NotesAppApp: App {
                                 finishedExport: lastExport,
                                 onOpenTrash: { path.append(.trash) },
                                 onOpenExport: { path.append(.export) },
+                                onOpenHelp: { path.append(.help) },
                                 onClose: { if !path.isEmpty { path.removeLast() } }
                             )
                         case .trash:
@@ -83,6 +84,11 @@ struct NotesAppApp: App {
                                     lastExport = summary
                                     if !path.isEmpty { path.removeLast() }
                                 }
+                            )
+                        case .help:
+                            HelpRoute(
+                                getQuestions: container.getHelpQuestions,
+                                onClose: { if !path.isEmpty { path.removeLast() } }
                             )
                         }
                     }

@@ -16,4 +16,6 @@ public enum NotesDestination: Hashable, Sendable {
     case trash
     /// Pantalla "Exportar notas", desde "Ajustes" (spec 015, RF-2).
     case export
+    /// Pantalla "Ayuda y comentarios", desde "Ajustes" (spec 017, RF-2).
+    case help
 }

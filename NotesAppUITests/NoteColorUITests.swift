@@ -40,9 +40,8 @@ final class NoteColorUITests: XCTestCase {
         static let exportRow = "settings.exportRow"
         /// Habilitada desde la spec 016 (sus flujos están en `NoteManualSaveUITests`).
         static let autosaveRow = "settings.autosaveRow"
-        static let disabledRows = [
-            "settings.helpRow"
-        ]
+        /// Habilitada desde la spec 017 (sus flujos están en `HelpUITests`).
+        static let helpRow = "settings.helpRow"
 
         static let applyColorButton = "applyColorButton"
         static let closeColorSheetButton = "closeColorSheetButton"
@@ -68,7 +67,7 @@ final class NoteColorUITests: XCTestCase {
 
     // MARK: - Ajustes: filas y volver (RF-1 a RF-16)
 
-    func testGivenNoteListWhenOpeningSettingsThenShowsSkyDefaultDisabledRowsAndBackReturnsToList() throws {
+    func testGivenNoteListWhenOpeningSettingsThenShowsSkyDefaultEnabledRowsAndBackReturnsToList() throws {
         let app = launch()
 
         openSettings(in: app)
@@ -88,15 +87,8 @@ final class NoteColorUITests: XCTestCase {
         XCTAssertTrue(exportRow.isEnabled, "La fila \"Exportar notas\" debería estar habilitada (spec 015).")
         let autosaveRow = try XCTUnwrap(find(ID.autosaveRow, in: screen), "Falta \(ID.autosaveRow)")
         XCTAssertTrue(autosaveRow.isEnabled, "La fila \"Guardado automático\" debería estar habilitada (spec 016).")
-        for identifier in ID.disabledRows {
-            let disabled = try XCTUnwrap(find(identifier, in: screen), "Falta \(identifier)")
-            XCTAssertFalse(
-                disabled.isEnabled,
-                "\(identifier) debería estar deshabilitada. Tipo: \(disabled.elementType.rawValue), "
-                    + "etiqueta: \(disabled.label), valor: \(String(describing: disabled.value)), "
-                    + "hijos: \(disabled.children.map { "\($0.elementType.rawValue) enabled=\($0.isEnabled)" })"
-            )
-        }
+        let helpRow = try XCTUnwrap(find(ID.helpRow, in: screen), "Falta \(ID.helpRow)")
+        XCTAssertTrue(helpRow.isEnabled, "La fila \"Ayuda y comentarios\" debería estar habilitada (spec 017).")
         XCTAssertNotNil(find(ID.versionLabel, in: screen))
 
         closeSettings(in: app)

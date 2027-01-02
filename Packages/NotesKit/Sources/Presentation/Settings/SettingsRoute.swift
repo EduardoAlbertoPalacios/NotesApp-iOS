@@ -8,6 +8,7 @@ public struct SettingsRoute: View {
     private let finishedExport: NoteExportSummary?
     private let onOpenTrash: @MainActor () -> Void
     private let onOpenExport: @MainActor () -> Void
+    private let onOpenHelp: @MainActor () -> Void
     private let onClose: @MainActor () -> Void
 
     /// - Parameters:
@@ -15,6 +16,7 @@ public struct SettingsRoute: View {
     ///   - finishedExport: última exportación terminada, para su aviso (spec 015, RF-32).
     ///   - onOpenTrash: abre la papelera (spec 014, RF-20).
     ///   - onOpenExport: abre "Exportar notas" (spec 015, RF-2).
+    ///   - onOpenHelp: abre "Ayuda y comentarios" (spec 017, RF-2).
     ///   - onClose: vuelve a "Mis notas" (RF-2).
     public init(
         getDefaultNoteColor: GetDefaultNoteColorUseCase,
@@ -36,6 +38,7 @@ public struct SettingsRoute: View {
         finishedExport: NoteExportSummary? = nil,
         onOpenTrash: @escaping @MainActor () -> Void,
         onOpenExport: @escaping @MainActor () -> Void,
+        onOpenHelp: @escaping @MainActor () -> Void,
         onClose: @escaping @MainActor () -> Void
     ) {
         _viewModel = State(
@@ -61,6 +64,7 @@ public struct SettingsRoute: View {
         self.finishedExport = finishedExport
         self.onOpenTrash = onOpenTrash
         self.onOpenExport = onOpenExport
+        self.onOpenHelp = onOpenHelp
         self.onClose = onClose
     }
 
@@ -81,6 +85,8 @@ public struct SettingsRoute: View {
                         onOpenTrash()
                     case .openExport:
                         onOpenExport()
+                    case .openHelp:
+                        onOpenHelp()
                     }
                 }
             }
