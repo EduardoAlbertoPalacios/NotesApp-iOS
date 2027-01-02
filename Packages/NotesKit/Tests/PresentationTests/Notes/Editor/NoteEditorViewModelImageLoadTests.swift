@@ -91,6 +91,18 @@ struct NoteEditorViewModelImageLoadTests {
         #expect(editor.contentImages == [editor.addedImage])
     }
 
+    @Test("given a photo loading after an emoji when the emoji is replaced by a similar one then none is split")
+    func placeAfterReplacedEmoji() async {
+        let editor = ManualSaveHarness(.fixture(blocks: [.text("😀Leche")]))
+        let load = editor.beginImageLoad(at: 2)
+
+        // Los dos emojis comparten la primera unidad UTF-16.
+        editor.edit(0..<2, with: "😁")
+        await editor.finishAndWaitForImage(load)
+
+        #expect(text(of: editor) == "😁\n|\nLeche")
+    }
+
     @Test("given no cursor in the content when typing while the photo loads then it still goes at the end")
     func photoWithoutPlaceGoesAtTheEnd() async {
         let editor = ManualSaveHarness(note)

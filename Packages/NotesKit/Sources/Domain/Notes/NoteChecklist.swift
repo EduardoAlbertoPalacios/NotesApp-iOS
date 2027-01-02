@@ -167,6 +167,7 @@ public enum NoteChecklist {
     /// Deduce qué cambió entre dos textos (plan D-7). Lo que hay detrás del cursor se da por
     /// intacto: primero se busca el sufijo común (sin pasar del cursor) y después el prefijo.
     /// Así un `\n` escrito junto a otro queda en el cursor. `nil` si los textos son iguales.
+    /// Los rangos nunca cortan un par sustituto: dos emojis distintos pueden compartir la mitad.
     public static func change(from old: String, to new: String, cursor: Int) -> NoteTextChange? {
         let old = Array(old.utf16)
         let new = Array(new.utf16)
@@ -178,10 +179,12 @@ public enum NoteChecklist {
         {
             suffix += 1
         }
+        if suffix > 0, UTF16.isTrailSurrogate(new[new.count - suffix]) { suffix -= 1 }
         var prefix = 0
         while prefix < old.count - suffix, prefix < new.count - suffix, old[prefix] == new[prefix] {
             prefix += 1
         }
+        if prefix > 0, UTF16.isLeadSurrogate(new[prefix - 1]) { prefix -= 1 }
         return NoteTextChange(replaced: prefix..<(old.count - suffix), inserted: prefix..<(new.count - suffix))
     }
 }

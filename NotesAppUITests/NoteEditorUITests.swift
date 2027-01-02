@@ -264,6 +264,21 @@ final class NoteEditorUITests: XCTestCase {
         XCTAssertEqual(element(ID.listCounter, in: app).label, "6 notas · un espacio para tus ideas")
     }
 
+    /// 😀 y 😁 comparten la primera mitad UTF-16: al sustituir uno por otro el campo mostraba "��".
+    func testGivenEmojiBeforeTextWhenReplacingItWithSimilarEmojiThenShowsNewEmojiAndSameText() {
+        let app = launch()
+        openNewNote(in: app)
+        let content = element(ID.content, in: app)
+        type("😀Leche", into: content)
+        XCTAssertTrue(wait(for: "value == '😀Leche'", on: content), "Valor: \(String(describing: content.value))")
+
+        // El doble toque sobre el emoji lo selecciona solo a él, no a la palabra que le sigue.
+        content.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).doubleTap()
+        content.typeText("😁")
+
+        XCTAssertTrue(wait(for: "value == '😁Leche'", on: content), "Valor: \(String(describing: content.value))")
+    }
+
     func testGivenExistingNoteWhenTappingStaticControlsThenEditorDoesNotChange() {
         let app = launch()
         openNote(titled: "Ideas sueltas", in: app)
