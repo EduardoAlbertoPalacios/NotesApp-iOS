@@ -23,10 +23,13 @@ private final class SwipeBackController: UIViewController, UIGestureRecognizerDe
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        guard gesture == nil, let gesture = navigationController?.interactivePopGestureRecognizer else { return }
-        self.gesture = gesture
-        previousDelegate = gesture.delegate
-        wasEnabled = gesture.isEnabled
+        guard let gesture = navigationController?.interactivePopGestureRecognizer else { return }
+        // También se llama tras un deslizamiento cancelado: entonces solo hay que volver a activarlo.
+        if self.gesture == nil {
+            self.gesture = gesture
+            previousDelegate = gesture.delegate
+            wasEnabled = gesture.isEnabled
+        }
         gesture.delegate = self
         gesture.isEnabled = true
     }
@@ -34,8 +37,11 @@ private final class SwipeBackController: UIViewController, UIGestureRecognizerDe
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         guard let gesture else { return }
-        if gesture.delegate === self { gesture.delegate = previousDelegate }
-        gesture.isEnabled = wasEnabled
+        // Si otra pantalla ya tomó el gesto, no se toca.
+        if gesture.delegate === self {
+            gesture.delegate = previousDelegate
+            gesture.isEnabled = wasEnabled
+        }
         self.gesture = nil
     }
 
