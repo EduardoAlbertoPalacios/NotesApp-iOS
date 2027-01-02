@@ -93,9 +93,9 @@ Desglose del [plan 017](plan.md) (aprobado el 2027-01-01). Cada tarea es una uni
   **Hecho cuando:** sin violaciones.
 - [x] **T-17 · Documentos** — *yo* · depende de T-16 · **[P]** con T-18
   Nota de cambio en las specs 005, 011, 012, 014, 015 y 016; `MEMORY.md`. Commit `docs: close spec 017 tasks`.
-- [ ] **T-18 · Revisión y demo** — *tú* · depende de T-15
+- [x] **T-18 · Revisión y demo** — *tú* · depende de T-15
   En ambos temas: pantalla frente al diseño, texto de las 12 respuestas, buscar con y sin tildes, sin resultados, borrar, abrir varias, girar, plegar, pasar a otra app y volver a entrar.
-- [ ] **T-19 · PR** — *yo* · depende de T-17, T-18 y de que lo pidas
+- [x] **T-19 · PR** — *yo* · depende de T-17, T-18 y de que lo pidas
   `/create-pr` hacia `main`.
 
 ## Trazabilidad
