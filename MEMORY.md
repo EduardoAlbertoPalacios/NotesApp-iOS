@@ -3,7 +3,7 @@
 > Registro breve (máx. ~50 líneas) del estado y las decisiones. Las reglas permanentes van en `CLAUDE.md`.
 > No confundir con la memoria automática de Claude Code (`~/.claude/projects/.../memory/`).
 
-_Última actualización: 2026-12-30_
+_Última actualización: 2027-01-02_
 
 ## Estado actual
 
@@ -18,6 +18,8 @@ _Última actualización: 2026-12-30_
 - **Spec 015 (exportar notas) fusionada en `main`** (PR #15): Ajustes → "Exportar notas"; una nota ⇒ PDF, dos o más ⇒ "Notas AAAA-MM-DD HH.MM.zip". Reglas en `Domain/Export` (`NoteExportNaming`), PDF con TextKit y .zip con `NSFileCoordinator` en `Data/Export`. Se guarda con `UIDocumentPickerViewController` y no con `fileExporter`, que deja copias en los temporales de la app. Si falla el guardado en el destino, el error lo muestra iOS (decidido con el usuario). 1480 unitarias en verde (2026-12-28). Sin probar: horizontal o girar con el selector abierto (podría cancelar la exportación), iPad.
 - **Spec 016 (guardado automático activable) fusionada en `main`** (PR #17): ajuste por `SettingsRepository`; el editor lee el modo al abrirse. En modo manual, `NoteDraft.hasChanges(from:)` decide si hay cambios; los pendientes se escriben al dejar de estar activa la app en un JSON por nota (`NoteDraftFileStore`, `Application Support/NoteDrafts`, sin cambio de esquema) y `NoteDraftRecovery` los abre una vez por proceso, también si el usuario cerró la app desde la multitarea (no hay señal fiable que lo distinga). La limpieza de imágenes cuenta las de los borradores: no separar nunca una cosa de la otra. 1664 unitarias en verde y demo manual correcta (2026-12-29). Límites: en iPad, cerrar una ventana con cambios no los recupera hasta el siguiente arranque; una nota recuperada tras eliminarla puede compartir imágenes con la copia de la papelera. Al volver, el editor espera a las imágenes que se están añadiendo, también si la fototeca aún las descarga de iCloud (`pendingImages`), y ofrece "Salir sin la imagen" (spec 010, RF-62 a RF-65; rama `fix/image-lost-on-back`).
 - **Pendiente de crear:** `docs/constitution.md`.
+- **Spec 017 (ayuda y comentarios) implementada en `feat/017-help`** (2027-01-02), falta la demo manual: Ajustes → "Ayuda y comentarios", 12 preguntas que suministra `HelpRepository` (implementación y catálogo de textos propio en `Data`) por `GetHelpQuestionsUseCase`; búsqueda en `HelpSearch`, con las reglas de `NoteSearch`. `SearchField` (`DesignSystem`) es el buscador común con "Mis notas". Si cambia una función, actualizar también su respuesta. "Valora la app" se añadirá al publicar. Sin probar: girar y plegar, VoiceOver real, iPad.
+- **Siguiente (aprobado por el usuario):** tras fusionar la 017, rama aparte desde `main` para aplicar `swipeBackEnabled()` en "Ajustes", "Papelera" y "Exportar notas", con pruebas; en Exportar, deslizar durante la preparación debe cancelar (spec 015, CL-18).
 
 ## Decisiones
 
@@ -59,6 +61,8 @@ _Última actualización: 2026-12-30_
 - Selector de archivos de iOS 27.1 (simulador): "Conservar ambos" sustituye el archivo anterior, también en una app mínima ajena. Por eso el .zip lleva la hora.
 - No usar más de dos simuladores a la vez: con tres, el Mac se satura y las pruebas de UI fallan.
 - `xcodebuild` tarda ~10 min en cerrar tras un fallo de UI: añadir `-collect-test-diagnostics never`.
+- `.toolbar(.hidden, for: .navigationBar)` desactiva el gesto de volver desde el borde: añadir `.swipeBackEnabled()`, salvo en el editor, que no debe salir sin guardar.
+- XCUITest con teclado físico conectado: `app.keyboards` existe pero queda fuera de la ventana; pulsar "Buscar" con `typeText("\n")`.
 - No editar `project.pbxproj` para agregar archivos (*synchronized groups*).
 - El Figma MCP (plan Starter) tiene un límite de llamadas: si se agota, pedir al usuario el marco exportado como PNG.
 - Lógica con espera (guardado automático): probar con `ManualClock` + `waitUntil` de `PresentationTests/Support`, nunca con esperas reales.

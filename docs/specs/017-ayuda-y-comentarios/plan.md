@@ -20,6 +20,7 @@ Implementa la [spec 017](spec.md) (aprobada el 2027-01-01). Sigue `CLAUDE.md` y 
 | D-10 | Conservar el estado | El ViewModel vive en `@State` de `HelpRoute`. No se usa `@SceneStorage` | Sobrevive a girar, plegar y pasar a segundo plano (RF-27 a RF-29); al volver a entrar se crea otro (RF-30); al cerrar el sistema la app se pierde, como pide CL-7 |
 | D-11 | Navegación | `NotesDestination.help`; `SettingsIntent.helpRowTapped`, `SettingsEffect.openHelp` y `onOpenHelp` en `SettingsRoute` | Igual que "Papelera" y "Exportar notas" |
 | D-12 | "Ajustes" | La fila usa el mismo botón que "Exportar notas" y conserva su identificador. Se quitan `disabledRow` y `disabledOpacity` | RF-1. Era la última fila atenuada, así que ese código queda sin uso |
+| D-13 | Gesto de volver | `swipeBackEnabled()`, en `DesignSystem/`, reactiva el gesto del sistema mientras la ayuda está visible y lo deja como estaba al salir. **Añadida el 2027-01-01, después de aprobar el plan** | RF-4. Ocultar la barra de navegación lo desactiva, lo que ya pasaba en "Ajustes" y "Papelera". El editor lo necesita desactivado |
 
 ### Diseño
 Comparado con los marcos 102:2 (claro) y 102:68 (oscuro):

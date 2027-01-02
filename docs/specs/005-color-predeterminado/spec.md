@@ -1,5 +1,7 @@
 # Spec 005 — Color de las notas y color predeterminado
 
+> **Cambiada por la [spec 017](../017-ayuda-y-comentarios/spec.md) (ayuda y comentarios):** la fila "Ayuda y comentarios" está habilitada y abre su pantalla (RF-10, RF-11 y "Fuera de alcance"). Ya no queda ninguna fila atenuada.
+
 > **Cambiada por la [spec 016](../016-guardado-automatico/spec.md) (guardado automático activable):** la fila "Guardado automático" está habilitada y activa o desactiva el ajuste (sustituye RF-14, y RF-10, RF-11 y "Fuera de alcance" en lo relativo a esta fila).
 
 > **Cambiada por la [spec 015](../015-exportar-notas/spec.md) (exportar notas):** la fila "Exportar notas" está habilitada y abre su pantalla (RF-10, RF-11 y "Fuera de alcance").
